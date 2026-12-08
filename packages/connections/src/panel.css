@@ -1,0 +1,37 @@
+.gomtm-connections {
+	box-sizing: border-box;
+	height: 100%;
+	overflow: auto;
+	overflow-wrap: anywhere;
+	max-width: 55rem;
+	margin-inline: auto;
+	padding: 24px clamp(14px, 3vw, 36px) 40px;
+	display: flex;
+	flex-direction: column;
+	align-items: start;
+	gap: 12px;
+	color: var(--dsw-alias-label-primary);
+}
+.gomtm-connections header {
+	align-self: stretch;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 12px;
+	padding-inline-start: var(--dsh-frame-leading-clearance, 0px);
+}
+.gomtm-connections :is(h1, h2, p, ul) {
+	margin: 0;
+}
+.gomtm-connections ul {
+	padding: 0;
+	list-style: none;
+}
+.gomtm-connections li {
+	padding-block: 8px;
+}
+.gomtm-connections a {
+	color: inherit;
+	text-decoration: underline;
+}
