@@ -2,6 +2,6 @@
 
 First-party DeepSeek Harness plugins for GoMTM.
 
-[Connections](packages/connections/README.md) (`mtmh-connections`) is a Cordis client plugin. Hosts import it from `mtmh-connections/client`.
+[Connections](packages/connections/README.md) (`mtmh-connections`) provides a Cordis client plugin and server operations. Hosts import `mtmh-connections/client` and `mtmh-connections/server`.
 
 [MIT license](LICENSE)

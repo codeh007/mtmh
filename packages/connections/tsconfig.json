@@ -5,6 +5,7 @@
 		"moduleResolution": "Bundler",
 		"jsx": "react-jsx",
 		"strict": true,
+		"types": ["node"],
 		"skipLibCheck": true,
 		"isolatedModules": true,
 		"verbatimModuleSyntax": true,

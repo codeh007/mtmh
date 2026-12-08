@@ -1,6 +1,6 @@
 # mtmh-connections
 
-`mtmh-connections` provides the Connections panel for DeepSeek Harness alpha.4 web hosts. The package owns the list and detail views, English and Chinese copy, CSS, the `connections` main-panel slot, and the user actions rendered in that slot.
+`mtmh-connections` provides the Connections panel and GitHub connection operations for DeepSeek Harness web hosts. Import `mtmh-connections/client` for the panel and `mtmh-connections/server` for the connection operations and route contract.
 
 ## Supported hosts
 
@@ -31,16 +31,16 @@ ctx.plugin(connections, host);
 
 React Query stays in the host adapter. The package consumes the typed `ReadState` and command results, so stale data can remain visible when a refetch reports an error.
 
-## First-party integration
+## Compose the server
 
-The first-party gomtmui console supplies the owner-scoped host adapter and composes this package with `ctx.plugin(connections, host)`. The adapter keeps the existing account session, Worker policy, URL routes, OAuth callback handling, and generated SDK options. The package stays independent of those application modules.
+The server entry uses Fetch APIs and `node:crypto`. Call `createConnectionsServer` with an owner-scoped `store`, a `readGitHubApp` function, the site's full `callbackUrl`, and a `coordinateRefresh` function. Register the routes using `connectionRoutes` and validate inputs with `connectionSchemas`. The host derives the owner from its authenticated account and parses that ID with `ownerIdSchema`. Set `upstreamHeader` and `userAgent` to preserve a host's existing proxy protocol.
+
+Use an authenticated browser session for `authorize` and `callback`. Store the `ticket` returned by `authorize` in a secure, HTTP-only state cookie with `connectionFlowMaxAgeSeconds` as its lifetime. Return only the authorization `url` to the browser. In `callback`, pass the ticket and browser query to the package. Clear the cookie when the package calls `consumeTicket`, then use the result to redirect to the host's Connections panel.
+
+`store.list` returns up to 51 rows sorted by descending creation time and ID so the server can return 50 and calculate the next cursor. Use the owner for every lookup or write. Implement `compareAndSwapCredential` as one update conditional on the stored generation. `coordinateRefresh` coalesces concurrent refreshes by owner and connection and calls `refresh` inside that coordination boundary. The host controls instance grants before invoking `proxy` and maps site policy into its OpenAPI projection.
+
+A host can omit Connections by leaving its panel, route registrations, and internal proxy unmounted. Shared account settings are supplied by the host.
 
 ## Install a release
 
-Install the versioned npm tarball from GitHub Releases in a compatible host.
-
-```sh
-pnpm add https://github.com/codeh007/mtmh/releases/download/mtmh-connections-v0.1.0/mtmh-connections-0.1.0.tgz
-```
-
-To pack from source, run `pnpm --filter mtmh-connections pack` from the workspace root.
+Install the versioned npm tarball from the repository's GitHub Releases. To pack the current source and install the resulting archive in a host, run `pnpm --filter mtmh-connections pack` in this workspace, then run `pnpm add ./mtmh-connections-0.2.0.tgz` with the archive in the host directory.
