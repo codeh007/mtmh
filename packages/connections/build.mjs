@@ -11,3 +11,13 @@ await build({
 	loader: { ".css": "text" },
 	outfile: "dist/index.js",
 });
+
+await build({
+	entryPoints: ["src/server.ts"],
+	bundle: true,
+	format: "esm",
+	platform: "node",
+	target: "es2022",
+	packages: "external",
+	outfile: "dist/server.js",
+});
