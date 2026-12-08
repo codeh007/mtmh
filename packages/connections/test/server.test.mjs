@@ -5,6 +5,8 @@ import {
 	connectionBasePath,
 	connectionCallbackPath,
 	connectionIdSchema,
+	connectionProxyErrorCodes,
+	connectionRoutes,
 	connectionSchemas,
 	createConnectionsServer,
 	ownerIdSchema,
@@ -354,6 +356,25 @@ test("the proxy retries an upstream 401 with the winning token and filters respo
 	]);
 });
 
+test("the proxy declares the forbidden error it returns for unsupported destinations", async () => {
+	const { ref, server } = fixture();
+	const request = new Request(target(ref), {
+		headers: { "sec-fetch-dest": "script" },
+	});
+	const response = await server.proxy(ref, request);
+	assert.equal(response.status, 403);
+	const body = await response.json();
+	assert.deepEqual(body, { code: "forbidden" });
+	assert.ok(connectionProxyErrorCodes.includes(body.code));
+});
+
+test("the callback contract declares a 303 redirect with a Location header", () => {
+	assert.deepEqual(connectionRoutes.callback.redirect, {
+		status: 303,
+		header: "Location",
+	});
+});
+
 test("disconnect removes the owner row even when GitHub refuses revocation", async () => {
 	let revocations = 0;
 	const { ref, server, store, state } = fixture(async (request) => {
@@ -402,4 +423,7 @@ test("list limits the page and passes a parsed next cursor back to owner storage
 		connections: records.slice(50),
 		next: null,
 	});
+
+	records[49].created_at = "not-an-iso-timestamp";
+	await assert.rejects(server.list(ref.ownerId), { name: "ZodError" });
 });

@@ -61,6 +61,7 @@ export const connectionErrorCodes = [
 ] as const;
 export const connectionProxyErrorCodes = [
 	"invalid_request",
+	"forbidden",
 	"connection_not_found",
 	"dependency_failed",
 	"connection_reauthorization_required",
@@ -115,6 +116,7 @@ export const connectionRoutes = {
 		description: "Redirect to the connection or to the list with a result code",
 		statuses: [],
 		response: undefined,
+		redirect: { status: 303, header: "Location" },
 		queryParams: ["state", "code", "error"],
 	},
 	get: {

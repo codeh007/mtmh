@@ -9,6 +9,7 @@ import {
 	connectionFlowMaxAgeSeconds,
 	connectionIdSchema,
 	connectionRoutes,
+	connectionSchemas,
 	type OwnerId,
 } from "./connection-contract.js";
 import {
@@ -137,9 +138,11 @@ export function createConnectionsServer({
 		async list(ownerId: OwnerId, cursor?: ConnectionCursor) {
 			const found = await store.list(ownerId, cursor);
 			const last = found[49];
+			const next = found.length > 50 ? `${last.created_at}_${last.id}` : null;
+			if (next !== null) connectionSchemas.listQuery.parse({ cursor: next });
 			return connectionRoutes.list.response.parse({
 				connections: found.slice(0, 50),
-				next: found.length > 50 ? `${last.created_at}_${last.id}` : null,
+				next,
 			});
 		},
 		async get(ref: ConnectionRef) {
