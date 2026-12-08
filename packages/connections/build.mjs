@@ -1,0 +1,13 @@
+import { build } from "esbuild";
+
+await build({
+	entryPoints: ["src/index.tsx"],
+	bundle: true,
+	format: "esm",
+	platform: "browser",
+	target: "es2022",
+	jsx: "automatic",
+	packages: "external",
+	loader: { ".css": "text" },
+	outfile: "dist/index.js",
+});

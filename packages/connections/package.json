@@ -1,0 +1,42 @@
+{
+	"name": "mtmh-connections",
+	"version": "0.1.0",
+	"description": "App connections panel for DeepSeek Harness web hosts",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/codeh007/mtmh.git",
+		"directory": "packages/connections"
+	},
+	"type": "module",
+	"exports": {
+		"./client": {
+			"types": "./dist/types/index.d.ts",
+			"import": "./dist/index.js"
+		}
+	},
+	"files": [
+		"dist/index.js",
+		"dist/types/*.d.ts"
+	],
+	"scripts": {
+		"build": "tsc --project tsconfig.json && node build.mjs",
+		"check": "pnpm run build && publint",
+		"prepack": "pnpm run build"
+	},
+	"peerDependencies": {
+		"@deepseek-ai/cordis": "4.2.0-alpha.3",
+		"@deepseek-ai/dsh-client-locale": "0.2.3-alpha.4",
+		"@deepseek-ai/dsh-client-ui-layout": "0.2.3-alpha.4",
+		"@deepseek-ai/dsh-client-ui-primitives": "0.2.3-alpha.4",
+		"@deepseek-ai/dsh-client-ui-renderer": "0.2.3-alpha.4",
+		"@deepseek-ai/dsh-client-ui-slots": "0.2.3-alpha.4",
+		"react": "19.3.1",
+		"react-dom": "19.3.1"
+	},
+	"devDependencies": {
+		"@types/react": "19.3.3",
+		"esbuild": "0.28.2",
+		"typescript": "7.0.2"
+	}
+}

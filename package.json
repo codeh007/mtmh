@@ -1,0 +1,17 @@
+{
+	"name": "mtmh",
+	"private": true,
+	"license": "MIT",
+	"packageManager": "pnpm@11.21.0",
+	"engines": {
+		"node": "26.x"
+	},
+	"scripts": {
+		"lint": "biome check .",
+		"check": "pnpm run lint && pnpm -r check"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.10",
+		"publint": "0.3.25"
+	}
+}
