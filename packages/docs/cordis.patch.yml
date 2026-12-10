@@ -1,0 +1,3 @@
+- insert:
+    - id: mtmh-docs
+      name: ./dist/host.js

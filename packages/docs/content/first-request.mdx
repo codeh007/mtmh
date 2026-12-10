@@ -1,0 +1,53 @@
+---
+title: 用个人令牌读取钱包余额
+description: 在 Bash 中用 curl 读取当前账号的积分，再验证令牌撤销后请求会被拒绝。
+---
+
+## 创建只读令牌
+
+1. 打开<SiteLink href="/harness/?settings=tokens&create=1">创建 API 令牌</SiteLink>，登录要查询余额的账号。
+2. 将令牌命名为「查询余额」。在**服务权限**中将**钱包**设为**只读**（`wallet:read`），其他服务保留**无权限**。
+3. 选择有效期，点击**创建令牌**。立即复制以 `mtmp_` 开头的 API 令牌，离开此页后无法再次查看完整值。
+
+## 发出请求
+
+在 Bash 中运行以下命令。输入签发令牌的站点地址，只保留协议和域名，例如 `https://beta.yuepa8.com`。测试环境和生产环境使用各自的账号、令牌和钱包。粘贴令牌时，终端会隐藏输入。
+
+```bash
+{
+  read -rp 'GoMTM origin: ' GOMTM_ORIGIN
+  read -rs -p 'GoMTM token: ' GOMTM_TOKEN && printf '\n'
+}
+```
+
+运行以下请求查询余额。
+
+```bash
+curl --include "${GOMTM_ORIGIN%/}/api/wallet/balance" \
+  --header "Authorization: Bearer $GOMTM_TOKEN"
+```
+
+## 确认余额
+
+[查询钱包余额](/api/walletBalanceGet)成功时返回 `200`。`external_id` 标识当前账号的钱包，`balance_points` 是保留六位小数的积分字符串。零余额的响应示例：
+
+```json
+{
+  "external_id": "user_12345678-1234-4567-8901-123456789abc",
+  "balance_points": "0.000000"
+}
+```
+
+| HTTP 状态和 `code` | 如何处理 |
+| --- | --- |
+| `401 unauthenticated` | 确认站点与令牌匹配。若令牌已过期或已撤销，创建新令牌。 |
+| `403 insufficient_scope` | 检查钱包权限，用带 `wallet:read` 的令牌重试。 |
+| `400 ambiguous_credentials` | 移除请求中的登录 Cookie，只发送个人令牌。 |
+
+如需核对积分变动，用同一令牌调用[查询钱包流水](/api/walletHistoryList)。
+
+## 验证撤销
+
+在同一终端运行 `printf '%.9s\n' "$GOMTM_TOKEN"` 查看令牌前缀。在<SiteLink href="/harness/?settings=tokens">API 令牌列表</SiteLink>找到名称为「查询余额」且前缀相同的令牌。展开该条目，核对创建时间后点击**撤销令牌**并确认。
+
+再次运行上面查询余额的 `curl` 命令。此时应返回 `401` 和 `{"code":"unauthenticated"}`。运行 `unset GOMTM_TOKEN` 清除终端变量。
