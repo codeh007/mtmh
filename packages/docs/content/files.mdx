@@ -1,0 +1,87 @@
+---
+title: 上传和下载私有文件
+description: 用个人令牌创建存储桶，上传一个文件，读回原文后清理测试数据。
+---
+
+## 准备私有文件令牌
+
+在已启用文件存储的站点打开<SiteLink href="/harness/?settings=tokens&create=1">创建 API 令牌</SiteLink>。输入名称，将**私有文件**设为**读写**（`files:write`），其他服务保留**无权限**。本次只访问新桶，保留**可访问的存储桶**为空。创建后复制以 `mtmp_` 开头的 **API 令牌**。
+
+## 创建存储桶
+
+打开 Files 分类下的 [createBucket](/api/createBucket)。在**授权**中选择 `personalTokenAuth`，在**请求主体**中查看必填字段 `name`。它是可修改的显示名称。服务端会去掉名称首尾的空白，保留的部分须为 1 至 63 个字符。
+
+在 Bash 中运行以下命令，依次输入签发令牌的站点地址（协议和域名）和令牌。这个请求会创建一个名为 `partner-uploads` 的桶。
+
+```bash
+{
+  read -rp 'GoMTM origin: ' GOMTM_ORIGIN
+  read -rs -p 'GoMTM token: ' GOMTM_TOKEN && printf '\n'
+  curl --include "${GOMTM_ORIGIN%/}/api/files/buckets" \
+    --header "Authorization: Bearer $GOMTM_TOKEN" \
+    --header 'Content-Type: application/json' \
+    --data '{"name":"partner-uploads"}'
+}
+```
+
+成功时返回 `201`。保存响应中的 `id`，后续请求通过这个 ID 定位桶。即使修改 `name`，`id` 也保持不变。
+
+## 在桶列表中核对 ID
+
+在同一终端运行 [listBuckets](/api/listBuckets)。这次使用 `GET`，无需请求体。
+
+```bash
+curl --include "${GOMTM_ORIGIN%/}/api/files/buckets" \
+  --header "Authorization: Bearer $GOMTM_TOKEN"
+```
+
+成功时返回 `200`。在 `buckets` 数组中核对桶的 `id` 和名称。个人令牌可以访问签发时勾选的桶，以及该令牌自己创建的桶。
+
+如果当前页没有目标桶，且 `nextCursor` 是字符串，在同一终端复制该值并请求下一页。`limit` 控制每页数量。
+
+```bash
+read -rp 'Next cursor: ' NEXT_CURSOR
+curl --get "${GOMTM_ORIGIN%/}/api/files/buckets" \
+  --header "Authorization: Bearer $GOMTM_TOKEN" \
+  --data-urlencode "cursor=$NEXT_CURSOR" --data-urlencode 'limit=25'
+```
+
+每次使用最新响应里的 `nextCursor`，直到找到目标桶或收到 `null`。MCP 的 `listBuckets` 使用相同的 `cursor`、`limit` 和 `nextCursor`。
+
+## 上传并核对文件
+
+在同一终端输入刚创建的桶 ID。下面的 [uploadFile](/api/uploadFile) 请求把 `GoMTM` 这五个字节写入桶内的 `hello.txt`。再次向同一路径上传会替换已有文件。
+
+```bash
+{
+  read -rp 'Bucket ID: ' GOMTM_BUCKET
+  curl --include --request PUT "${GOMTM_ORIGIN%/}/api/files/content?bucket=$GOMTM_BUCKET&path=hello.txt" \
+    --header "Authorization: Bearer $GOMTM_TOKEN" \
+    --header 'Content-Type: application/octet-stream' \
+    --data-binary 'GoMTM'
+}
+```
+
+成功时返回 `200`，响应中 `path` 为 `hello.txt`，`size` 为 `5`。要上传本地文件，把 `--data-binary 'GoMTM'` 换成 `--data-binary @文件名`。接口要求非空请求体和 `Content-Length`，curl 会按文件的字节数设置该请求头。
+
+用同一令牌[下载刚上传的文件](/api/downloadFile)。如果上传的是示例文本，在同一终端运行以下命令会看到原文 `GoMTM`。下载二进制文件时，加上 `--output` 并指定新的本地文件名。
+
+```bash
+curl --fail --silent --show-error "${GOMTM_ORIGIN%/}/api/files/content?bucket=$GOMTM_BUCKET&path=hello.txt" \
+  --header "Authorization: Bearer $GOMTM_TOKEN"
+```
+
+## 清理测试文件和令牌
+
+确认 `$GOMTM_BUCKET` 是刚创建的测试桶 ID。先[删除 `hello.txt`](/api/deleteFile)，成功后再[删除空桶](/api/deleteBucket)。两次请求成功时都返回 `200` 和 `{"ok":true}`。
+
+```bash
+curl --fail-with-body --request DELETE "${GOMTM_ORIGIN%/}/api/files?bucket=${GOMTM_BUCKET:?}&path=hello.txt" \
+  --header "Authorization: Bearer $GOMTM_TOKEN" &&
+curl --fail-with-body --request DELETE "${GOMTM_ORIGIN%/}/api/files/buckets/${GOMTM_BUCKET:?}" \
+  --header "Authorization: Bearer $GOMTM_TOKEN"
+```
+
+如果删桶返回 `409 bucket_not_empty`，用 [listFiles](/api/listFiles) 查看剩余文件，并确认桶内的上传已结束。
+
+在同一终端运行 `printf '%.9s\n' "$GOMTM_TOKEN"` 查看令牌前缀。在<SiteLink href="/harness/?settings=tokens">令牌列表</SiteLink>找到名称和前缀均匹配的测试令牌，展开后核对创建时间，点击**撤销令牌**并确认。运行 `unset GOMTM_TOKEN` 清除终端变量。

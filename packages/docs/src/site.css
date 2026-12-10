@@ -1,0 +1,131 @@
+* {
+	box-sizing: border-box;
+}
+:root {
+	color-scheme: light;
+	font-family:
+		system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	color: #1f2937;
+	background: #f8fafc;
+}
+body {
+	margin: 0;
+}
+a {
+	color: #1d4ed8;
+}
+.layout {
+	display: grid;
+	grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr);
+	min-height: 100vh;
+}
+.sidebar {
+	padding: 1.5rem;
+	border-right: 1px solid #dbe3ee;
+	background: #fff;
+}
+.brand {
+	display: inline-block;
+	margin: 0 0 1.25rem;
+	font-size: 1.15rem;
+	font-weight: 650;
+}
+.sidebar nav a {
+	display: block;
+	padding: 0.35rem 0;
+	text-decoration: none;
+}
+.search {
+	margin: 1.5rem 0;
+}
+.search label {
+	display: block;
+	margin-bottom: 0.4rem;
+	font-weight: 600;
+}
+.search input {
+	width: 100%;
+	padding: 0.55rem 0.65rem;
+	border: 1px solid #94a3b8;
+	border-radius: 0.35rem;
+	font: inherit;
+}
+.search p {
+	color: #64748b;
+	font-size: 0.9rem;
+}
+.search ul {
+	padding-left: 1.1rem;
+}
+.content {
+	width: min(60rem, 100%);
+	padding: 3rem clamp(1.25rem, 5vw, 5rem);
+}
+.content h1 {
+	margin-top: 0;
+	font-size: clamp(1.8rem, 4vw, 2.7rem);
+}
+.content h2 {
+	margin-top: 2rem;
+}
+.content p,
+.content li {
+	line-height: 1.7;
+}
+.content pre {
+	overflow: auto;
+	padding: 1rem;
+	border-radius: 0.45rem;
+	background: #111827;
+	color: #e5e7eb;
+}
+.content code {
+	padding: 0.1rem 0.25rem;
+	border-radius: 0.2rem;
+	background: #e2e8f0;
+}
+.content pre code {
+	padding: 0;
+	background: transparent;
+}
+.content blockquote {
+	margin-left: 0;
+	padding: 0.7rem 1rem;
+	border-left: 0.25rem solid #60a5fa;
+	background: #eff6ff;
+}
+.content table {
+	width: 100%;
+	border-collapse: collapse;
+	margin: 1rem 0;
+}
+.content th,
+.content td {
+	padding: 0.55rem;
+	border: 1px solid #cbd5e1;
+	text-align: left;
+	vertical-align: top;
+}
+.content th {
+	background: #e2e8f0;
+}
+.search li {
+	margin-block: 0.25rem;
+	overflow-wrap: anywhere;
+}
+.search small {
+	display: block;
+	color: #475569;
+}
+@media (max-width: 760px) {
+	.layout {
+		display: block;
+	}
+	.sidebar {
+		border-right: 0;
+		border-bottom: 1px solid #dbe3ee;
+	}
+	.content {
+		padding-top: 2rem;
+	}
+}
