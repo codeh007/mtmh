@@ -87,7 +87,6 @@ function operationRows(spec) {
 			});
 		}
 	}
-	if (rows.size === 0) throw new Error("契约没有可用操作");
 	return { rows, tagOrder };
 }
 
