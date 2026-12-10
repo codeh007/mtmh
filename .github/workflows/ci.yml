@@ -19,3 +19,59 @@ jobs:
       - uses: pnpm/action-setup@v4
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+
+  pack:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: check
+    runs-on: ubuntu-latest
+    outputs:
+      has-packages: ${{ steps.pack.outputs.has-packages }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+      - uses: pnpm/action-setup@v4
+      - run: pnpm install --frozen-lockfile
+      - id: pack
+        run: node .github/release-packages.mjs pack
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          RELEASE_DIR: ${{ runner.temp }}/package-release
+      - if: steps.pack.outputs.has-packages == 'true'
+        uses: actions/upload-artifact@v6
+        with:
+          name: package-release
+          path: ${{ runner.temp }}/package-release
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.pack.outputs.has-packages == 'true'
+    needs: pack
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: package-releases
+      queue: max
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: package-release
+          path: ${{ runner.temp }}/package-release
+      - run: node .github/release-packages.mjs publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_DIR: ${{ runner.temp }}/package-release
