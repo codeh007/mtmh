@@ -7,6 +7,11 @@ export const name = "mtmh-docs";
 export const inject = ["webServer"];
 
 const siteDir = new URL("./site/", import.meta.url);
+const operationShell: Asset = {
+	file: "api/operation.html",
+	contentType: "text/html; charset=utf-8",
+};
+const operationId = /^[A-Za-z0-9_~-][A-Za-z0-9._~-]*$/;
 const methods = new Set(["GET", "HEAD"]);
 const mediaTypes = new Set([
 	"text/html; charset=utf-8",
@@ -34,12 +39,21 @@ function readAssets(directory: URL): Assets {
 			!asset ||
 			typeof asset.file !== "string" ||
 			!mediaTypes.has(asset.contentType)
-		) {
+		)
 			throw new Error(`mtmh-docs: invalid generated route ${pathname}`);
-		}
 		assets.set(pathname, asset);
 	}
 	return assets;
+}
+
+function operationPath(pathname: string): boolean {
+	const match = /^\/docs\/api\/([^/]+)\/?$/.exec(pathname);
+	if (match === null) return false;
+	try {
+		return operationId.test(decodeURIComponent(match[1]));
+	} catch {
+		return false;
+	}
 }
 
 async function serveDoc(
@@ -51,17 +65,31 @@ async function serveDoc(
 		return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
 	const pathname = new URL(request.url).pathname;
 	const asset = assets.get(pathname);
-	if (asset === undefined) return new Response(null, { status: 404 });
+	if (asset === undefined) {
+		if (!operationPath(pathname)) return new Response(null, { status: 404 });
+		const body =
+			request.method === "HEAD"
+				? null
+				: await readFile(new URL(operationShell.file, directory));
+		return new Response(body, {
+			headers: {
+				"cache-control": "no-cache",
+				"content-type": operationShell.contentType,
+				"x-content-type-options": "nosniff",
+			},
+		});
+	}
 	const body =
 		request.method === "HEAD"
 			? null
 			: await readFile(new URL(asset.file, directory));
-	const headers = {
-		"cache-control": "no-cache",
-		"content-type": asset.contentType,
-		"x-content-type-options": "nosniff",
-	};
-	return new Response(body, { headers });
+	return new Response(body, {
+		headers: {
+			"cache-control": "no-cache",
+			"content-type": asset.contentType,
+			"x-content-type-options": "nosniff",
+		},
+	});
 }
 
 export function apply(ctx: Context): void {

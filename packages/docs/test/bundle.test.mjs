@@ -1,18 +1,41 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { request } from "node:http";
 import { test } from "node:test";
 import { Context } from "@deepseek-ai/cordis";
 import WebServer from "@deepseek-ai/dsh-host-webserver";
 import * as docs from "../dist/host.js";
 
+const operation = (operationId, summary) => ({
+	get: {
+		operationId,
+		summary,
+		tags: ["Runtime fixture"],
+		security: [],
+		responses: { 200: { description: "OK" } },
+	},
+});
+
+const initialContract = {
+	openapi: "3.1.0",
+	info: { title: "Runtime fixture", version: "1" },
+	paths: { "/api/existing": operation("fixtureExisting", "Existing") },
+};
+
 async function start(t) {
 	const ctx = new Context();
+	let contract = initialContract;
 	t.after(() => ctx.fiber.dispose());
 	await ctx.plugin(WebServer, { host: "127.0.0.1", port: 0 });
 	ctx.webServer.registerFallback({
 		auth: "anonymous",
-		resource: async () => new Response("fallback", { status: 418 }),
+		resource: async (request) => {
+			if (new URL(request.url).pathname === "/openapi.json") {
+				return new Response(JSON.stringify(contract), {
+					headers: { "content-type": "application/json" },
+				});
+			}
+			return new Response("fallback", { status: 418 });
+		},
 	});
 	const get = (path, method = "GET") =>
 		new Promise((resolve, reject) => {
@@ -40,28 +63,26 @@ async function start(t) {
 		await fiber;
 		return () => fiber.dispose();
 	};
-	return { get, activate };
+	return { get, activate, setContract: (value) => (contract = value) };
 }
 
-test("anonymous guide, operation, CSS, script and contract URLs serve their generated content", async (t) => {
+test("guides and runtime API assets serve their generated content", async (t) => {
 	const { get, activate } = await start(t);
 	await activate();
 	const guide = await get("/docs/first-request");
 	assert.equal(guide.status, 200);
 	assert.match(guide.body, /href="\/docs\/api\/walletBalanceGet"/);
-	assert.match(
-		guide.body,
-		/href="https:\/\/(?:beta|prod)\.yuepa8\.com\/harness\/\?settings=tokens&amp;create=1"/,
-	);
-	const operation = await get("/docs/api/createBucket/");
-	assert.equal(operation.status, 200);
-	assert.match(operation.body, /POST \/api\/files\/buckets/);
-	assert.match(operation.body, /<code>files:write<\/code>/);
-	assert.match(operation.body, /<h2>请求主体<\/h2>/);
-	assert.match(operation.body, /<code>201<\/code>/);
+	assert.match(guide.body, /href="\/harness\/\?settings=tokens&amp;create=1"/);
+	const api = await get("/docs/api/");
+	assert.equal(api.status, 200);
+	assert.match(api.body, /data-api-index/);
+	const operationShell = await get("/docs/api/createBucket/");
+	assert.equal(operationShell.status, 200);
+	assert.match(operationShell.body, /data-api-operation/);
 	for (const [path, type] of [
 		["/docs/site.css", "text/css"],
 		["/docs/search.js", "text/javascript"],
+		["/docs/api.js", "text/javascript"],
 		["/docs/search.json", "application/json"],
 	]) {
 		const asset = await get(path);
@@ -69,35 +90,34 @@ test("anonymous guide, operation, CSS, script and contract URLs serve their gene
 		assert.equal(asset.headers["content-type"].split(";")[0], type);
 		assert.equal(asset.headers["x-content-type-options"], "nosniff");
 	}
-	const contract = await get("/docs/openapi.json");
-	assert.equal(contract.headers["content-type"], "application/json");
-	assert.equal(
-		contract.body,
-		await readFile(new URL("../openapi.json", import.meta.url), "utf8"),
-	);
+	assert.equal((await get("/docs/openapi.json")).status, 404);
 });
 
-test("personal-token cURL examples show the required request inputs", async (t) => {
-	const { get, activate } = await start(t);
+test("new operation IDs resolve to the same shell after the archive is built", async (t) => {
+	const { get, activate, setContract } = await start(t);
 	await activate();
-	const upload = await get("/docs/api/uploadFile");
-	assert.equal(upload.status, 200);
-	const uploadSample = upload.body.match(
-		/<pre><code>(curl --request PUT [\s\S]*?)<\/code><\/pre>/,
-	)?.[1];
-	assert.match(
-		uploadSample,
-		/content\?bucket=&lt;bucket&gt;&amp;path=&lt;path&gt;/,
-	);
-	assert.match(uploadSample, /Content-Type: application\/octet-stream/);
-	assert.match(uploadSample, /--data-binary ['"]?@/);
-	const rename = await get("/docs/api/renameBucket");
-	assert.equal(rename.status, 200);
-	const renameSample = rename.body.match(
-		/<pre><code>(curl --request PATCH [\s\S]*?)<\/code><\/pre>/,
-	)?.[1];
-	assert.match(renameSample, /buckets\/&lt;bucket&gt;/);
-	assert.match(renameSample, /Content-Type: application\/json/);
+	setContract({
+		...initialContract,
+		paths: {
+			...initialContract.paths,
+			"/api/new-operation": operation("newOperation", "New operation"),
+		},
+	});
+	const liveContract = await get("/openapi.json");
+	assert.equal(liveContract.status, 200);
+	assert.match(liveContract.body, /newOperation/);
+	const shell = await get("/docs/api/newOperation/");
+	assert.equal(shell.status, 200);
+	assert.match(shell.body, /data-api-operation/);
+	const head = await get("/docs/api/newOperation", "HEAD");
+	assert.equal(head.status, 200);
+	assert.equal(head.body, "");
+	const post = await get("/docs/api/newOperation", "POST");
+	assert.equal(post.status, 405);
+	assert.equal(post.headers.allow, "GET, HEAD");
+	const guideIndex = await get("/docs/search.json");
+	assert.equal(guideIndex.status, 200);
+	assert.doesNotMatch(guideIndex.body, /newOperation/);
 });
 
 test("the docs mount rejects unknown files and traversal-shaped paths", async (t) => {
@@ -108,6 +128,7 @@ test("the docs mount rejects unknown files and traversal-shaped paths", async (t
 		"/docs/routes.json",
 		"/docs/%2e%2e%2fpackage.json",
 		"/docs/api/%2F..%2Ffirst-request",
+		"/docs/api/%",
 	]) {
 		assert.equal((await get(path)).status, 404, path);
 	}
