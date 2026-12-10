@@ -12,12 +12,12 @@ description: 按任务查找操作，核对授权、请求和响应，或下载�
 | 接入模型网关 | [查询模型目录](/api/gatewayCatalogModelsList)，选择 `kind: "public"` 的模型，或 `kind: "own"` 且 `available: true` 的模型。用该条目的 `id` 作为 `model_id` [创建网关密钥](/api/gatewayKeyCreate)。 | 用创建响应中的 `secret` 作为 Bearer 凭据[列出可用模型](/api/gatewayModelsList)。已有空密钥可先[设置可用模型](/api/gatewayKeyModelsReplace)。 |
 | 管理账号脚本的访问权限 | [创建个人令牌](/api/personalTokenCreate) | [列出令牌](/api/personalTokensList)、[撤销令牌](/api/personalTokenRevoke) |
 
-其他操作可从侧栏按业务分类浏览，也可搜索操作名（`operationId`）或请求路径。例如，搜索 `createBucket` 或 `/api/files/buckets` 后，选择方法为 `POST` 的操作。
+其他操作可在本页按业务分类浏览，也可搜索操作名（`operationId`）或请求路径。例如，搜索 `createBucket` 或 `/api/files/buckets` 后，选择方法为 `POST` 的操作。
 
 ## 阅读操作页
 
 1. 核对 HTTP 方法和路径。在**授权**中查看操作接受的[凭据和权限](/credentials)。使用个人令牌时，按 `personalTokenAuth` 下列出的权限<SiteLink href="/harness/?settings=tokens&create=1">创建令牌</SiteLink>。例如，查询余额需要 `wallet:read`，创建存储桶需要 `files:write`。
-2. 要运行 **cURL（个人令牌）** 示例，在 Bash 中运行 `read -rs -p 'GoMTM token: ' GOMTM_TOKEN`，粘贴令牌并按回车。从**示例请求**中复制该命令，确认地址属于签发令牌的站点，填入本次调用的参数和请求体。
+2. 要运行 **cURL（个人令牌）** 示例，在 Bash 中运行 `read -rs -p 'GoMTM token: ' GOMTM_TOKEN`，粘贴令牌并按回车。从**示例请求**中复制该命令，确认地址属于签发令牌的站点，填入本次调用的参数和请求体。将 URL 中用尖括号标出的路径和查询参数替换为 URL 编码后的值。对于代理路径参数，保留分隔路径段中的 `/`，只编码每个路径段。
 3. 按实际 HTTP 状态码查看**响应主体**。例如，[私有文件指南](/files)演示了如何从 `201` 响应取出桶 ID，再用 `GET` 核对结果。
 
 ## 生成客户端

@@ -77,6 +77,29 @@ test("anonymous guide, operation, CSS, script and contract URLs serve their gene
 	);
 });
 
+test("personal-token cURL examples show the required request inputs", async (t) => {
+	const { get, activate } = await start(t);
+	await activate();
+	const upload = await get("/docs/api/uploadFile");
+	assert.equal(upload.status, 200);
+	const uploadSample = upload.body.match(
+		/<pre><code>(curl --request PUT [\s\S]*?)<\/code><\/pre>/,
+	)?.[1];
+	assert.match(
+		uploadSample,
+		/content\?bucket=&lt;bucket&gt;&amp;path=&lt;path&gt;/,
+	);
+	assert.match(uploadSample, /Content-Type: application\/octet-stream/);
+	assert.match(uploadSample, /--data-binary ['"]?@/);
+	const rename = await get("/docs/api/renameBucket");
+	assert.equal(rename.status, 200);
+	const renameSample = rename.body.match(
+		/<pre><code>(curl --request PATCH [\s\S]*?)<\/code><\/pre>/,
+	)?.[1];
+	assert.match(renameSample, /buckets\/&lt;bucket&gt;/);
+	assert.match(renameSample, /Content-Type: application\/json/);
+});
+
 test("the docs mount rejects unknown files and traversal-shaped paths", async (t) => {
 	const { get, activate } = await start(t);
 	await activate();
