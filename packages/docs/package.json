@@ -1,6 +1,6 @@
 {
 	"name": "mtmh-docs",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"description": "Prebuilt GoMTM developer documentation for DeepSeek Harness web hosts",
 	"license": "MIT",
 	"repository": {
