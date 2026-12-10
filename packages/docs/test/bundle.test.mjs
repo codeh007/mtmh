@@ -85,7 +85,10 @@ test("personal-token cURL examples show the required request inputs", async (t) 
 	const uploadSample = upload.body.match(
 		/<pre><code>(curl --request PUT [\s\S]*?)<\/code><\/pre>/,
 	)?.[1];
-	assert.match(uploadSample, /content\?bucket=&lt;bucket&gt;&amp;path=&lt;path&gt;/);
+	assert.match(
+		uploadSample,
+		/content\?bucket=&lt;bucket&gt;&amp;path=&lt;path&gt;/,
+	);
 	assert.match(uploadSample, /Content-Type: application\/octet-stream/);
 	assert.match(uploadSample, /--data-binary ['"]?@/);
 	const rename = await get("/docs/api/renameBucket");
