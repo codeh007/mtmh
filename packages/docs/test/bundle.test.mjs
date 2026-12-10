@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { request } from "node:http";
 import { test } from "node:test";
+import { runInNewContext } from "node:vm";
 import { Context } from "@deepseek-ai/cordis";
 import WebServer from "@deepseek-ai/dsh-host-webserver";
 import * as docs from "../dist/host.js";
@@ -63,7 +64,12 @@ async function start(t) {
 		await fiber;
 		return () => fiber.dispose();
 	};
-	return { get, activate, setContract: (value) => (contract = value) };
+	return {
+		origin: ctx.webServer.getOrigin(),
+		get,
+		activate,
+		setContract: (value) => (contract = value),
+	};
 }
 
 test("guides and runtime API assets serve their generated content", async (t) => {
@@ -118,6 +124,48 @@ test("new operation IDs resolve to the same shell after the archive is built", a
 	const guideIndex = await get("/docs/search.json");
 	assert.equal(guideIndex.status, 200);
 	assert.doesNotMatch(guideIndex.body, /newOperation/);
+});
+
+test("a valid empty OpenAPI contract renders an empty API index", {
+	timeout: 10_000,
+}, async (t) => {
+	const { origin, get, activate, setContract } = await start(t);
+	await activate();
+	setContract({ ...initialContract, paths: {} });
+	const { status, body } = await get("/docs/api.js");
+	assert.equal(status, 200);
+
+	const rendered = Promise.withResolvers();
+	let loading = true;
+	const mount = {
+		replaceChildren(node) {
+			if (!loading) rendered.resolve(node);
+			loading = false;
+		},
+	};
+	const location = new URL("/docs/api/", origin);
+	runInNewContext(body, {
+		URL,
+		location,
+		window: { location },
+		fetch: (path, options) => fetch(new URL(path, location), options),
+		document: {
+			querySelector: () => ({
+				querySelector: (selector) =>
+					selector === "[data-api-index]" ? mount : null,
+			}),
+			createElement: () => ({
+				setAttribute(name, value) {
+					this[name] = value;
+				},
+			}),
+			createDocumentFragment: () => ({ childNodes: [] }),
+		},
+	});
+
+	const index = await rendered.promise;
+	assert.equal(index.role, undefined, index.textContent);
+	assert.deepEqual(index.childNodes, []);
 });
 
 test("the docs mount rejects unknown files and traversal-shaped paths", async (t) => {
