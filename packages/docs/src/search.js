@@ -25,17 +25,21 @@ function rank(entry, query) {
 const input = document.querySelector("[data-docs-search]");
 const status = document.querySelector("[data-search-status]");
 const results = document.querySelector("[data-search-results]");
+let inputRevision = 0;
 
 input.addEventListener("input", async () => {
+	const revision = ++inputRevision;
 	const query = normalize(input.value);
 	results.replaceChildren();
 	if (!query) {
 		status.textContent = "";
 		return;
 	}
+	let request;
 	try {
-		const entries = await loadEntries();
-		if (query !== normalize(input.value)) return;
+		request = loadEntries();
+		const entries = await request;
+		if (revision !== inputRevision) return;
 		const words = query.split(/\s+/);
 		const matches = entries
 			.filter(({ terms }) => {
@@ -58,7 +62,7 @@ input.addEventListener("input", async () => {
 			results.append(item);
 		}
 	} catch {
-		entriesPromise = undefined;
-		if (query === normalize(input.value)) status.textContent = "搜索不可用。";
+		if (entriesPromise === request) entriesPromise = undefined;
+		if (revision === inputRevision) status.textContent = "搜索不可用。";
 	}
 });

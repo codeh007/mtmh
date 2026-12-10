@@ -246,13 +246,25 @@ function renderOperation({
 	const request = body
 		? `<h2>请求主体</h2>${body.description ? `<p>${escapeHtml(body.description)}</p>` : ""}${body.required ? "<p>必填</p>" : ""}${content(body.content)}`
 		: "";
-	const href = new URL(
+	const url = new URL(
 		requestPath,
 		new URL(
 			(entry.servers ?? pathItem.servers ?? spec.servers)?.[0]?.url ?? "/",
 			gomtm,
 		),
-	).href;
+	);
+	let pathname = url.pathname;
+	const query = [];
+	for (const { in: location, name, required } of parameters.values()) {
+		if (location === "path") {
+			pathname = pathname.replaceAll(encodeURI(`{${name}}`), () => `<${name}>`);
+		}
+		if (location === "query" && required) {
+			query.push(`${encodeURIComponent(name)}=<${name}>`);
+		}
+	}
+	const search = query.length ? `?${query.join("&")}` : "";
+	const href = `${url.origin}${pathname}${search}`;
 	const curl = security.some((requirement) =>
 		Object.hasOwn(requirement, "personalTokenAuth"),
 	)
@@ -279,7 +291,11 @@ function shellQuote(value) {
 
 function curlBody(body) {
 	const media = body?.content?.["application/json"];
-	if (!media) return "";
+	if (!media) {
+		return body?.content?.["application/octet-stream"]
+			? ` \\\n  --header 'Content-Type: application/octet-stream' \\\n  --data-binary ${shellQuote("@<file>")}`
+			: "";
+	}
 	const example =
 		media.example ?? Object.values(media.examples ?? {})[0]?.value;
 	return ` \\\n  --header 'Content-Type: application/json' \\\n  --data ${shellQuote(example === undefined ? "<JSON>" : JSON.stringify(example))}`;
