@@ -1,0 +1,86 @@
+{
+	"name": "mtm-ui-tasks",
+	"version": "0.1.0",
+	"description": "GoMTM tasks panel for DeepSeek Harness",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/codeh007/mtmh.git",
+		"directory": "packages/ui-tasks"
+	},
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./dist/types/host.d.ts",
+			"default": "./dist/host.js"
+		},
+		"./client": {
+			"types": "./dist/types/client/index.d.ts",
+			"import": "./dist/client.js",
+			"default": "./dist/client.js"
+		},
+		"./navigation": {
+			"types": "./dist/types/navigation.d.ts",
+			"default": "./dist/navigation.js"
+		},
+		"./session": {
+			"types": "./dist/types/session.d.ts"
+		},
+		"./locale/*.json": "./locale/*.json",
+		"./icon": "./icon.svg",
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"README.md",
+		"cordis.patch.yml",
+		"dist",
+		"icon.svg",
+		"locale"
+	],
+	"scripts": {
+		"build": "node build.mjs",
+		"check": "pnpm run build && pnpm test && publint",
+		"test": "node --test",
+		"prepack": "pnpm run build"
+	},
+	"engines": {
+		"node": "26.x",
+		"dsh": "0.2.3-alpha.4"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"dsh": {
+		"bundle": {
+			"patch": "./cordis.patch.yml"
+		},
+		"client": {
+			"platform": "web",
+			"inject": [
+				"@deepseek-ai/dsh-client-locale",
+				"@deepseek-ai/dsh-client-ui-layout",
+				"@deepseek-ai/dsh-client-ui-slots"
+			]
+		}
+	},
+	"dependencies": {
+		"zod": "4.6.7"
+	},
+	"peerDependencies": {
+		"@deepseek-ai/cordis": "4.2.0-alpha.3"
+	},
+	"devDependencies": {
+		"@deepseek-ai/cordis": "4.2.0-alpha.3",
+		"@deepseek-ai/dsh-client-locale": "0.2.3-alpha.4",
+		"@deepseek-ai/dsh-client-ui-layout": "0.2.3-alpha.4",
+		"@deepseek-ai/dsh-client-ui-renderer": "0.2.3-alpha.4",
+		"@deepseek-ai/dsh-client-ui-sidebar": "0.2.3-alpha.4",
+		"@deepseek-ai/dsh-client-ui-slots": "0.2.3-alpha.4",
+		"@tanstack/react-query": "5.108.5",
+		"@types/react": "19.3.3",
+		"esbuild": "0.28.2",
+		"publint": "0.3.25",
+		"react": "19.3.1",
+		"typescript": "7.0.2"
+	}
+}
