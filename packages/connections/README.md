@@ -1,16 +1,16 @@
 # mtmh-connections
 
-`mtmh-connections` provides the Connections panel and GitHub connection operations for DeepSeek Harness web hosts. Import `mtmh-connections/client` for the panel and `mtmh-connections/server` for the connection operations and route contract.
+`mtmh-connections` provides the Connections panel and GitHub connection operations for DeepSeek Harness web hosts.
 
-## Supported hosts
+## Install in DSH Web
 
-The package supports a browser host that provides the tested DeepSeek Harness alpha.4 Cordis, locale, layout, renderer, slots, and UI primitives peers, plus React 19.3.1. The package does not ship a native DSH installation manifest. Compose it through Cordis and pass an owner-scoped `ConnectionsHost`.
+Use DeepSeek Harness `0.2.3-alpha.4`. Install the versioned release archive in your Web profile with `dsh plugin --profile web add /absolute/path/to/mtmh-connections-0.3.0.tgz`. The panel and sidebar entry appear only when the profile provides `gomtmSession` and `/api/modules` admits Connections. The profile's trusted session provider owns credentials and aborts the grant and removes the Cordis service on account change or revocation. Import its type from `mtmh-connections/session`; there is no Tasks dependency.
 
-The host owns owner-bound queries, visibility, URL and history state, OAuth navigation, and mutation policy. The package never imports a generated Worker client or a host service URL.
+A host with its own account launcher can omit `sidebar: true` on the bundle row. `mtmh-connections/navigation` exports the canonical `/harness/?panel=connections` link and parser for the launcher and OAuth return URLs. The Worker still owns authorization, OAuth callbacks, and visibility policy.
 
-## Use the programmatic peer contract
+## Existing programmatic hosts
 
-Import the compiled client entry and pass the host as the second plugin argument.
+DSH Web reads the package's `./client` **`default`** export condition for the installable bundle. ESM `import` and TypeScript `types` still select the existing programmatic `ConnectionsHost` contract. An embedded host migrating to the standalone bundle must select the DSH `default` entry and stop registering the legacy adapter; do not load both.
 
 ```ts
 import * as connections from "mtmh-connections/client";
@@ -50,4 +50,4 @@ Use an authenticated browser session for `authorize` and `callback`. Store the `
 
 ## Install a release
 
-Install the versioned npm tarball from the repository's GitHub Releases. To pack the current source and install the resulting archive in a host, run `pnpm --filter mtmh-connections pack` in this workspace, then run `pnpm add ./mtmh-connections-0.2.0.tgz` with the archive in the host directory.
+Pack the current source with `pnpm --filter mtmh-connections pack`. Use the resulting archive in the DSH installation command above or install it as a dependency of an existing programmatic host.
