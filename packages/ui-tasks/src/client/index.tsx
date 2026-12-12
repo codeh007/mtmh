@@ -101,7 +101,10 @@ function PanelIcon({ size }: PropsRuntime<"sidebar.panellist">) {
 	);
 }
 
-export function* apply(ctx: Context, config?: { sidebar?: boolean }) {
+export function* apply(
+	ctx: Context,
+	config?: { sidebar?: boolean | { get(): boolean | undefined } },
+) {
 	const session = ctx.gomtmSession;
 	if (session.signal.aborted) return;
 	yield ctx.locale.register(ns, messages);
@@ -146,7 +149,8 @@ export function* apply(ctx: Context, config?: { sidebar?: boolean }) {
 			session.signal.removeEventListener("abort", cleanup);
 			if (!lifetime.signal.aborted) cleanup();
 		};
-		if (config?.sidebar === true) {
+		const sidebar = config?.sidebar;
+		if (typeof sidebar === "boolean" ? sidebar : sidebar?.get() === true) {
 			yield ctx.slots.inject("sidebar.panellist", () =>
 				ctx.slots.register(
 					{

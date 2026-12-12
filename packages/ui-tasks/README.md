@@ -4,8 +4,14 @@ Browse your GoMTM tasks in DeepSeek Harness Web. Filter by operation, generation
 
 ## Install in DSH Web
 
-Use DeepSeek Harness `0.2.3-alpha.4` and select the package in a Web profile. To add a release archive to an existing Web profile, run `dsh plugin add /absolute/path/to/mtm-ui-tasks-0.1.0.tgz`. The bundle adds a Tasks sidebar item when the host grants `gomtmSession`.
+Use DeepSeek Harness `0.2.3-alpha.4`. To add a release archive to a Web profile, run `dsh plugin --profile web add /absolute/path/to/mtm-ui-tasks-0.1.1.tgz`.
 
-The GoMTM Web host provides `gomtmSession` for the signed-in account. A standalone DSH Web profile needs its own trusted provider. Import the service type from `mtm-ui-tasks/session`. The provider owns credentials and aborts the grant on revocation or account switch. The panel waits until the provider grants the service and uses it for `GET /api/tasks`, `GET /api/tasks/{id}`, and `GET /api/files/content`.
+## Host authorization
+
+The GoMTM Web host provides `gomtmSession` for the signed-in account. A standalone DSH Web profile needs its own trusted client provider. Import the `GomtmSession` type from `mtm-ui-tasks/session`. The host owns credentials and authorizes `GET /api/tasks`, `GET /api/tasks/{id}`, and `GET /api/files/content`; Tasks does not mount without the service.
+
+- **Grant:** Create a new `GomtmSession` and `AbortController` for the authorized account. Publish the session with `ctx.provide("gomtmSession", session)` and retain the returned disposer. Forward the supplied request signal to the authorized fetch.
+- **Revoke or switch accounts:** Abort the old controller, then call the disposer. Aborting stops old reads and downloads; it does not unregister Cordis slots. Unproviding the service removes the panel and the bundle's sidebar entry.
+- **Regrant:** Provide a fresh session and signal after withdrawing the old grant. Do not reuse the aborted signal or update the previous provision in place. Tasks starts with a fresh query cache and can reopen the same bookmark without reusing old account data.
 
 A host that contributes its own Tasks menu can omit `sidebar: true` on the `harness-resources` row. Import `tasksPanel`, `tasksLabel`, `tasksHref`, and `parseResources` from `mtm-ui-tasks/navigation` to build and validate canonical GoMTM links.
