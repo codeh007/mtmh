@@ -84,6 +84,9 @@ importers:
 
   packages/ui-tasks:
     dependencies:
+      '@deepseek-ai/schemastery':
+        specifier: 3.20.0-alpha.3
+        version: 3.20.0-alpha.3
       zod:
         specifier: 4.6.7
         version: 4.6.7

@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
+import { Context } from "@deepseek-ai/cordis";
 import {
 	parseResources,
 	tasksHref,
@@ -18,6 +19,25 @@ const taskRow = {
 	state: "future-state",
 	origin: "future-origin",
 	created_at: 0,
+};
+const taskDetail = {
+	...taskRow,
+	agent_id: null,
+	progress: 0,
+	updated_at: 0,
+	finished_at: null,
+	result: null,
+	error: null,
+	archive: "new_archive_status",
+	billing: {
+		status: "new_billing_status",
+		cost: 0,
+		settled_at: null,
+		pricing: {
+			pricing_mode: "new_price_mode",
+			unit_prices: { default: 5 },
+		},
+	},
 };
 const manifest = await readFile(
 	new URL(import.meta.resolve("mtm-ui-tasks/package.json")),
@@ -63,7 +83,9 @@ test("public navigation validates canonical GoMTM bookmarks in Node", () => {
 
 test("distribution declares a native bundle and resolves its public files", async () => {
 	const host = await import("mtm-ui-tasks");
-	assert.deepEqual(Object.keys(host), ["apply"]);
+	assert.deepEqual(Object.keys(host).sort(), ["Config", "apply"]);
+	assert.equal(host.Config.dict.sidebar.meta.volatile, true);
+	assert.equal(host.Config({}).sidebar.get(), false);
 	assert.equal(
 		manifest.exports["./client"].import,
 		manifest.exports["./client"].default,
@@ -90,8 +112,38 @@ test("distribution declares a native bundle and resolves its public files", asyn
 	);
 });
 
-function activate(fetch) {
-	const cordisRequire = createRequire(import.meta.url);
+const require = createRequire(import.meta.url);
+
+async function loadRegistry() {
+	// Exercise the shipped registry without mounting the React DOM renderer.
+	const modules = new Map([
+		["react-dom", {}],
+		["react-dom/client", {}],
+	]);
+	for (const id of [
+		"@deepseek-ai/dsh-client-ui-slots/client",
+		"@deepseek-ai/dsh-client-ui-renderer/client",
+	]) {
+		runInNewContext(await readFile(require.resolve(id), "utf8"), {
+			queueMicrotask,
+			window: {
+				__ModuleLoader__: {
+					load({ factory }) {
+						modules.set(
+							id,
+							factory((key) => modules.get(key) ?? require(key)),
+						);
+					},
+				},
+			},
+		});
+	}
+	return modules.get("@deepseek-ai/dsh-client-ui-renderer/client").SlotRegistry;
+}
+
+const SlotRegistry = await loadRegistry();
+
+function profile(config) {
 	const registered = [];
 	const downloads = [];
 	const removed = [];
@@ -134,45 +186,105 @@ function activate(fetch) {
 	assert.equal(registered[0].id, manifest.name);
 	const plugin = registered[0].factory((id) => {
 		assert.ok(checks.has(id), `unexpected DSH module dependency ${id}`);
-		return cordisRequire(id);
+		return require(id);
 	});
 	assert.ok(plugin.inject.includes("gomtmSession"));
-	const grant = new AbortController();
-	let cleanup;
-	let face;
-	const main = plugin.apply({
-		gomtmSession: { fetch, signal: grant.signal },
-		locale: { register() {}, getSnapshot: () => ({ active: "en" }) },
-		layout: {
-			panelInfo: {
-				getSnapshot: () => ({ activePanelId: null }),
-				subscribe: () => () => {},
+	const ctx = new Context();
+	const slots = new SlotRegistry(ctx);
+	slots.register(
+		{
+			name: "root",
+			children: {
+				main: { kind: "keyed", scope: "root" },
+				"sidebar.panellist": { kind: "list", scope: "root" },
 			},
 		},
-		slots: {
-			inject(name, activate) {
-				assert.equal(name, "main");
-				const effect = activate();
-				effect.next();
-				cleanup = effect.next().value;
-				assert.equal(effect.next().done, true);
-			},
-			register({ name, key, inject }) {
-				assert.equal(name, "main");
-				assert.equal(key, tasksPanel);
-				face = inject();
-			},
+		() => null,
+	);
+	ctx.provide("locale", { register: () => () => {} });
+	ctx.provide("layout", {
+		panelInfo: {
+			getSnapshot: () => ({ activePanelId: null }),
+			subscribe: () => () => {},
 		},
 	});
-	main.next();
-	main.next();
-	return { ...face, cleanup, grant, downloads, removed };
+	const fiber = ctx.plugin({
+		inject: Array.from(plugin.inject),
+		apply: (ctx) => plugin.apply(ctx, config),
+	});
+	return {
+		slots,
+		async grant(fetch) {
+			const grant = new AbortController();
+			const remove = ctx.provide("gomtmSession", {
+				fetch,
+				signal: grant.signal,
+			});
+			await fiber.await();
+			const face = slots.entries("main")[0].inject();
+			return { ...face, grant, remove, downloads, removed };
+		},
+	};
 }
+
+test("Cordis removes both Tasks slots on withdrawal and reactivates with fresh state", async () => {
+	const { Config } = await import("mtm-ui-tasks");
+	const { slots, grant } = profile(Config({ sidebar: true }));
+	const checkSlots = (present) => {
+		const expected = present ? [tasksPanel] : [];
+		assert.deepEqual(
+			Array.from(slots.entries("main"), (entry) => entry.options.key),
+			expected,
+		);
+		assert.deepEqual(
+			Array.from(
+				slots.entries("sidebar.panellist"),
+				(entry) => entry.options.id,
+			),
+			expected,
+		);
+	};
+	checkSlots(false);
+	const late = Promise.withResolvers();
+	const reading = Promise.withResolvers();
+	const first = await grant(async (_, { signal }) => ({
+		ok: true,
+		json() {
+			reading.resolve(signal);
+			return late.promise;
+		},
+	}));
+	checkSlots(true);
+	first.queries.setQueryData(["task", id], taskRow);
+	const detail = first.requests.detail(id, new AbortController().signal);
+	const signal = await reading.promise;
+	first.grant.abort();
+	assert.ok(signal.aborted);
+	assert.equal(first.queries.getQueryData(["task", id]), undefined);
+	// Cancellation stops work, not the Cordis registrations.
+	checkSlots(true);
+	await first.remove();
+	checkSlots(false);
+	const second = await grant(async () =>
+		Response.json({ ...taskDetail, model: "new grant" }),
+	);
+	checkSlots(true);
+	assert.notEqual(second.queries, first.queries);
+	assert.equal(second.queries.getQueryData(["task", id]), undefined);
+	const next = await second.requests.detail(id, new AbortController().signal);
+	assert.equal(next.model, "new grant");
+	late.resolve(taskDetail);
+	await assert.rejects(detail, { name: "AbortError" });
+	second.grant.abort();
+	await second.remove();
+	checkSlots(false);
+});
 
 test("packed panel uses only task endpoints, allows new labels, and preserves cursor and archive name", async () => {
 	const paths = [];
 	const blob = new Blob(["video archive"]);
-	const fixture = activate(async (path, init) => {
+	const { slots, grant } = profile({ sidebar: true });
+	const fixture = await grant(async (path, init) => {
 		paths.push(path);
 		assert.ok(init.signal instanceof AbortSignal);
 		if (path.startsWith("/api/tasks?"))
@@ -180,28 +292,10 @@ test("packed panel uses only task endpoints, allows new labels, and preserves cu
 				tasks: [{ ...taskRow, new_field: true }],
 				next: "opaque+cursor",
 			});
-		if (path === `/api/tasks/${id}`)
-			return Response.json({
-				...taskRow,
-				agent_id: null,
-				progress: 0,
-				updated_at: 0,
-				finished_at: null,
-				result: null,
-				error: null,
-				archive: "new_archive_status",
-				billing: {
-					status: "new_billing_status",
-					cost: 0,
-					settled_at: null,
-					pricing: {
-						pricing_mode: "new_price_mode",
-						unit_prices: { default: 5 },
-					},
-				},
-			});
+		if (path === `/api/tasks/${id}`) return Response.json(taskDetail);
 		return new Response(blob);
 	});
+	assert.equal(slots.entries("sidebar.panellist")[0]?.options.id, tasksPanel);
 	const signal = new AbortController().signal;
 	const list = await fixture.requests.list(
 		{ origin: "agent" },
@@ -224,14 +318,14 @@ test("packed panel uses only task endpoints, allows new labels, and preserves cu
 	assert.equal(fixture.downloads[0].clicked, "测试 & clip.mp4");
 	assert.equal(await fixture.downloads[0].blob.text(), "video archive");
 	assert.deepEqual(fixture.removed, ["blob:fixture"]);
-	fixture.cleanup();
+	await fixture.remove();
 });
 
 for (const pendingAt of ["response", "list body", "file body"]) {
 	test(`a revoked grant discards a delayed ${pendingAt}`, async () => {
 		const late = Promise.withResolvers();
 		const reading = Promise.withResolvers();
-		const fixture = activate(async (_, init) => {
+		const fixture = await profile().grant(async (_, init) => {
 			if (pendingAt === "response") {
 				reading.resolve(init.signal);
 				return late.promise;
@@ -264,6 +358,6 @@ for (const pendingAt of ["response", "list body", "file body"]) {
 		);
 		await assert.rejects(pending, { name: "AbortError" });
 		assert.deepEqual(fixture.downloads, []);
-		fixture.cleanup();
+		await fixture.remove();
 	});
 }

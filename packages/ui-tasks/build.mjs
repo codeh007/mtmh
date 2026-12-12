@@ -13,7 +13,7 @@ await Promise.all([
 		bundle: true,
 		format: "esm",
 		platform: "neutral",
-		external: ["zod"],
+		external: ["@deepseek-ai/schemastery", "zod"],
 		target: "es2022",
 		minify: true,
 	}),
