@@ -1,4 +1,7 @@
 import type { PropsLocale } from "@deepseek-ai/dsh-client-ui-slots/client";
+import type { ConnectionResult } from "./navigation.js";
+
+export type { ConnectionResult } from "./navigation.js";
 
 export const locale = "gomtm.connections";
 export type Text = PropsLocale<typeof locale>;
@@ -13,8 +16,7 @@ const enResults = {
 	dependency_failed: "The connection service is unavailable. Try again later.",
 	unauthenticated: "Your session expired. Sign in again.",
 	failed: "GitHub authorization failed. Try connecting again.",
-};
-export type ConnectionResult = keyof typeof enResults;
+} satisfies Record<ConnectionResult, string>;
 
 export const en = {
 	title: "App connections",

@@ -1,6 +1,6 @@
 {
 	"name": "mtmh-connections",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"description": "Application connections for DeepSeek Harness web hosts",
 	"license": "MIT",
 	"repository": {
@@ -10,9 +10,21 @@
 	},
 	"type": "module",
 	"exports": {
+		".": {
+			"types": "./dist/types/plugin.d.ts",
+			"default": "./dist/host.js"
+		},
 		"./client": {
 			"types": "./dist/types/index.d.ts",
-			"import": "./dist/index.js"
+			"import": "./dist/index.js",
+			"default": "./dist/client.js"
+		},
+		"./navigation": {
+			"types": "./dist/types/navigation.d.ts",
+			"default": "./dist/navigation.js"
+		},
+		"./session": {
+			"types": "./dist/types/session.d.ts"
 		},
 		"./server": {
 			"types": "./dist/types/server.d.ts",
@@ -20,10 +32,35 @@
 		}
 	},
 	"files": [
+		"cordis.patch.yml",
+		"dist/client.js",
+		"dist/host.js",
 		"dist/index.js",
+		"dist/navigation.js",
 		"dist/server.js",
-		"dist/types/*.d.ts"
+		"dist/types/**/*.d.ts"
 	],
+	"engines": {
+		"node": "26.x",
+		"dsh": "0.2.3-alpha.4"
+	},
+	"dsh": {
+		"bundle": {
+			"patch": "./cordis.patch.yml"
+		},
+		"client": {
+			"platform": "web",
+			"inject": [
+				"@deepseek-ai/dsh-client-locale",
+				"@deepseek-ai/dsh-client-ui-layout",
+				"@deepseek-ai/dsh-client-ui-sidebar",
+				"@deepseek-ai/dsh-client-ui-slots"
+			],
+			"external": [
+				"@deepseek-ai/dsh-client-ui-primitives/client"
+			]
+		}
+	},
 	"scripts": {
 		"build": "tsc --project tsconfig.json && node build.mjs",
 		"check": "pnpm run build && pnpm test && publint",
@@ -41,12 +78,15 @@
 		"react-dom": "19.3.1"
 	},
 	"devDependencies": {
+		"@deepseek-ai/dsh-client-ui-sidebar": "0.2.3-alpha.4",
+		"@tanstack/react-query": "5.108.5",
 		"@types/node": "^26.6.11",
 		"@types/react": "19.3.3",
 		"esbuild": "0.28.2",
 		"typescript": "7.0.2"
 	},
 	"dependencies": {
+		"@deepseek-ai/schemastery": "3.20.0-alpha.3",
 		"zod": "4.6.7"
 	}
 }

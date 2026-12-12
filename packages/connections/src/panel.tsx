@@ -4,7 +4,8 @@ import type { ConnectionsHost } from "./host.js";
 import type { ConnectionResult, Text } from "./locale.js";
 import styles from "./panel.css";
 
-type PanelProps = Text & { host: ConnectionsHost; back: () => void };
+export type PanelHost = Omit<ConnectionsHost, "panelId" | "mount">;
+type PanelProps = Text & { host: PanelHost; back: () => void };
 
 export function Panel({ host, t, back }: PanelProps) {
 	const page = host.usePage();
@@ -35,7 +36,7 @@ function ConnectionList({
 	host,
 	t,
 	result,
-}: Text & { host: ConnectionsHost; result?: ConnectionResult }) {
+}: Text & { host: PanelHost; result?: ConnectionResult }) {
 	const query = host.useList();
 	const authorize = host.useAuthorize();
 	const Link = host.Link;
@@ -80,7 +81,7 @@ function ConnectionDetail({
 	host,
 	t,
 	id,
-}: Text & { host: ConnectionsHost; id: string }) {
+}: Text & { host: PanelHost; id: string }) {
 	const query = host.useDetail(id);
 	const disconnect = host.useDisconnect(id);
 	const [confirming, setConfirming] = useState(false);
