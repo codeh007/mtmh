@@ -1,0 +1,49 @@
+.gomtm-account-settings {
+	display: grid;
+	gap: 24px;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.gomtm-account-settings section,
+.gomtm-account-form {
+	display: grid;
+	gap: 8px;
+	min-width: 0;
+}
+
+.gomtm-account-settings h2,
+.gomtm-account-settings p,
+.gomtm-account-form p {
+	margin: 0;
+}
+
+.gomtm-account-settings h2 {
+	font-size: 1rem;
+}
+
+.gomtm-account-settings > details > summary {
+	cursor: pointer;
+	font-weight: 600;
+}
+
+.gomtm-account-settings > details[open] > summary {
+	margin-block-end: 8px;
+}
+
+.gomtm-account-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.gomtm-account-form .gomtm-account-row > :first-child {
+	flex: 1 1 12rem;
+	min-width: 0;
+}
+
+.gomtm-account-settings button,
+.gomtm-account-form button {
+	justify-self: start;
+}
