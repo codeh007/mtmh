@@ -365,7 +365,7 @@ export function mountConsoleMenu(ctx: Context, account: AccountIdentity): void {
 				ctx.layout.selectPanel(brandString<MainPanelId>(item.id));
 			else openSettings(item.id);
 		},
-		openWorkspace: ctx.gomtmAccountNavigation?.openWorkspace,
+		openWorkspace: ctx.gomtmAccountNavigation.openWorkspace,
 		retry: () => void account.refresh(),
 		logout: () => account.signOut(),
 	};

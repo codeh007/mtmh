@@ -234,7 +234,7 @@ export function apply(ctx: Parameters<Parameters<Context["inject"]>[1]>[0]) {
 		mountWorkloadMenu(ctx, consoleOrigin);
 		return;
 	}
-	ctx.inject(["gomtmIdentity"], (scope) => {
+	ctx.inject(["gomtmIdentity", "gomtmAccountNavigation"], (scope) => {
 		const account = scope.gomtmIdentity;
 		mountConsoleMenu(scope, account);
 		scope.inject(["gomtmAccountOwner", "gomtmAccountSettings"], (owner) =>
