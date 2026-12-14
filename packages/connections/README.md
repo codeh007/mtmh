@@ -4,9 +4,11 @@
 
 ## Install in DSH Web
 
-Use DeepSeek Harness `0.2.3-alpha.4`. Install the versioned release archive in your Web profile with `dsh plugin --profile web add /absolute/path/to/mtmh-connections-0.3.0.tgz`. The panel and sidebar entry appear only when the profile provides `gomtmSession` and `/api/modules` admits Connections. The profile's trusted session provider owns credentials and aborts the grant and removes the Cordis service on account change or revocation. Import its type from `mtmh-connections/session`; there is no Tasks dependency.
+Use DeepSeek Harness `0.2.3-alpha.4`. Install the versioned release archive in your Web profile with `dsh plugin --profile web add /absolute/path/to/mtmh-connections-0.3.1.tgz`. The panel and sidebar entry appear only when the profile provides `gomtmSession` and `/api/modules` admits Connections. The profile's trusted session provider owns credentials and aborts the grant and removes the Cordis service on account change or revocation. Import its type from `mtmh-connections/session`; there is no Tasks dependency.
 
 A host with its own account launcher can omit `sidebar: true` on the bundle row. `mtmh-connections/navigation` exports the canonical `/harness/?panel=connections` link and parser for the launcher and OAuth return URLs. The Worker still owns authorization, OAuth callbacks, and visibility policy.
+
+When upgrading to Connections `0.3.1`, move any Connections overrides in your personal profile, home, or launch configuration from `harness-resources` to `harness-connections`. Qualify those overrides with `name: mtmh-connections`. Keep Tasks overrides on `harness-resources`. Overrides do not migrate automatically.
 
 ## Existing programmatic hosts
 

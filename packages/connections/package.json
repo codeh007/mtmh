@@ -1,6 +1,6 @@
 {
 	"name": "mtmh-connections",
-	"version": "0.3.0",
+	"version": "0.3.1",
 	"description": "Application connections for DeepSeek Harness web hosts",
 	"license": "MIT",
 	"repository": {
