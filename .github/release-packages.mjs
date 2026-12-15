@@ -88,6 +88,9 @@ function pack() {
 			encoding: "utf8",
 		}),
 	);
+	execFileSync("pnpm", ["-r", "--if-present", "run", "build"], {
+		stdio: "inherit",
+	});
 	const records = [];
 	for (const { path } of packages) {
 		const file = relative(process.cwd(), join(path, "package.json"));
