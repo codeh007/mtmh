@@ -1,6 +1,5 @@
 import { tasksHref, tasksPanel } from "mtm-ui-tasks/navigation";
 import {
-	harnessEnvironmentsDestination,
 	harnessHome,
 	harnessLogoutDestination,
 	harnessOAuthAppsDestination,
@@ -15,12 +14,6 @@ export const accountSection = {
 	label: "account",
 } as const;
 export const accountSections = [
-	{
-		group: "myAccount",
-		slot: "settings.section",
-		id: "gomtm-environments",
-		label: "myEnvironments",
-	},
 	{
 		group: "developer",
 		slot: "settings.section",
@@ -70,12 +63,6 @@ export const accountMenuDestinations = [
 	{
 		group: "systemSettings",
 		slot: "main",
-		id: "gomtm-admin-environments",
-		label: "environments",
-	},
-	{
-		group: "systemSettings",
-		slot: "main",
 		id: "gomtm-identity",
 		label: "identity",
 	},
@@ -117,7 +104,6 @@ export const modelLinks = {
 export const workloadLinks = {
 	mainWorkspace: harnessHome,
 	account: harnessSecurityDestination,
-	myEnvironments: harnessEnvironmentsDestination,
 	wallet: "/harness/?panel=billing",
 	files: "/harness/?panel=gomtm-files",
 	appServices: "/harness/?panel=appservices",
