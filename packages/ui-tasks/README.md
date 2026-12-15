@@ -4,7 +4,7 @@ Browse your GoMTM tasks in DeepSeek Harness Web. Filter by operation, generation
 
 ## Install in DSH Web
 
-Use DeepSeek Harness `0.2.3-alpha.4`. To add a release archive to a Web profile, run `dsh plugin --profile web add /absolute/path/to/mtm-ui-tasks-0.1.1.tgz`.
+Use DeepSeek Harness `0.3.0-rc.2`. Run `pnpm pack` in this package directory, then install the archive with `dsh plugin --profile web add "$PWD/mtm-ui-tasks-0.1.1.tgz"`.
 
 ## Host authorization
 

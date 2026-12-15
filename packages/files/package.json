@@ -1,0 +1,88 @@
+{
+	"name": "mtmh-files",
+	"version": "0.1.0",
+	"description": "GoMTM project selection UI for DeepSeek Harness",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/codeh007/mtmh.git",
+		"directory": "packages/files"
+	},
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./dist/types/host.d.ts",
+			"default": "./dist/host.js"
+		},
+		"./client": {
+			"types": "./dist/types/client/index.d.ts",
+			"import": "./dist/client.js",
+			"default": "./dist/client.js"
+		},
+		"./components": {
+			"types": "./dist/types/client/components.d.ts",
+			"import": "./dist/components.js",
+			"default": "./dist/components.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"dist",
+		"cordis.patch.yml"
+	],
+	"scripts": {
+		"build": "node build.mjs",
+		"check": "pnpm run build && publint",
+		"prepack": "pnpm run build"
+	},
+	"engines": {
+		"node": "26.x",
+		"dsh": "0.3.0-rc.2"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"dsh": {
+		"bundle": {
+			"patch": "./cordis.patch.yml"
+		},
+		"client": {
+			"platform": "web",
+			"inject": [
+				"@deepseek-ai/dsh-client-locale",
+				"@deepseek-ai/dsh-client-ui-directory-picker-browse",
+				"@deepseek-ai/dsh-client-ui-renderer",
+				"@deepseek-ai/dsh-client-ui-slots",
+				"@deepseek-ai/dsh-client-ui-workspace"
+			],
+			"external": [
+				"@deepseek-ai/dsh-client-ui-primitives/client"
+			]
+		}
+	},
+	"peerDependencies": {
+		"@deepseek-ai/cordis": "4.2.0",
+		"@deepseek-ai/dsh-client-locale": "0.3.0-rc.2",
+		"@deepseek-ai/dsh-client-ui-directory-picker-browse": "0.3.0-rc.2",
+		"@deepseek-ai/dsh-client-ui-primitives": "0.3.0-rc.2",
+		"@deepseek-ai/dsh-client-ui-renderer": "0.3.0-rc.2",
+		"@deepseek-ai/dsh-client-ui-slots": "0.3.0-rc.2",
+		"@deepseek-ai/dsh-client-ui-workspace": "0.3.0-rc.2",
+		"react": "19.3.1"
+	},
+	"devDependencies": {
+		"@deepseek-ai/cordis": "4.2.0",
+		"@deepseek-ai/dsh-client-locale": "0.3.0-rc.2",
+		"@deepseek-ai/dsh-client-ui-directory-picker-browse": "0.3.0-rc.2",
+		"@deepseek-ai/dsh-client-ui-layout": "0.3.0-rc.2",
+		"@deepseek-ai/dsh-client-ui-primitives": "0.3.0-rc.2",
+		"@deepseek-ai/dsh-client-ui-renderer": "0.3.0-rc.2",
+		"@deepseek-ai/dsh-client-ui-slots": "0.3.0-rc.2",
+		"@deepseek-ai/dsh-client-ui-workspace": "0.3.0-rc.2",
+		"@types/react": "19.3.3",
+		"esbuild": "0.28.2",
+		"publint": "0.3.25",
+		"react": "19.3.1",
+		"typescript": "7.0.2"
+	}
+}

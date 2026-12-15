@@ -1,6 +1,6 @@
 {
 	"name": "mtmh-docs",
-	"version": "0.2.1",
+	"version": "0.2.2",
 	"description": "Prebuilt GoMTM developer documentation for DeepSeek Harness web hosts",
 	"license": "MIT",
 	"repository": {
@@ -23,7 +23,7 @@
 	},
 	"engines": {
 		"node": "26.x",
-		"dsh": "0.2.3-alpha.4"
+		"dsh": "0.3.0-rc.2"
 	},
 	"publishConfig": {
 		"access": "public"
@@ -34,8 +34,8 @@
 		}
 	},
 	"devDependencies": {
-		"@deepseek-ai/cordis": "4.2.0-alpha.3",
-		"@deepseek-ai/dsh-host-webserver": "0.2.3-alpha.4",
+		"@deepseek-ai/cordis": "4.2.0",
+		"@deepseek-ai/dsh-host-webserver": "0.3.0-rc.2",
 		"@types/node": "^26.6.11",
 		"esbuild": "0.28.2",
 		"markdown-it": "14.1.0",

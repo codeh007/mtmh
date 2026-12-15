@@ -1,6 +1,6 @@
 {
 	"name": "mtmh-appservices",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "GoMTM App Services panel for DeepSeek Harness",
 	"license": "MIT",
 	"repository": {
@@ -43,7 +43,7 @@
 	},
 	"engines": {
 		"node": "26.x",
-		"dsh": "0.2.3-alpha.4"
+		"dsh": "0.3.0-rc.2"
 	},
 	"publishConfig": {
 		"access": "public"
@@ -74,16 +74,16 @@
 		"zod": "4.6.7"
 	},
 	"peerDependencies": {
-		"@deepseek-ai/cordis": "4.2.0-alpha.3",
+		"@deepseek-ai/cordis": "4.2.0",
 		"react": "19.3.1"
 	},
 	"devDependencies": {
-		"@deepseek-ai/cordis": "4.2.0-alpha.3",
-		"@deepseek-ai/dsh-client-locale": "0.2.3-alpha.4",
-		"@deepseek-ai/dsh-client-ui-layout": "0.2.3-alpha.4",
-		"@deepseek-ai/dsh-client-ui-primitives": "0.2.3-alpha.4",
-		"@deepseek-ai/dsh-client-ui-renderer": "0.2.3-alpha.4",
-		"@deepseek-ai/dsh-client-ui-slots": "0.2.3-alpha.4",
+		"@deepseek-ai/cordis": "4.2.0",
+		"@deepseek-ai/dsh-client-locale": "0.3.0-rc.2",
+		"@deepseek-ai/dsh-client-ui-layout": "0.3.0-rc.2",
+		"@deepseek-ai/dsh-client-ui-primitives": "0.3.0-rc.2",
+		"@deepseek-ai/dsh-client-ui-renderer": "0.3.0-rc.2",
+		"@deepseek-ai/dsh-client-ui-slots": "0.3.0-rc.2",
 		"@types/react": "19.3.3",
 		"esbuild": "0.28.2",
 		"jsdom": "31.0.1",
