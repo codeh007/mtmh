@@ -63,10 +63,7 @@ function Generation({
 				<Field title={t("operation")}>
 					{label(t, "value", task.operation)}
 				</Field>
-				<Field title={t("origin")}>
-					{label(t, "value", task.origin)}
-					{task.agent_id && <code>{task.agent_id}</code>}
-				</Field>
+				<Field title={t("origin")}>{label(t, "value", task.origin)}</Field>
 				{task.progress !== null && (
 					<Field title={t("progress")}>
 						{new Intl.NumberFormat(language, { style: "percent" }).format(

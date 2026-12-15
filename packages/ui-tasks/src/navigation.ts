@@ -13,7 +13,7 @@ export const taskFilters = {
 		"failed",
 		"review",
 	]),
-	origin: z.enum(["api", "mcp", "agent"]),
+	origin: z.enum(["api", "mcp"]),
 };
 
 export const taskId = z.uuid();
