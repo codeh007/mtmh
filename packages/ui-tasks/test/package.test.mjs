@@ -22,7 +22,6 @@ const taskRow = {
 };
 const taskDetail = {
 	...taskRow,
-	agent_id: null,
 	progress: 0,
 	updated_at: 0,
 	finished_at: null,
@@ -55,7 +54,7 @@ test("public navigation validates canonical GoMTM bookmarks in Node", () => {
 	const view = {
 		operation: "video.generate",
 		state: "succeeded",
-		origin: "agent",
+		origin: "mcp",
 		cursor: "opaque_A-9",
 		task: id,
 	};
@@ -72,6 +71,7 @@ test("public navigation validates canonical GoMTM bookmarks in Node", () => {
 		`panel=tasks&cursor=${"A".repeat(513)}`,
 		"panel=tasks&task=0000",
 		"panel=tasks&origin=unknown",
+		"panel=tasks&origin=agent",
 		"panel=tasks&operation=unknown",
 		"panel=tasks&state=unknown",
 		"panel=tasks&settings=tokens",
@@ -298,20 +298,20 @@ test("packed panel uses only task endpoints, allows new labels, and preserves cu
 	assert.equal(slots.entries("sidebar.panellist")[0]?.options.id, tasksPanel);
 	const signal = new AbortController().signal;
 	const list = await fixture.requests.list(
-		{ origin: "agent" },
+		{ origin: "mcp" },
 		"initial",
 		signal,
 	);
 	assert.equal(list.tasks[0].state, "future-state");
-	await fixture.requests.list({ origin: "agent" }, list.next, signal);
+	await fixture.requests.list({ origin: "mcp" }, list.next, signal);
 	assert.equal((await fixture.requests.detail(id, signal)).billing.cost, 0);
 	await fixture.requests.download(
 		{ bucket: "babcdefghijklmnopqrst", path: "videos/测试 & clip.mp4" },
 		signal,
 	);
 	assert.deepEqual(paths, [
-		"/api/tasks?origin=agent&cursor=initial",
-		"/api/tasks?origin=agent&cursor=opaque%2Bcursor",
+		"/api/tasks?origin=mcp&cursor=initial",
+		"/api/tasks?origin=mcp&cursor=opaque%2Bcursor",
 		`/api/tasks/${id}`,
 		"/api/files/content?bucket=babcdefghijklmnopqrst&path=videos%2F%E6%B5%8B%E8%AF%95+%26+clip.mp4",
 	]);

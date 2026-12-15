@@ -31,7 +31,6 @@ const filePath = z
 const fileBucket = z.string().regex(/^b[a-z2-7]{20}$/);
 
 const detail = summary.extend({
-	agent_id: z.string().nullable(),
 	progress: z.int().min(0).max(100).nullable(),
 	updated_at: timestamp,
 	finished_at: timestamp.nullable(),
