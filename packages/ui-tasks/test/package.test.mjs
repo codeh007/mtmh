@@ -91,7 +91,7 @@ test("distribution declares a native bundle and resolves its public files", asyn
 		manifest.exports["./client"].default,
 	);
 	assert.equal(manifest.dsh.client.platform, "web");
-	assert.equal(manifest.engines.dsh, "0.2.3-alpha.4");
+	assert.equal(manifest.engines.dsh, "0.3.0-rc.2");
 	const patch = await readFile(
 		new URL(`../${manifest.dsh.bundle.patch}`, import.meta.url),
 		"utf8",

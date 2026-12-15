@@ -2,12 +2,12 @@
 
 `mtmh-docs` adds the GoMTM developer guides and API reference at `/docs/` in a DeepSeek Harness Web profile.
 
-Use DSH `0.2.3-alpha.4` and Node.js 26. From the workspace root, build and install the archive.
+Use DSH `0.3.0-rc.2` and Node.js 26. From the workspace root, build and install the archive.
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm --filter mtmh-docs pack --pack-destination "$PWD"
-dsh plugin --profile web add "$PWD/mtmh-docs-0.2.0.tgz"
+dsh plugin --profile web add "$PWD/mtmh-docs-0.2.1.tgz"
 dsh --profile web
 ```
 
