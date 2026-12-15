@@ -1,6 +1,6 @@
 {
 	"name": "mtmh-appservices",
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"description": "GoMTM App Services panel for DeepSeek Harness",
 	"license": "MIT",
 	"repository": {
