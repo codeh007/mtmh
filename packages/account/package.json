@@ -1,6 +1,6 @@
 {
 	"name": "mtmh-account",
-	"version": "0.1.2",
+	"version": "0.1.3",
 	"description": "GoMTM account settings and navigation for DeepSeek Harness",
 	"license": "MIT",
 	"repository": {

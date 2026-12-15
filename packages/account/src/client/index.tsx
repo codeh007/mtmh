@@ -7,7 +7,6 @@ import {
 	harnessAccountDestination,
 	harnessArchiveDestination,
 	harnessCreateTokenDestination,
-	harnessEnvironmentsDestination,
 	harnessHome,
 	harnessLogoutDestination,
 	harnessOAuthAppsDestination,
@@ -81,7 +80,6 @@ function mountSettings(
 		scopes,
 		archiveTitle,
 		renderArchive,
-		renderEnvironments,
 	}: AccountSettingsHost = ctx.gomtmAccountSettings;
 	const { signal } = ctx.gomtmAccountOwner;
 	const queries = new QueryClient({
@@ -117,7 +115,6 @@ function mountSettings(
 	);
 	const pages = {
 		account: () => settings(t, language()),
-		myEnvironments: () => renderEnvironments(language()),
 		tokens: () => (
 			<>
 				<a href={developerDocsHref} target="_blank" rel="noopener">
@@ -182,10 +179,6 @@ function mountSettings(
 					case harnessArchiveDestination:
 						title = archiveTitle[lang];
 						content = renderArchive(lang);
-						break;
-					case harnessEnvironmentsDestination:
-						title = text("myEnvironments");
-						content = renderEnvironments(lang);
 						break;
 					case harnessOAuthAppsDestination: {
 						const apps = accountTranslator(lang, appsMessages);

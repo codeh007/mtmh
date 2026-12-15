@@ -6,10 +6,8 @@ export const harnessArchiveDestination = "/harness/?settings=archive";
 export const harnessTokensDestination = "/harness/?settings=tokens";
 export const harnessCreateTokenDestination = `${harnessTokensDestination}&create=1`;
 export const harnessOAuthAppsDestination = "/harness/?settings=oauth-apps";
-export const harnessEnvironmentsDestination = "/harness/?settings=environments";
 
 const accountDestinations = new Set([
-	harnessEnvironmentsDestination,
 	harnessLogoutDestination,
 	harnessArchiveDestination,
 	harnessTokensDestination,

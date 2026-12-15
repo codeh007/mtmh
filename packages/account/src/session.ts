@@ -36,5 +36,4 @@ export interface AccountSettingsHost {
 	readonly scopes: readonly string[];
 	readonly archiveTitle: Record<"en" | "zh", string>;
 	renderArchive(language: "en" | "zh"): ReactNode;
-	renderEnvironments(language: "en" | "zh"): ReactNode;
 }

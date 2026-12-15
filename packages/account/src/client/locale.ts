@@ -26,8 +26,6 @@ export const en = {
 	externalClients: "Use in other clients",
 	externalClientsHelp:
 		"Get a GoMTM key for Codex CLI, Claude Code, or HTTP requests.",
-	myEnvironments: "My execution environments",
-	environments: "Execution environments",
 	wallet: "Wallet and usage",
 	appServices: "App services",
 	connections: "App connections",
@@ -112,8 +110,6 @@ export const zh: typeof en = {
 	externalClients: "在其他客户端使用",
 	externalClientsHelp:
 		"获取 GoMTM 密钥，供 Codex CLI、Claude Code 或 HTTP 请求使用。",
-	myEnvironments: "我的执行环境",
-	environments: "执行环境",
 	wallet: "钱包与用量",
 	appServices: "应用服务",
 	connections: "应用连接",
