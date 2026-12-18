@@ -9,7 +9,7 @@ description: 用个人令牌创建存储桶，上传一个文件，读回原文�
 
 ## 创建存储桶
 
-打开 Files 分类下的 [createBucket](/api/createBucket)。在**授权**中选择 `personalTokenAuth`，在**请求主体**中查看必填字段 `name`。它是可修改的显示名称。服务端会去掉名称首尾的空白，保留的部分须为 1 至 63 个字符。
+打开 [createBucket](/api/createBucket) 操作页，确认**授权**中列出了 `personalTokenAuth`，再查看**请求主体**中的必填字段 `name`。它是可修改的显示名称。服务端会去掉名称首尾的空白，保留的部分须为 1 至 63 个字符。
 
 在 Bash 中运行以下命令，依次输入签发令牌的站点地址（协议和域名）和令牌。这个请求会创建一个名为 `partner-uploads` 的桶。
 
@@ -37,7 +37,7 @@ curl --include "${GOMTM_ORIGIN%/}/api/files/buckets" \
 
 成功时返回 `200`。在 `buckets` 数组中核对桶的 `id` 和名称。个人令牌可以访问签发时勾选的桶，以及该令牌自己创建的桶。
 
-如果当前页没有目标桶，且 `nextCursor` 是字符串，在同一终端复制该值并请求下一页。`limit` 控制每页数量。
+如果当前页没有目标桶，且 `nextCursor` 是字符串，在同一终端复制该值并请求下一页。`limit` 控制每页数量，取值为 1 到 50，默认 25。
 
 ```bash
 read -rp 'Next cursor: ' NEXT_CURSOR

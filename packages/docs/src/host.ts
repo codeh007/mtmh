@@ -1,105 +1,81 @@
-import { readFileSync } from "node:fs";
-import { readFile } from "node:fs/promises";
 import type { Context } from "@deepseek-ai/cordis";
-import type {} from "@deepseek-ai/dsh-host-webserver";
+import type { WebResourceRoute } from "@deepseek-ai/dsh-host-webserver";
 
 export const name = "mtmh-docs";
 export const inject = ["webServer"];
 
-const siteDir = new URL("./site/", import.meta.url);
-const operationShell: Asset = {
-	file: "api/operation.html",
-	contentType: "text/html; charset=utf-8",
+declare const SITE: {
+	pages: Record<string, string>;
+	operation: string;
+	style: string;
+	api: string;
+	search: string;
+	index: string;
 };
-const operationId = /^[A-Za-z0-9_~-][A-Za-z0-9._~-]*$/;
-const methods = new Set(["GET", "HEAD"]);
-const mediaTypes = new Set([
-	"text/html; charset=utf-8",
-	"text/css; charset=utf-8",
-	"text/javascript; charset=utf-8",
-	"application/json",
+
+const assets = new Map<string, [string, string]>([
+	["/docs/site.css", [SITE.style, "text/css; charset=utf-8"]],
+	["/docs/api.js", [SITE.api, "text/javascript; charset=utf-8"]],
+	["/docs/search.js", [SITE.search, "text/javascript; charset=utf-8"]],
+	["/docs/search.json", [SITE.index, "application/json"]],
 ]);
+const scripts = `<script type="application/json" data-guides>${SITE.index.replaceAll("<", "\\u003c")}</script><script>${SITE.search}</script></body></html>`;
 
-type Asset = { readonly file: string; readonly contentType: string };
-type Assets = ReadonlyMap<string, Asset>;
-
-function readAssets(directory: URL): Assets {
-	const tableUrl = new URL("routes.json", directory);
-	const raw = JSON.parse(readFileSync(tableUrl, "utf8")) as Record<
-		string,
-		Asset
-	>;
-	const entries = Object.entries(raw);
-	if (entries.length === 0)
-		throw new Error("mtmh-docs: generated route table is empty");
-	const assets = new Map<string, Asset>();
-	for (const [pathname, asset] of entries) {
-		if (
-			!pathname.startsWith("/docs") ||
-			!asset ||
-			typeof asset.file !== "string" ||
-			!mediaTypes.has(asset.contentType)
-		)
-			throw new Error(`mtmh-docs: invalid generated route ${pathname}`);
-		assets.set(pathname, asset);
-	}
-	return assets;
-}
-
-function operationPath(pathname: string): boolean {
-	const match = /^\/docs\/api\/([^/]+)\/?$/.exec(pathname);
-	if (match === null) return false;
+function operationId(page: string) {
+	const match = /^\/docs\/api\/([^/]+)$/.exec(page);
+	if (!match) return;
 	try {
-		return operationId.test(decodeURIComponent(match[1]));
+		const id = decodeURIComponent(match[1]);
+		if (
+			id !== "index.html" &&
+			id !== "search.json" &&
+			/^[A-Za-z0-9_~-][A-Za-z0-9._~-]*$/.test(id)
+		)
+			return id;
 	} catch {
-		return false;
+		return;
 	}
 }
 
-async function serveDoc(
-	request: Request,
-	assets: Assets,
-	directory: URL,
-): Promise<Response> {
-	if (!methods.has(request.method))
-		return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });
-	const pathname = new URL(request.url).pathname;
-	const asset = assets.get(pathname);
-	if (asset === undefined) {
-		if (!operationPath(pathname)) return new Response(null, { status: 404 });
-		const body =
-			request.method === "HEAD"
-				? null
-				: await readFile(new URL(operationShell.file, directory));
-		return new Response(body, {
-			headers: {
-				"cache-control": "no-cache",
-				"content-type": operationShell.contentType,
-				"x-content-type-options": "nosniff",
-			},
-		});
-	}
-	const body =
-		request.method === "HEAD"
-			? null
-			: await readFile(new URL(asset.file, directory));
-	return new Response(body, {
-		headers: {
+export const route = {
+	kind: "prefix",
+	path: "/docs",
+	auth: "anonymous",
+	async resource(request) {
+		const headers = {
 			"cache-control": "no-cache",
-			"content-type": asset.contentType,
 			"x-content-type-options": "nosniff",
-		},
-	});
-}
+		};
+		const missing = () => new Response(null, { status: 404, headers });
+		if (request.method !== "GET" && request.method !== "HEAD") return missing();
+		const { pathname, search } = new URL(request.url);
+		const asset = assets.get(pathname);
+		if (asset)
+			return new Response(request.method === "HEAD" ? null : asset[0], {
+				headers: { ...headers, "content-type": asset[1] },
+			});
+		const index = pathname.endsWith("/index.html");
+		const page = pathname.replace(/\/(?:index\.html)?$/, "");
+		const id = operationId(page);
+		if (!id && !Object.hasOwn(SITE.pages, page)) return missing();
+		if (index || (id && page !== pathname)) {
+			const target = id
+				? `/docs/api/${id}`
+				: page === "/docs" || page === "/docs/api"
+					? `${page}/`
+					: page;
+			return new Response(null, {
+				status: 308,
+				headers: { ...headers, location: target + search },
+			});
+		}
+		const html = id ? SITE.operation : SITE.pages[page];
+		return new Response(request.method === "HEAD" ? null : html + scripts, {
+			headers: { ...headers, "content-type": "text/html; charset=utf-8" },
+		});
+	},
+} satisfies WebResourceRoute;
 
 export function apply(ctx: Context): void {
-	ctx.effect(() => {
-		const assets = readAssets(siteDir);
-		return ctx.webServer.register({
-			kind: "prefix",
-			path: "/docs",
-			auth: "anonymous",
-			resource: (request) => serveDoc(request, assets, siteDir),
-		});
-	}, "mtmh-docs: /docs");
+	ctx.effect(() => ctx.webServer.register(route), "mtmh-docs: /docs");
 }

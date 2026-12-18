@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { request } from "node:http";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 import { Context } from "@deepseek-ai/cordis";
 import WebServer from "@deepseek-ai/dsh-host-webserver";
+import { waitFor } from "@testing-library/dom";
+import { JSDOM } from "jsdom";
 import * as docs from "../dist/host.js";
 
 const operation = (operationId, summary) => ({
@@ -82,7 +85,7 @@ test("guides and runtime API assets serve their generated content", async (t) =>
 	const api = await get("/docs/api/");
 	assert.equal(api.status, 200);
 	assert.match(api.body, /data-api-index/);
-	const operationShell = await get("/docs/api/createBucket/");
+	const operationShell = await get("/docs/api/createBucket");
 	assert.equal(operationShell.status, 200);
 	assert.match(operationShell.body, /data-api-operation/);
 	for (const [path, type] of [
@@ -95,6 +98,10 @@ test("guides and runtime API assets serve their generated content", async (t) =>
 		assert.equal(asset.status, 200);
 		assert.equal(asset.headers["content-type"].split(";")[0], type);
 		assert.equal(asset.headers["x-content-type-options"], "nosniff");
+		assert.equal(asset.headers["cache-control"], "no-cache");
+		const head = await get(path, "HEAD");
+		assert.equal(head.headers["content-type"], asset.headers["content-type"]);
+		assert.equal(head.body, "");
 	}
 	assert.equal((await get("/docs/openapi.json")).status, 404);
 });
@@ -112,7 +119,7 @@ test("new operation IDs resolve to the same shell after the archive is built", a
 	const liveContract = await get("/openapi.json");
 	assert.equal(liveContract.status, 200);
 	assert.match(liveContract.body, /newOperation/);
-	const shell = await get("/docs/api/newOperation/");
+	const shell = await get("/docs/api/newOperation");
 	assert.equal(shell.status, 200);
 	assert.match(shell.body, /data-api-operation/);
 	const head = await get("/docs/api/newOperation", "HEAD");
@@ -126,46 +133,135 @@ test("new operation IDs resolve to the same shell after the archive is built", a
 	assert.doesNotMatch(guideIndex.body, /newOperation/);
 });
 
-test("a valid empty OpenAPI contract renders an empty API index", {
-	timeout: 10_000,
-}, async (t) => {
-	const { origin, get, activate, setContract } = await start(t);
+test("bookmarks retain queries when canonicalized", async (t) => {
+	const { get, activate } = await start(t);
 	await activate();
-	setContract({ ...initialContract, paths: {} });
-	const { status, body } = await get("/docs/api.js");
-	assert.equal(status, 200);
+	const query = "?from=bookmark&q=a%2Bb";
+	for (const [path, target] of [
+		["/docs/index.html", "/docs/"],
+		["/docs/first-request/index.html", "/docs/first-request"],
+		["/docs/api/index.html", "/docs/api/"],
+		["/docs/api/createBucket/index.html", "/docs/api/createBucket"],
+		["/docs/api/createBucket/", "/docs/api/createBucket"],
+	]) {
+		const response = await get(path + query);
+		assert.equal(response.status, 308, path);
+		assert.equal(response.headers.location, target + query);
+	}
+});
 
-	const rendered = Promise.withResolvers();
-	let loading = true;
-	const mount = {
-		replaceChildren(node) {
-			if (!loading) rendered.resolve(node);
-			loading = false;
-		},
+test("public search opens a live operation without loading external page assets", async (t) => {
+	const { get, origin, activate, setContract } = await start(t);
+	await activate();
+	const requests = [];
+	const open = async (path) => {
+		const { body } = await get(path);
+		const { window } = new JSDOM(body, {
+			url: origin + path,
+			runScripts: "dangerously",
+			beforeParse(window) {
+				window.fetch = (path, options) => {
+					requests.push(path);
+					return fetch(new URL(path, origin), options);
+				};
+			},
+		});
+		t.after(() => window.close());
+		assert.equal(
+			window.document.querySelector("script[src],link[rel=stylesheet]"),
+			null,
+		);
+		return window.document;
 	};
-	const location = new URL("/docs/api/", origin);
-	runInNewContext(body, {
-		URL,
-		location,
-		window: { location },
-		fetch: (path, options) => fetch(new URL(path, location), options),
-		document: {
-			querySelector: () => ({
-				querySelector: (selector) =>
-					selector === "[data-api-index]" ? mount : null,
-			}),
-			createElement: () => ({
-				setAttribute(name, value) {
-					this[name] = value;
-				},
-			}),
-			createDocumentFragment: () => ({ childNodes: [] }),
+	const page = await open("/docs/?q=fixtureExisting");
+	assert.equal(page.querySelector("input").value, "fixtureExisting");
+	const result = await waitFor(
+		() => {
+			const link = page.querySelector("[data-search-results] a");
+			assert.equal(link?.textContent, "fixtureExisting · Existing");
+			return link.pathname;
+		},
+		{ container: page },
+	);
+	const operation = await open(result);
+	await waitFor(
+		() =>
+			assert.equal(
+				operation.querySelector("h1").textContent,
+				"GET /api/existing",
+			),
+		{ container: operation },
+	);
+	setContract({ ...initialContract, paths: {} });
+	const missing = await open(result);
+	await waitFor(
+		() =>
+			assert.match(
+				missing.querySelector("main").textContent,
+				/该操作当前未提供/,
+			),
+		{ container: missing },
+	);
+	const empty = await open("/docs/api/");
+	await waitFor(
+		() =>
+			assert.equal(
+				empty.querySelector("[data-api-index]").childNodes.length,
+				0,
+			),
+		{ container: empty },
+	);
+	assert.deepEqual(requests, Array(4).fill("/openapi.json"));
+});
+
+test("the Web command finds live operations, opens a direct link and unregisters", async (t) => {
+	const { origin, activate } = await start(t);
+	await activate();
+	const ctx = new Context();
+	t.after(() => ctx.fiber.dispose());
+	let command;
+	ctx.provide("commandUi", {
+		register(value) {
+			command = value;
+			return () => {
+				command = undefined;
+			};
 		},
 	});
-
-	const index = await rendered.promise;
-	assert.equal(index.role, undefined, index.textContent);
-	assert.deepEqual(index.childNodes, []);
+	let plugin;
+	const opened = [];
+	const location = new URL(origin);
+	runInNewContext(
+		await readFile(new URL("../dist/client.js", import.meta.url), "utf8"),
+		{
+			URL,
+			window: {
+				location,
+				open: (...args) => opened.push(args),
+				__ModuleLoader__: {
+					load({ id, factory }) {
+						assert.equal(id, "mtmh-docs");
+						plugin = factory();
+					},
+				},
+			},
+			fetch: (path, options) => fetch(new URL(path, origin), options),
+		},
+	);
+	const fiber = ctx.plugin(plugin);
+	await fiber;
+	assert.equal(command.name, "docs");
+	const options = await command.ui.options({}, new AbortController().signal);
+	assert.ok(options.some(({ id }) => id === "/docs/first-request"));
+	const selected = options.find(({ label }) =>
+		label.includes("fixtureExisting"),
+	);
+	await command.ui.onSelect(selected);
+	assert.deepEqual(opened, [
+		["/docs/api/fixtureExisting", "_blank", "noopener"],
+	]);
+	await fiber.dispose();
+	assert.equal(command, undefined);
 });
 
 test("the docs mount rejects unknown files and traversal-shaped paths", async (t) => {
@@ -177,10 +273,19 @@ test("the docs mount rejects unknown files and traversal-shaped paths", async (t
 		"/docs/%2e%2e%2fpackage.json",
 		"/docs/api/%2F..%2Ffirst-request",
 		"/docs/api/%",
+		"/docs/api//",
+		"/docs/api/invalid!id",
+		"/docs/api/search.json",
+		"/docs/api/%73earch.json",
+		"/docs/api/%69ndex.html",
 	]) {
 		assert.equal((await get(path)).status, 404, path);
 	}
 	assert.equal((await get("/docs-other")).status, 418);
+	const post = await docs.route.resource(
+		new Request("https://example.org/docs", { method: "POST" }),
+	);
+	assert.equal(post.status, 404);
 });
 
 test("unloading the docs scope returns its URL to the existing fallback", async (t) => {
