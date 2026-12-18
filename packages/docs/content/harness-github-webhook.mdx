@@ -1,28 +1,19 @@
 ---
 title: 将 GitHub 事件发送到用户 Harness
-description: 为一个已启用的规则配置签名投递，并用 GitHub 的 ping 事件验证目标实例。
+description: 用 GitHub 的 ping 事件在指定工作区创建会话，再用投递 ID 核对结果。
 ---
 
-GitHub 的入站签名密钥和出站连接令牌均由平台保管。平台验签后，将事件投递到该环境当前构建的处理器。需要访问 GitHub API 的处理器还需取得出站连接授权。
+用已注册的账号登录本站的 <SiteLink href="/harness/">Harness</SiteLink>。平台把签名验证通过的事件发给该账号当前启用的构建。接收 `ping` 无需授权插件访问 GitHub API。
 
-## 允许处理器读取 GitHub
+## 选择工作区目录
 
-先在控制台绑定 GitHub 连接，取得连接 ID。在主站 `/harness/` 启用包含规则的组合包，再从账户菜单选择「打开实例」。刷新实例子域的页面，在浏览器开发者工具中读取 `document.documentElement.dataset.instanceId` 获取实例 ID。非 `base` 构建的 `document.documentElement.dataset.harnessBuildId` 才包含当前 `buildKey`。使用控制台会话为这个实例、构建和连接[创建授权](/api/harnessConnectionGrant)。授权范围包含该构建内的所有宿主插件。
+使用当前登录会话[列出工作区目录](/api/directoriesList)（`GET /api/directories`）。从 `directories` 中按 `title` 和 `id` 选定目录，复制该条目的完整 `path`。如果 `nextCursor` 有值，可将它作为 `cursor` 请求下一页。
 
-在宿主处理器中，使用连接 ID 向平台发送 GET 请求。平台代理检查当前构建和授权，再向 GitHub 注入凭据。
+也可以[创建目录](/api/directoriesCreate)。提供 `title` 和一个新的 UUID 作为 `requestId`，重试同一次创建时沿用相同参数。成功后从 `201` 响应中复制 `path`。
 
-```js
-const response = await fetch(`https://connections.internal/api/connections/${connectionId}/proxy/user`);
-if (response.ok) {
-  const { login } = await response.json();
-}
-```
+## 启用接收规则
 
-切换到新的 `buildKey` 后，所有者可以为新构建授权。要立即停止旧授权，调用[撤销连接授权](/api/harnessConnectionRevoke)。后续使用该授权的请求返回 `403`。
-
-## 配置事件投递
-
-在组合包的 `dsh.bundle.patch` 里依次加入宿主条目 `cordis:webhook` 和规则插件。停用组合包时，两项同时停用。
+在组合包的 `dsh.bundle.patch` 指向的文件里，先启用 `cordis:webhook`，再启用你的 Host 规则插件。下例用 `github-ping-rule` 作为插件包名。
 
 ```yaml
 - insert:
@@ -30,7 +21,7 @@ if (response.ok) {
     - { id: github-ping, name: github-ping-rule }
 ```
 
-下例在收到 `ping` 时，使用投递 ID 为当前实例创建会话。将 `review` 换成该实例已启用的 Agent preset。云端 webhook 会话支持 `read-only` 和 `workspace-write` 两个权限预设。
+把下面的 `workspacePath` 换成刚才复制的完整路径。`agentPreset` 填已启用的预设 ID，例如 `review`。此规则只需 `read-only` 权限。需要写入工作区的规则可以选择 `workspace-write`。
 
 ```js
 export const inject = ['webhookRuntime'];
@@ -42,7 +33,7 @@ export function apply(ctx) {
     run({ deliveryId, event }) {
       if (event.name !== 'ping') return null;
       return {
-        workspacePath: '/tmp',
+        workspacePath: '/tmp/workspaces/DIRECTORY_ID',
         title: `GitHub ping ${deliveryId}`,
         prompt: '已收到 GitHub webhook 配置测试。请确认收到。',
         agentPreset: 'review',
@@ -53,7 +44,16 @@ export function apply(ctx) {
 }
 ```
 
-1. 登录控制台，调用[创建或轮换 GitHub 签名密钥](/api/harnessGithubWebhookRotate)，填写用户 Harness的实例 ID。响应中的 `url` 是该实例的接收地址，`secret` 只在本次响应中显示。
-2. 在 GitHub 仓库的 **Settings → Webhooks → Add webhook** 中，将 `url` 填入 **Payload URL**，选择 `application/json`，将 `secret` 填入 **Secret**，保存。GitHub 会发送带签名的 `ping`。每次轮换都需在 GitHub 更新密钥。
-3. 在 **Recent Deliveries** 核对该次投递的 ID 和 `202`，然后打开目标实例查看标题含同一 ID 的会话。`202` 表示运行时已接纳事件。会话是否创建由已启用的规则决定，同一 ID 的重复投递会再次运行规则。
-4. 停用含运行时与规则的组合包，或[撤销该实例的接收密钥](/api/harnessGithubWebhookRevoke)。再次投递将得到 `404`。签名无效返回 `401`，请求体超过 1 MiB 返回 `413`。
+## 配置并验证投递
+
+1. 在 <SiteLink href="/harness/?panel=plugins">Harness 插件页</SiteLink>启用组合包。使用当前登录会话发起 `POST /api/harness/webhooks/github`，[创建或轮换签名密钥](/api/harnessGithubWebhookRotate)。请求无需参数或正文。成功后返回 `200`，其中 `url` 是这个账号的接收地址，`secret` 只在本次响应中显示。轮换会使该账号的旧密钥失效，请同步更新所有使用它的仓库。
+2. 在 GitHub 仓库的 **Settings → Webhooks → Add webhook** 中，将 `url` 填入 **Payload URL**，选择 `application/json`，将 `secret` 填入 **Secret**。保存后 GitHub 会发送带签名的 `ping`。
+3. 在 **Recent Deliveries** 核对投递 ID 和状态码。`202` 表示运行时已接纳事件。回到 <SiteLink href="/harness/">Harness</SiteLink>，查找标题含同一投递 ID 的会话，确认规则已执行。重复投递可能再次创建会话。
+
+签名无效时返回 `401`，请求体超过 1 MiB 时返回 `413`。要停止该账号的所有入站投递，可[撤销接收密钥](/api/harnessGithubWebhookRevoke)。此后 GitHub 向该地址投递会收到 `404`。
+
+## 允许规则读取 GitHub（可选）
+
+如果规则还要读取 GitHub 数据，在<SiteLink href="/harness/?panel=connections">应用连接</SiteLink>中绑定 GitHub，从[连接列表](/api/connectionsList)取得连接的 `id`。打开本站 `/harness/` 的会话界面，加载完成后在浏览器开发者工具中读取 `document.documentElement.dataset.harnessBuildId`，将它作为 `buildKey`。
+
+使用当前登录会话为 `buildKey` 和 `connectionId` [创建授权](/api/harnessConnectionGrant)。授权覆盖这个账号在该构建内的所有 Host 插件，允许它们通过平台代理发起 GET 请求。若返回 `409 build_changed`，重新核对当前构建和插件后再授权。切换构建后可为新构建单独授权，也可以[撤销旧构建的授权](/api/harnessConnectionRevoke)。

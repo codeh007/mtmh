@@ -16,7 +16,6 @@ const pathFields = new Set([
 	"parameters",
 ]);
 const operationIdPattern = /^[A-Za-z0-9_~-][A-Za-z0-9._~-]*$/;
-let contractPromise;
 
 function isRecord(value) {
 	return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -90,36 +89,28 @@ function operationRows(spec) {
 	return { rows, tagOrder };
 }
 
-function loadContract() {
-	if (contractPromise) return contractPromise;
-	const request = fetch("/openapi.json", {
+export async function readContract(signal) {
+	const response = await fetch("/openapi.json", {
+		signal,
 		cache: "no-store",
-		credentials: "same-origin",
+		credentials: "omit",
 		redirect: "error",
-	}).then(async (response) => {
-		if (!response.ok) throw new Error(`OpenAPI 契约返回 ${response.status}`);
-		const contentType = response.headers
-			.get("content-type")
-			?.split(";", 1)[0]
-			.trim()
-			.toLowerCase();
-		if (contentType !== "application/json")
-			throw new Error("OpenAPI 契约不是 JSON");
-		const location = new URL(response.url, window.location.href);
-		if (
-			location.origin !== window.location.origin ||
-			location.pathname !== "/openapi.json"
-		)
-			throw new Error("OpenAPI 契约地址不是同源路径");
-		const contract = await response.json();
-		return operationRows(contract);
 	});
-	const guarded = request.catch((error) => {
-		if (contractPromise === guarded) contractPromise = undefined;
-		throw error;
-	});
-	contractPromise = guarded;
-	return guarded;
+	if (!response.ok) throw new Error(`OpenAPI 契约返回 ${response.status}`);
+	const contentType = response.headers
+		.get("content-type")
+		?.split(";", 1)[0]
+		.trim()
+		.toLowerCase();
+	if (contentType !== "application/json")
+		throw new Error("OpenAPI 契约不是 JSON");
+	const location = new URL(response.url, window.location.href);
+	if (
+		location.origin !== window.location.origin ||
+		location.pathname !== "/openapi.json"
+	)
+		throw new Error("OpenAPI 契约地址不是同源路径");
+	return operationRows(await response.json());
 }
 
 function element(name, text) {
@@ -352,7 +343,7 @@ function renderIndex(contract) {
 	return fragment;
 }
 
-function searchEntries(contract) {
+export function searchEntries(contract) {
 	return [...contract.rows.values()].map((row) => ({
 		href: `/docs/api/${encodeURIComponent(row.operationId)}`,
 		title: row.title,
@@ -361,7 +352,7 @@ function searchEntries(contract) {
 	}));
 }
 
-async function renderMount(mount, render) {
+async function renderMount(mount, loadContract, render) {
 	mount.replaceChildren(element("p", "正在加载 OpenAPI 契约…"));
 	try {
 		mount.replaceChildren(render(await loadContract()));
@@ -375,57 +366,27 @@ async function renderMount(mount, render) {
 	}
 }
 
-function installApiMount(main, index) {
-	const heading = element("h1", index ? "API 参考" : "API 操作");
-	const description = element(
-		"p",
-		index ? "按任务查找操作，核对授权、请求和响应，或下载契约生成客户端。" : "",
+export function renderApi(loadContract) {
+	const indexMount = document.querySelector("[data-api-index]");
+	if (indexMount) return renderMount(indexMount, loadContract, renderIndex);
+	const operationMount = document.querySelector("[data-api-operation]");
+	if (!operationMount) return;
+	const operationId = decodeURIComponent(
+		location.pathname.slice("/docs/api/".length),
 	);
-	const mount = element("div");
-	mount.setAttribute(index ? "data-api-index" : "data-api-operation", "");
-	main.replaceChildren(heading, description, mount);
-	return mount;
-}
-
-globalThis.__docsSearchExtra = () => loadContract().then(searchEntries);
-const apiPath = location.pathname.replace(/\/+$/, "") || "/";
-if (apiPath === "/docs/api" || apiPath.startsWith("/docs/api/")) {
-	const main = document.querySelector("main.content");
-	const existingIndex = main?.querySelector("[data-api-index]");
-	const existingOperation = main?.querySelector("[data-api-operation]");
-	const indexMount =
-		existingIndex ??
-		(main && !existingOperation
-			? installApiMount(main, apiPath === "/docs/api")
-			: null);
-	const operationMount =
-		existingOperation ??
-		(main && !existingIndex ? installApiMount(main, false) : null);
-	if (indexMount) void renderMount(indexMount, renderIndex);
-	if (operationMount) {
-		const rawOperationId = location.pathname
-			.slice("/docs/api/".length)
-			.replace(/\/$/, "");
-		let operationId = "";
-		try {
-			operationId = decodeURIComponent(rawOperationId);
-		} catch {
-			operationId = rawOperationId;
+	return renderMount(operationMount, loadContract, (contract) => {
+		const row = contract.rows.get(operationId);
+		const mainElement = operationMount.closest("main");
+		const heading = mainElement?.querySelector("h1");
+		const description = mainElement?.querySelector(":scope > p");
+		if (!row) {
+			if (heading) heading.textContent = operationId;
+			if (description) description.textContent = "该操作当前未提供";
+			return element("p", "该操作当前未提供。");
 		}
-		void renderMount(operationMount, (contract) => {
-			const row = contract.rows.get(operationId);
-			const mainElement = operationMount.closest("main");
-			const heading = mainElement?.querySelector("h1");
-			const description = mainElement?.querySelector(":scope > p");
-			if (!row) {
-				if (heading) heading.textContent = operationId;
-				if (description) description.textContent = "该操作当前未提供";
-				return element("p", "该操作当前未提供。");
-			}
-			if (heading) heading.textContent = `${row.method} ${row.requestPath}`;
-			if (description) description.textContent = row.title;
-			document.title = `${row.title} · GoMTM`;
-			return renderOperation(row);
-		});
-	}
+		if (heading) heading.textContent = `${row.method} ${row.requestPath}`;
+		if (description) description.textContent = row.title;
+		document.title = `${row.title} · GoMTM`;
+		return renderOperation(row);
+	});
 }

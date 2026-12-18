@@ -9,7 +9,8 @@ description: 按任务查找操作，核对授权、请求和响应，或下载�
 | --- | --- | --- |
 | 核对自己的积分 | [查询钱包余额](/api/walletBalanceGet) | [查询钱包流水](/api/walletHistoryList) |
 | 存放私有文件 | [创建存储桶](/api/createBucket) | [列出存储桶](/api/listBuckets)、[上传文件](/api/uploadFile) |
-| 接入模型网关 | [查询模型目录](/api/gatewayCatalogModelsList)，选择 `kind: "public"` 的模型，或 `kind: "own"` 且 `available: true` 的模型。用该条目的 `id` 作为 `model_id` [创建网关密钥](/api/gatewayKeyCreate)。 | 用创建响应中的 `secret` 作为 Bearer 凭据[列出可用模型](/api/gatewayModelsList)。已有空密钥可先[设置可用模型](/api/gatewayKeyModelsReplace)。 |
+| 在工作区接收 GitHub 事件 | [列出目录](/api/directoriesList)，将目标目录的 `path` 填入[接收规则](/harness-github-webhook)的 `workspacePath`。 | [创建或轮换签名密钥](/api/harnessGithubWebhookRotate)、[撤销密钥](/api/harnessGithubWebhookRevoke) |
+| 接入模型网关 | [查询模型目录](/api/gatewayCatalogModelsList)，选择 `kind: "public"` 的模型，或 `kind: "own"` 且 `available: true` 的模型。[创建网关密钥](/api/gatewayKeyCreate)时填写 `name`，用模型的 `id` 作为 `model_id`。 | 用创建响应中的 `secret` 作为 Bearer 凭据[列出可用模型](/api/gatewayModelsList)。已有密钥可传入完整的 `model_ids` 数组[替换模型列表](/api/gatewayKeyModelsReplace)。 |
 | 管理账号脚本的访问权限 | [创建个人令牌](/api/personalTokenCreate) | [列出令牌](/api/personalTokensList)、[撤销令牌](/api/personalTokenRevoke) |
 
 其他操作可在本页按业务分类浏览，也可搜索操作名（`operationId`）或请求路径。例如，搜索 `createBucket` 或 `/api/files/buckets` 后，选择方法为 `POST` 的操作。
