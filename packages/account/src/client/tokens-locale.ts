@@ -8,6 +8,7 @@ export const en = {
 		"Create tokens with access to the services you select. Account tokens are separate from LLM Gateway API keys. Keep them private and revoke any token you no longer use. Revoking a token does not revoke the gateway keys created with it.",
 	name: "Token name",
 	access: "Service access",
+	loadingAccess: "Loading service permissions…",
 	connectionsAccess:
 		"Read access includes permission to read private resources through your connections. Write access also lets the token disconnect accounts.",
 	accessRequired: "Grant access to at least one service.",
@@ -82,6 +83,7 @@ export const zh: typeof en = {
 		"创建令牌时可选择允许访问的服务。账户令牌与 LLM 网关 API 密钥不同。请妥善保管，并撤销不再使用的令牌。撤销令牌不会撤销用它创建的网关密钥。",
 	name: "令牌名称",
 	access: "服务权限",
+	loadingAccess: "正在加载服务权限…",
 	connectionsAccess:
 		"只读权限包括通过连接读取外部私有资源。读写权限还允许令牌断开连接。",
 	accessRequired: "请至少授予一项服务的访问权限。",

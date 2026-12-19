@@ -6,7 +6,7 @@ import { expect, it } from "vitest";
 import * as zod from "zod";
 import type { AccountIdentity } from "../src/session.js";
 
-it("registers the Console launcher when its host services become available", async () => {
+it("keeps the launcher independent of the session and withdraws settings on revocation", async () => {
 	const source = await readFile(
 		new URL(import.meta.resolve("mtmh-account/client")),
 		"utf8",
@@ -33,7 +33,20 @@ it("registers the Console launcher when its host services become available", asy
 	if (!entry) throw new Error("Account did not register a Web client");
 	const ctx = new Context();
 	const slots = new Set<string>();
-	const state = { phase: "loading", revision: 0 } as const;
+	const state = {
+		phase: "ready",
+		revision: 1,
+		session: {
+			user: {
+				id: "owner",
+				email: "owner@example.test",
+				displayName: null,
+				emailVerified: true,
+				phase: "registered",
+				role: "member",
+			},
+		},
+	} as const;
 	const identity: AccountIdentity = {
 		getSnapshot: () => state,
 		subscribe: () => () => {},
@@ -43,18 +56,33 @@ it("registers the Console launcher when its host services become available", asy
 	};
 	ctx.provide("slots", {
 		inject: (_name: string, mount: () => () => void) => mount(),
-		register: ({ name }: { name: string }) => {
-			slots.add(name);
-			return () => slots.delete(name);
+		register: ({ name, id }: { name: string; id?: string }) => {
+			slots.add(id ?? name);
+			return () => slots.delete(id ?? name);
 		},
 	});
 	ctx.provide("layout", {});
-	ctx.provide("locale", { register: () => () => {} });
+	ctx.provide("locale", { register: () => () => {}, bind: () => String });
 	const fiber = await ctx.plugin(entry as Parameters<Context["plugin"]>[0]);
 	try {
 		ctx.provide("gomtmIdentity", identity);
-		ctx.provide("gomtmAccountNavigation", {});
 		await expect.poll(() => slots.has("settings.launcher")).toBe(true);
+		ctx.provide("gomtmAccountOwner", {
+			ownerId: "owner",
+			signal: new AbortController().signal,
+		});
+		const session = new AbortController();
+		ctx.provide("gomtmSession", { signal: session.signal, fetch });
+		await expect
+			.poll(() => [...slots])
+			.toEqual([
+				"settings.launcher",
+				"gomtm-account",
+				"gomtm-tokens",
+				"gomtm-oauth-apps",
+			]);
+		session.abort();
+		await expect.poll(() => [...slots]).toEqual(["settings.launcher"]);
 	} finally {
 		await fiber.dispose();
 	}

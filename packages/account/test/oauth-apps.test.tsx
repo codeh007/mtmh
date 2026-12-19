@@ -53,15 +53,15 @@ it.each([false, true])(
 				scopes_supported: ["openid", "profile"],
 			}),
 		);
-		const client = developerApi({
-			async listOAuthApps() {
-				return { items, canCreate: true, canCreateMcp };
-			},
-			async createOAuthApp(body) {
-				register(body);
-				items = [app];
-				return { app, clientSecret: secret };
-			},
+		const client = developerApi(async (path, init) => {
+			if (path !== "/api/identity/oauth-apps")
+				throw new Error("Unexpected operation");
+			if (init?.method === "GET")
+				return Response.json({ items, canCreate: true, canCreateMcp });
+			if (init?.method !== "POST") throw new Error("Unexpected operation");
+			register(JSON.parse(String(init.body)));
+			items = [app];
+			return Response.json({ app, clientSecret: secret });
 		});
 		const queries = new QueryClient({
 			defaultOptions: { queries: { retry: false } },

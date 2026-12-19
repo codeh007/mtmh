@@ -1,37 +1,62 @@
-export type SocialProvider = "github" | "google";
+import { z } from "zod";
+import type { Requests } from "./requests.js";
+
+const provider = z.enum(["github", "google"]);
+export type SocialProvider = z.infer<typeof provider>;
 
 type Verification = { action: "send" } | { action: "verify"; code: string };
 
-type SocialAccount = {
-	provider: SocialProvider;
-	enabled: boolean;
-	linked: boolean;
-};
+const accounts = z.object({
+	providers: z.array(
+		z.object({ provider, enabled: z.boolean(), linked: z.boolean() }),
+	),
+});
 
-type MemoryGrant = {
-	id: string;
-	clientId: string;
-	clientName: string;
-	resource: string;
-	scope: "memories:read";
-	createdAt: string;
-};
+const memoryGrants = z.object({
+	items: z.array(
+		z.object({
+			id: z.string(),
+			clientId: z.string(),
+			clientName: z.string(),
+			resource: z.string(),
+			scope: z.literal("memories:read"),
+			createdAt: z.string(),
+		}),
+	),
+});
+const profile = z.object({ displayName: z.string().nullable() });
+const redirect = z.object({ redirectUrl: z.string() });
+const ok = z.object({ ok: z.literal(true) });
+const socialPath = "/api/account/social";
+const grantsPath = "/api/identity/memory-grants";
 
-export interface ProfileApi {
-	updateProfile(displayName: string): Promise<void>;
-	verifyEmail(body: Verification): Promise<void>;
-	updatePassword(body: {
-		currentPassword: string;
-		password: string;
-	}): Promise<void>;
-	listSocialAccounts(
-		signal: AbortSignal,
-	): Promise<{ providers: SocialAccount[] }>;
-	linkAccount(provider: SocialProvider): Promise<{ redirectUrl: string }>;
-	unlinkAccount(provider: SocialProvider): Promise<void>;
-	listMemoryGrants(signal: AbortSignal): Promise<{ items: MemoryGrant[] }>;
-	revokeGrant(id: string): Promise<void>;
+export function createProfileApi({ request }: Requests) {
+	return {
+		updateProfile: (displayName: string) =>
+			request("/api/account/profile", profile, {
+				method: "PUT",
+				body: { displayName },
+			}),
+		verifyEmail: (body: Verification) =>
+			request("/api/account/email-verification", ok, { method: "POST", body }),
+		updatePassword: (body: { currentPassword: string; password: string }) =>
+			request("/api/account/password", ok, { method: "PUT", body }),
+		listSocialAccounts: (signal: AbortSignal) =>
+			request(socialPath, accounts, { signal }),
+		linkAccount: (provider: SocialProvider) =>
+			request(socialPath, redirect, { method: "POST", body: { provider } }),
+		unlinkAccount: (provider: SocialProvider) =>
+			request(`${socialPath}/${provider}`, ok, { method: "DELETE" }),
+		listMemoryGrants: (signal: AbortSignal) =>
+			request(grantsPath, memoryGrants, { signal }),
+		revokeGrant: (id: string) =>
+			request(`${grantsPath}/${encodeURIComponent(id)}`, ok, {
+				method: "DELETE",
+			}),
+	};
 }
+
+export type ProfileApi = ReturnType<typeof createProfileApi>;
 
 const destinations = {
 	github: "https://github.com/login/oauth/authorize",

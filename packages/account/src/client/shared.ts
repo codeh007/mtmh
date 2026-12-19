@@ -13,13 +13,21 @@ export function errorCode(error: unknown) {
 const codes = Object.keys(en.codes) as (keyof typeof en.codes)[];
 export const codeOf = (error: unknown) =>
 	codes.find((code) => code === errorCode(error));
-export const denied = (error: unknown) =>
-	[
+export function denied(error: unknown) {
+	if (
+		error &&
+		typeof error === "object" &&
+		"status" in error &&
+		(error.status === 401 || error.status === 403)
+	)
+		return true;
+	return [
 		"unauthenticated",
 		"forbidden",
 		"insufficient_scope",
 		"origin_not_allowed",
 	].includes(errorCode(error) ?? "");
+}
 
 export function readClientLocale() {
 	const normalize = (value: string | undefined) => {
