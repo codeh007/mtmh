@@ -1,14 +1,9 @@
-import type {
-	AccountIdentity,
-	AccountNavigationHost,
-	AccountSettingsHost,
-} from "../session.js";
+import type { AccountIdentity, GomtmSession } from "../session.js";
 
 declare module "@deepseek-ai/cordis" {
 	interface Context {
 		gomtmIdentity: AccountIdentity;
 		gomtmAccountOwner: { ownerId: string; signal: AbortSignal };
-		gomtmAccountSettings: AccountSettingsHost;
-		gomtmAccountNavigation: AccountNavigationHost;
+		gomtmSession: GomtmSession;
 	}
 }

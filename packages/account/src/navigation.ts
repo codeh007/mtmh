@@ -2,14 +2,12 @@ export const harnessHome = "/harness/";
 export const harnessSecurityDestination = "/harness/?settings=security";
 export const harnessSecurityFailure = `${harnessSecurityDestination}&social_error=social_failed`;
 export const harnessLogoutDestination = "/harness/?settings=logout";
-export const harnessArchiveDestination = "/harness/?settings=archive";
 export const harnessTokensDestination = "/harness/?settings=tokens";
 export const harnessCreateTokenDestination = `${harnessTokensDestination}&create=1`;
 export const harnessOAuthAppsDestination = "/harness/?settings=oauth-apps";
 
 const accountDestinations = new Set([
 	harnessLogoutDestination,
-	harnessArchiveDestination,
 	harnessTokensDestination,
 	harnessCreateTokenDestination,
 	harnessOAuthAppsDestination,

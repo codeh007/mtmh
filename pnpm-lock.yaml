@@ -48,9 +48,6 @@ importers:
       '@deepseek-ai/dsh-client-ui-settings':
         specifier: 0.3.0-rc.3
         version: 0.3.0-rc.3(@deepseek-ai/cordis@4.2.1)
-      '@deepseek-ai/dsh-client-ui-settings-models':
-        specifier: 0.3.0-rc.3
-        version: 0.3.0-rc.3(@deepseek-ai/cordis@4.2.1)
       '@deepseek-ai/dsh-client-ui-sidebar':
         specifier: 0.3.0-rc.3
         version: 0.3.0-rc.3(@deepseek-ai/cordis@4.2.1)
@@ -81,9 +78,6 @@ importers:
       jsdom:
         specifier: 31.0.1
         version: 31.0.1
-      mtm-ui-tasks:
-        specifier: workspace:*
-        version: link:../ui-tasks
       publint:
         specifier: 0.3.25
         version: 0.3.25
@@ -130,6 +124,9 @@ importers:
       '@deepseek-ai/dsh-client-ui-slots':
         specifier: 0.3.0-rc.3
         version: 0.3.0-rc.3(@deepseek-ai/cordis@4.2.1)
+      '@tanstack/react-query':
+        specifier: 5.108.5
+        version: 5.108.5(@types/react@19.3.3)(react@19.3.1)
       '@types/react':
         specifier: 19.3.3
         version: 19.3.3
@@ -604,11 +601,6 @@ packages:
 
   '@deepseek-ai/dsh-client-ui-renderer@0.3.0-rc.3':
     resolution: {integrity: sha512-IeSBn45kYLtBN03ZINGZY1H5myX1mKm5xGy2YcgBjgTumgbrQDHaqfV7XxA2UYjgb6d8ju6Aj8gAeIqdbEhJuA==}
-    peerDependencies:
-      '@deepseek-ai/cordis': ~4.2.1
-
-  '@deepseek-ai/dsh-client-ui-settings-models@0.3.0-rc.3':
-    resolution: {integrity: sha512-+GnPMOjegbh5Dw/BDH9VWfoHvCFOiE/QKjj7KNBxtps3+gE6iZ+0SG/iRHtz5GdO10SRh8JSDEzX3lNIMzTMdA==}
     peerDependencies:
       '@deepseek-ai/cordis': ~4.2.1
 
@@ -2450,11 +2442,6 @@ snapshots:
   '@deepseek-ai/dsh-client-ui-renderer@0.3.0-rc.3(@deepseek-ai/cordis@4.2.1)':
     dependencies:
       '@deepseek-ai/cordis': 4.2.1(@deepseek-ai/cordis-plugin-include@1.2.1)(@deepseek-ai/cordis-plugin-loader@1.2.1)
-
-  '@deepseek-ai/dsh-client-ui-settings-models@0.3.0-rc.3(@deepseek-ai/cordis@4.2.1)':
-    dependencies:
-      '@deepseek-ai/cordis': 4.2.1(@deepseek-ai/cordis-plugin-include@1.2.1)(@deepseek-ai/cordis-plugin-loader@1.2.1)
-      '@deepseek-ai/schemastery': 3.20.1
 
   '@deepseek-ai/dsh-client-ui-settings@0.3.0-rc.3(@deepseek-ai/cordis@4.2.1)':
     dependencies:

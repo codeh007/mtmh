@@ -1,4 +1,3 @@
-import { tasksLabel } from "mtm-ui-tasks/navigation";
 import { type AbstractIntlMessages, createTranslator } from "use-intl/core";
 
 type Locale = "en" | "zh";
@@ -12,7 +11,6 @@ export function accountTranslator<M extends AbstractIntlMessages>(
 
 export const en = {
 	menu: "Account menu",
-	openInstance: "Open instance",
 	mainWorkspace: "Main workspace",
 	account: "Account",
 	myAccount: "My account",
@@ -20,21 +18,17 @@ export const en = {
 	developer: "Developer",
 	tokens: "API tokens",
 	oauthApps: "OAuth Apps",
-	developerDocs: "Developer documentation",
+	developerDocs: "OpenAPI specification",
 	back: "Back",
 	logout: "Log out",
 	externalClients: "Use in other clients",
-	externalClientsHelp:
-		"Get a GoMTM key for Codex CLI, Claude Code, or HTTP requests.",
 	wallet: "Wallet and usage",
 	appServices: "App services",
 	connections: "App connections",
-	tasks: tasksLabel.en,
+	tasks: "Tasks",
 	files: "Files and repositories",
 	models: "Models",
 	market: "Browse shared models",
-	myModels: "Manage and share my models",
-	advanced: "Advanced",
 	routes: "Routes",
 	upstreams: "Upstream connections",
 	close: "Close",
@@ -96,7 +90,6 @@ export const en = {
 
 export const zh: typeof en = {
 	menu: "账户菜单",
-	openInstance: "打开实例",
 	mainWorkspace: "主站工作区",
 	account: "账户",
 	myAccount: "我的账号",
@@ -104,21 +97,17 @@ export const zh: typeof en = {
 	developer: "开发者",
 	tokens: "API 令牌",
 	oauthApps: "OAuth 应用",
-	developerDocs: "开发者文档",
+	developerDocs: "OpenAPI 接口定义",
 	back: "返回",
 	logout: "退出登录",
 	externalClients: "在其他客户端使用",
-	externalClientsHelp:
-		"获取 GoMTM 密钥，供 Codex CLI、Claude Code 或 HTTP 请求使用。",
 	wallet: "钱包与用量",
 	appServices: "应用服务",
 	connections: "应用连接",
-	tasks: tasksLabel.zh,
+	tasks: "任务",
 	files: "文件与仓库",
 	models: "模型",
 	market: "浏览共享模型",
-	myModels: "管理与分享我的模型",
-	advanced: "高级",
 	routes: "路由",
 	upstreams: "上游连接",
 	close: "关闭",

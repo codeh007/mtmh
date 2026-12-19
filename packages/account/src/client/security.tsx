@@ -18,7 +18,7 @@ import {
 	type SocialProvider,
 	socialAuthorizationUrl,
 } from "./profile-api.js";
-import { errorCode } from "./shared.js";
+import { denied, errorCode } from "./shared.js";
 
 export type SecurityProps = {
 	t: (key: keyof typeof en, args?: { provider: string }) => string;
@@ -230,9 +230,9 @@ function SocialAccounts({
 		}),
 	);
 	const busy = link.isPending || unlink.isPending;
-	const providers = list.data?.providers.filter(
-		({ enabled, linked }) => enabled || linked,
-	);
+	const providers = denied(list.error)
+		? undefined
+		: list.data?.providers.filter(({ enabled, linked }) => enabled || linked);
 	if (!list.isError && !showReturnError && providers?.length === 0) return null;
 	return (
 		<section aria-label={t("socialAccounts")}>

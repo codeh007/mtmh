@@ -1,4 +1,5 @@
 import type { PropsLocale } from "@deepseek-ai/dsh-client-ui-slots/client";
+import { codeOf } from "./api.js";
 
 export const ns = "gomtm.appservices";
 const en = {
@@ -162,25 +163,6 @@ declare module "@deepseek-ai/dsh-client-ui-slots/client" {
 export const messages = { en, zh };
 export type Translate = PropsLocale<typeof ns>["t"];
 type AppServicesLabel = keyof typeof en;
-
-export function codeOf(error: unknown) {
-	return typeof error === "object" &&
-		error !== null &&
-		"code" in error &&
-		typeof error.code === "string"
-		? error.code
-		: undefined;
-}
-
-export function isAccessError(error: unknown) {
-	const code = codeOf(error);
-	return (
-		code === "unauthenticated" ||
-		code === "forbidden" ||
-		code === "insufficient_scope" ||
-		code === "origin_not_allowed"
-	);
-}
 
 export function errorText(t: Translate, error: unknown) {
 	const key = `error.${codeOf(error)}`;

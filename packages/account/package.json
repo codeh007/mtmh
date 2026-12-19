@@ -1,6 +1,6 @@
 {
 	"name": "mtmh-account",
-	"version": "0.1.4",
+	"version": "0.1.5",
 	"description": "GoMTM account settings and navigation for DeepSeek Harness",
 	"license": "MIT",
 	"repository": {
@@ -59,7 +59,6 @@
 				"@deepseek-ai/dsh-client-ui-sidebar",
 				"@deepseek-ai/dsh-client-ui-primitives",
 				"@deepseek-ai/dsh-client-ui-settings",
-				"@deepseek-ai/dsh-client-ui-settings-models",
 				"@deepseek-ai/dsh-client-ui-workspace",
 				"@deepseek-ai/dsh-api-session-controller",
 				"@deepseek-ai/dsh-api-workspace-controller"
@@ -87,7 +86,6 @@
 		"@deepseek-ai/dsh-client-ui-primitives": "0.3.0-rc.3",
 		"@deepseek-ai/dsh-client-ui-renderer": "0.3.0-rc.3",
 		"@deepseek-ai/dsh-client-ui-settings": "0.3.0-rc.3",
-		"@deepseek-ai/dsh-client-ui-settings-models": "0.3.0-rc.3",
 		"@deepseek-ai/dsh-client-ui-sidebar": "0.3.0-rc.3",
 		"@deepseek-ai/dsh-client-ui-slots": "0.3.0-rc.3",
 		"@deepseek-ai/dsh-client-ui-workspace": "0.3.0-rc.3",
@@ -98,7 +96,6 @@
 		"@types/react": "19.3.3",
 		"esbuild": "0.28.2",
 		"jsdom": "31.0.1",
-		"mtm-ui-tasks": "workspace:*",
 		"publint": "0.3.25",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
