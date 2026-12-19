@@ -32,7 +32,6 @@ import * as appsMessages from "./oauth-apps-locale.js";
 import { createProfileApi } from "./profile-api.js";
 import { createRequests } from "./requests.js";
 import securityCss from "./security.css";
-import { restoreSessionLink } from "./session-navigation.js";
 import { readClientLocale } from "./shared.js";
 import tokensCss from "./tokens.css";
 import { Tokens } from "./tokens.js";
@@ -224,7 +223,6 @@ export function apply(ctx: Parameters<Parameters<Context["inject"]>[1]>[0]) {
 		document.head.append(style);
 		return () => style.remove();
 	});
-	restoreSessionLink(ctx);
 	if (workload) {
 		mountWorkloadMenu(ctx, consoleOrigin);
 		return;
