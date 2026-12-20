@@ -1,6 +1,6 @@
 {
 	"name": "mtm-ui-tasks",
-	"version": "0.1.5",
+	"version": "0.1.6",
 	"description": "GoMTM tasks panel for DeepSeek Harness",
 	"license": "MIT",
 	"repository": {
@@ -44,7 +44,7 @@
 	},
 	"engines": {
 		"node": "26.x",
-		"dsh": "0.3.0-rc.3"
+		"dsh": "0.3.0-rc.4"
 	},
 	"publishConfig": {
 		"access": "public"
@@ -71,11 +71,11 @@
 	},
 	"devDependencies": {
 		"@deepseek-ai/cordis": "4.2.1",
-		"@deepseek-ai/dsh-client-locale": "0.3.0-rc.3",
-		"@deepseek-ai/dsh-client-ui-layout": "0.3.0-rc.3",
-		"@deepseek-ai/dsh-client-ui-renderer": "0.3.0-rc.3",
-		"@deepseek-ai/dsh-client-ui-sidebar": "0.3.0-rc.3",
-		"@deepseek-ai/dsh-client-ui-slots": "0.3.0-rc.3",
+		"@deepseek-ai/dsh-client-locale": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-client-ui-layout": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-client-ui-renderer": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-client-ui-sidebar": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-client-ui-slots": "0.3.0-rc.4",
 		"@tanstack/react-query": "5.108.5",
 		"@types/react": "19.3.3",
 		"esbuild": "0.28.2",

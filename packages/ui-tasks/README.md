@@ -4,7 +4,7 @@ Browse your GoMTM tasks in DeepSeek Harness Web. Filter by operation, generation
 
 ## Install in DSH Web
 
-With DeepSeek Harness `0.3.0-rc.3`, install the plugin from npm:
+With DeepSeek Harness `0.3.0-rc.4`, install the plugin from npm:
 
 ```sh
 dsh plugin --profile web add mtm-ui-tasks
