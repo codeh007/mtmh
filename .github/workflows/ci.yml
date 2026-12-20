@@ -4,12 +4,6 @@ on:
   pull_request:
   push:
     branches: [main]
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: Immutable package release tag (e.g. mtmh-docs-v0.3.0)
-        required: true
-        type: string
 
 permissions:
   contents: read
@@ -17,94 +11,65 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    outputs:
+      packages: ${{ steps.pack.outputs.packages }}
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version-file: package.json
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
-
-  pack:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: check
-    runs-on: ubuntu-latest
-    outputs:
-      has-packages: ${{ steps.pack.outputs.has-packages }}
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
-      - uses: actions/setup-node@v6
-        with:
-          node-version-file: package.json
-      - uses: pnpm/action-setup@v4
-      - run: pnpm install --frozen-lockfile
       - id: pack
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: node .github/release-packages.mjs pack
         env:
           BEFORE_SHA: ${{ github.event.before }}
           RELEASE_DIR: ${{ runner.temp }}/package-release
-      - if: steps.pack.outputs.has-packages == 'true'
-        uses: actions/upload-artifact@v6
+      - id: upload
+        if: steps.pack.outputs.packages != ''
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
-          name: package-release
-          path: ${{ runner.temp }}/package-release
+          name: npm-packages-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/package-release/*.tgz
           if-no-files-found: error
           compression-level: 0
 
   publish:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.pack.outputs.has-packages == 'true'
-    needs: pack
-    runs-on: ubuntu-latest
-    outputs:
-      tags: ${{ steps.release.outputs.tags }}
-    permissions:
-      contents: write
-    concurrency:
-      group: package-releases
-      queue: max
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-      - uses: actions/setup-node@v6
-        with:
-          node-version-file: package.json
-          package-manager-cache: false
-      - uses: actions/download-artifact@v7
-        with:
-          name: package-release
-          path: ${{ runner.temp }}/package-release
-      - id: release
-        run: node .github/release-packages.mjs publish
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_DIR: ${{ runner.temp }}/package-release
-
-  stage:
-    needs: publish
-    if: needs.publish.outputs.tags != ''
-    permissions:
-      contents: read
-      id-token: write
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.check.outputs.packages != ''
     strategy:
       fail-fast: false
       matrix:
-        tag: ${{ fromJSON(needs.publish.outputs.tags) }}
-    uses: ./.github/workflows/npm-stage.yml
-    with:
-      tag: ${{ matrix.tag }}
-
-  stage-manual:
-    needs: check
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+        package: ${{ fromJSON(needs.check.outputs.packages) }}
+    name: Publish ${{ matrix.package.name }}@${{ matrix.package.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm-publish
     permissions:
       contents: read
       id-token: write
-    uses: ./.github/workflows/npm-stage.yml
-    with:
-      tag: ${{ inputs.tag }}
+    concurrency:
+      group: npm-${{ matrix.package.name }}
+      queue: max
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          artifact-ids: ${{ needs.check.outputs.artifact-id }}
+          path: ${{ runner.temp }}/package-release
+      - run: node .github/release-packages.mjs publish
+        env:
+          PACKAGE: ${{ toJSON(matrix.package) }}
+          RELEASE_DIR: ${{ runner.temp }}/package-release
