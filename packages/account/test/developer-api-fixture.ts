@@ -1,20 +1,12 @@
-import type { DeveloperApi } from "../src/client/developer-api.js";
+import { createDeveloperApi } from "../src/client/developer-api.js";
+import { createRequests } from "../src/client/requests.js";
+import type { GomtmSession } from "../src/session.js";
 
-export function developerApi(overrides: Partial<DeveloperApi>): DeveloperApi {
-	const unexpected = async () => {
-		throw new Error("Unexpected developer API operation");
-	};
-	return {
-		signal: new AbortController().signal,
-		listTokens: unexpected,
-		listBuckets: unexpected,
-		createToken: unexpected,
-		revokeToken: unexpected,
-		listOAuthApps: unexpected,
-		createOAuthApp: unexpected,
-		updateOAuthApp: unexpected,
-		deleteOAuthApp: unexpected,
-		rotateOAuthAppSecret: unexpected,
-		...overrides,
-	};
+export function developerApi(fetch: GomtmSession["fetch"]) {
+	return createDeveloperApi(
+		createRequests(
+			{ signal: new AbortController().signal, fetch },
+			new AbortController().signal,
+		),
+	);
 }

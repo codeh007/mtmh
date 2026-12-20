@@ -1,4 +1,3 @@
-import { tasksHref, tasksPanel } from "mtm-ui-tasks/navigation";
 import {
 	harnessHome,
 	harnessLogoutDestination,
@@ -30,11 +29,13 @@ export const accountSections = [
 
 export const accountMenuDestinations = [
 	accountSection,
+	{ group: "myAccount", slot: "main", id: "models", label: "models" },
+	{ group: "myAccount", slot: "main", id: "gomtm-routes", label: "routes" },
 	{
 		group: "myAccount",
-		slot: "settings.section",
-		id: "models",
-		label: "models",
+		slot: "main",
+		id: "gomtm-gateway-keys",
+		label: "externalClients",
 	},
 	{ group: "myAccount", slot: "main", id: "gomtm-billing", label: "wallet" },
 	{ group: "myAccount", slot: "main", id: "gomtm-files", label: "files" },
@@ -45,7 +46,7 @@ export const accountMenuDestinations = [
 		label: "appServices",
 	},
 	{ group: "myAccount", slot: "main", id: "connections", label: "connections" },
-	{ group: "myAccount", slot: "main", id: tasksPanel, label: "tasks" },
+	{ group: "myAccount", slot: "main", id: "gomtm-tasks", label: "tasks" },
 	...accountSections,
 	{ group: "dailyManagement", slot: "main", id: "gomtm-admin", label: "users" },
 	{
@@ -93,29 +94,22 @@ export const accountMenuDestinations = [
 	{ group: "systemSettings", slot: "main", id: "gomtm-apps", label: "apps" },
 ] as const;
 
-export const modelLinks = {
-	market: "/harness/?panel=market",
-	myModels: "/harness/?panel=market&scope=mine",
-	externalClients: "/harness/?panel=gateway-keys",
-	upstreams: "/harness/?panel=upstreams",
-	routes: "/harness/?panel=routes",
-} as const;
-
 export const workloadLinks = {
 	mainWorkspace: harnessHome,
 	account: harnessSecurityDestination,
+	models: "/harness/?panel=models",
 	wallet: "/harness/?panel=billing",
 	files: "/harness/?panel=gomtm-files",
 	appServices: "/harness/?panel=appservices",
 	connections: "/harness/?panel=connections",
-	tasks: tasksHref(),
+	tasks: "/harness/?panel=tasks",
 	tokens: harnessTokensDestination,
 	oauthApps: harnessOAuthAppsDestination,
-	market: modelLinks.market,
-	externalClients: modelLinks.externalClients,
-	upstreams: modelLinks.upstreams,
-	routes: modelLinks.routes,
+	market: "/harness/?panel=models&scope=visible",
+	externalClients: "/harness/?panel=gateway-keys",
+	upstreams: "/harness/?panel=upstreams",
+	routes: "/harness/?panel=routes",
 	logout: harnessLogoutDestination,
 } as const;
 
-export const developerDocsHref = "/docs/";
+export const developerDocsHref = "/openapi.json";

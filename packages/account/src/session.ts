@@ -1,7 +1,3 @@
-import type { ReactNode } from "react";
-import type { DeveloperApi } from "./client/developer-api.js";
-import type { ProfileApi } from "./client/profile-api.js";
-
 export type AccountUser = {
 	id: string;
 	email: string;
@@ -26,14 +22,7 @@ export interface AccountIdentity {
 	signOut(): Promise<void>;
 }
 
-export interface AccountNavigationHost {
-	openWorkspace?: () => void;
-}
-
-export interface AccountSettingsHost {
-	readonly developer: DeveloperApi;
-	readonly profile: ProfileApi;
-	readonly scopes: readonly string[];
-	readonly archiveTitle: Record<"en" | "zh", string>;
-	renderArchive(language: "en" | "zh"): ReactNode;
+export interface GomtmSession {
+	fetch(input: string, init?: RequestInit): Promise<Response>;
+	readonly signal: AbortSignal;
 }

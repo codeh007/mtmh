@@ -4,15 +4,15 @@ import {
 	Modal,
 } from "@deepseek-ai/dsh-client-ui-primitives/client";
 import {
-	type ReactNode,
-	useCallback,
-	useState,
-	useSyncExternalStore,
-} from "react";
+	type UseQueryResult,
+	useMutation,
+	useQuery,
+	useQueryClient,
+} from "@tanstack/react-query";
+import { type ReactNode, useState, useSyncExternalStore } from "react";
 import { appServicesHref } from "../navigation.js";
-import type { AppServicesSession, Instance, Read } from "../session.js";
-import type { Translate } from "./locale.js";
-import { codeOf, errorText, isAccessError } from "./locale.js";
+import { codeOf, type Instance, isAccessError, type Requests } from "./api.js";
+import { errorText, type Translate } from "./locale.js";
 import styles from "./panel.css";
 import type { AppServicesNavigation } from "./panel-navigation.js";
 
@@ -44,7 +44,7 @@ function ReadState<T>({
 	children,
 	hideMissing = false,
 }: {
-	query: Read<T>;
+	query: UseQueryResult<T>;
 	t: Translate;
 	loading: string;
 	children: (data: T) => ReactNode;
@@ -99,20 +99,29 @@ function PanelLink({
 	);
 }
 
-export type PanelProps = {
-	host: AppServicesSession;
+type PanelProps = {
+	api: Requests;
 	t: Translate;
 	navigation: AppServicesNavigation;
 	language: string;
 };
 
-export function Panel(props: PanelProps) {
-	const { host, t, navigation, language } = props;
+export function Panel({
+	grant,
+	...props
+}: PanelProps & { grant: AbortSignal }) {
+	const { t, navigation, language } = props;
 	const view = useSyncExternalStore(
 		navigation.view.subscribe,
 		navigation.view.getSnapshot,
 	);
-	const denied = useSyncExternalStore(host.subscribe, host.denied);
+	const denied = useSyncExternalStore(
+		(notify) => {
+			grant.addEventListener("abort", notify);
+			return () => grant.removeEventListener("abort", notify);
+		},
+		() => grant.aborted,
+	);
 	return (
 		<main className="gomtm-appservices" aria-label={t("title")} lang={language}>
 			<style>{styles}</style>
@@ -142,23 +151,23 @@ export function Panel(props: PanelProps) {
 }
 
 function InstanceList({
-	host,
+	api,
 	t,
 	navigation,
 	language,
 	cursor,
 }: PanelProps & { cursor?: string }) {
-	const list = host.useList(cursor);
+	const list = useQuery(api.list(cursor));
 	return (
 		<>
-			<CreateInstance host={host} t={t} navigation={navigation} />
+			<CreateInstance api={api} t={t} navigation={navigation} />
 			<section className="appservices-card" aria-labelledby="my-instances">
 				<div className="appservices-row">
 					<h2 id="my-instances">{t("instances")}</h2>
 					<Button
 						variant="outline"
 						disabled={list.isFetching}
-						onClick={list.refetch}
+						onClick={() => list.refetch()}
 					>
 						{t("refresh")}
 					</Button>
@@ -214,13 +223,16 @@ function InstanceList({
 	);
 }
 
-function CreateInstance({ host, t, navigation }: Omit<PanelProps, "language">) {
-	const hosts = host.useHosts();
-	const created = useCallback(
-		(id: string) => navigation.navigate({ instance: id }),
-		[navigation],
-	);
-	const create = host.useCreate(created, hosts.refetch);
+function CreateInstance({ api, t, navigation }: Omit<PanelProps, "language">) {
+	const queries = useQueryClient();
+	const hosts = useQuery(api.hosts);
+	const create = useMutation({
+		mutationFn: api.create,
+		onSuccess(instance) {
+			if (!api.signal.aborted)
+				queries.setQueryData(api.instance(instance.id).queryKey, instance);
+		},
+	});
 	const [name, setName] = useState("");
 	const enabledHost = hosts.isError ? undefined : hosts.data?.hosts[0];
 	return (
@@ -241,7 +253,12 @@ function CreateInstance({ host, t, navigation }: Omit<PanelProps, "language">) {
 						event.preventDefault();
 						const value = name.trim();
 						if (value && !create.isPending)
-							create.run({ hostId: enabledHost.id, name: value });
+							create.mutate(
+								{ hostId: enabledHost.id, name: value },
+								{
+									onSuccess: ({ id }) => navigation.navigate({ instance: id }),
+								},
+							);
 					}}
 				>
 					<label htmlFor="instance-name">
@@ -266,14 +283,12 @@ function CreateInstance({ host, t, navigation }: Omit<PanelProps, "language">) {
 }
 
 function InstanceDetail({
-	host,
-	t,
-	navigation,
-	language,
 	id,
 	cursor,
+	...props
 }: PanelProps & { id: string; cursor?: string }) {
-	const record = host.useInstance(id);
+	const { api, t, navigation, language } = props;
+	const record = useQuery(api.instance(id));
 	return (
 		<>
 			<PanelLink
@@ -284,83 +299,118 @@ function InstanceDetail({
 			</PanelLink>
 			<ReadState query={record} t={t} loading={t("loading")} hideMissing>
 				{(instance) => (
-					<LoadedInstance
-						host={host}
-						t={t}
-						navigation={navigation}
-						language={language}
-						instance={instance}
-						cursor={cursor}
-					/>
+					<>
+						<section
+							className="appservices-card"
+							aria-labelledby="instance-title"
+						>
+							<h2 id="instance-title">{instance.name}</h2>
+							<h3>{t("record")}</h3>
+							<dl>
+								<dt>{t("id")}</dt>
+								<dd>{instance.id}</dd>
+								<dt>{t("host")}</dt>
+								<dd>{instance.hostId}</dd>
+								<dt>{t("createdAt")}</dt>
+								<dd>
+									<time dateTime={instance.createdAt}>
+										{formatDate(instance.createdAt, language)}
+									</time>
+								</dd>
+							</dl>
+						</section>
+						<Lifecycle {...props} instance={instance} cursor={cursor} />
+						<TextFile api={api} t={t} id={instance.id} />
+					</>
 				)}
 			</ReadState>
 		</>
 	);
 }
 
-function LoadedInstance({
-	host,
+type LifecycleProps = Omit<PanelProps, "language"> & {
+	instance: Instance;
+	cursor?: string;
+};
+
+function DeleteInstance({
+	api,
+	instance,
 	t,
 	navigation,
-	language,
-	instance,
 	cursor,
-}: PanelProps & { instance: Instance; cursor?: string }) {
+	close,
+}: LifecycleProps & { close: () => void }) {
+	const queries = useQueryClient();
+	const remove = useMutation({
+		mutationFn: () => api.remove(instance.id),
+		onSuccess() {
+			void queries.invalidateQueries({ queryKey: api.list(cursor).queryKey });
+		},
+	});
 	return (
-		<>
-			<section className="appservices-card" aria-labelledby="instance-title">
-				<h2 id="instance-title">{instance.name}</h2>
-				<h3>{t("record")}</h3>
-				<dl>
-					<dt>{t("id")}</dt>
-					<dd>{instance.id}</dd>
-					<dt>{t("host")}</dt>
-					<dd>{instance.hostId}</dd>
-					<dt>{t("createdAt")}</dt>
-					<dd>
-						<time dateTime={instance.createdAt}>
-							{formatDate(instance.createdAt, language)}
-						</time>
-					</dd>
-				</dl>
-			</section>
-			<Lifecycle
-				host={host}
-				t={t}
-				navigation={navigation}
-				instance={instance}
-				cursor={cursor}
-			/>
-			<TextFile host={host} t={t} id={instance.id} />
-		</>
+		<Modal
+			open
+			tone="warning"
+			title={t("deleteNamed", { name: instance.name })}
+			description={t("deleteInstanceConfirm")}
+			closeLabel={t("cancel")}
+			onClose={() => {
+				if (!remove.isPending) close();
+			}}
+			footer={
+				<>
+					<Button
+						disabled={remove.isPending}
+						data-modal-autofocus
+						onClick={close}
+					>
+						{t("cancel")}
+					</Button>
+					<Button
+						variant="primary"
+						disabled={remove.isPending}
+						onClick={() =>
+							remove.mutate(undefined, {
+								onSuccess: () => navigation.navigate({ cursor }, true),
+							})
+						}
+					>
+						{t("delete")}
+					</Button>
+				</>
+			}
+		>
+			{remove.isError && <ErrorBox t={t} error={remove.error} />}
+		</Modal>
 	);
 }
 
-function Lifecycle({
-	host,
-	t,
-	navigation,
-	instance,
-	cursor,
-}: Omit<PanelProps, "language"> & { instance: Instance; cursor?: string }) {
-	const status = host.useStatus(instance.id);
-	const hosts = host.useHosts();
-	const start = host.useStart(instance.id, status.refetch, hosts.refetch);
-	const stop = host.useStop(instance.id, status.refetch);
+function Lifecycle(props: LifecycleProps) {
+	const { api, t, instance } = props;
+	const queries = useQueryClient();
+	const statusQuery = api.status(instance.id);
+	const status = useQuery(statusQuery);
+	const hosts = useQuery(api.hosts);
+	const operation = useMutation({
+		mutationFn: (action: "start" | "stop") =>
+			api.lifecycle(instance.id, action),
+		async onSettled() {
+			await queries.cancelQueries({ queryKey: statusQuery.queryKey });
+			void queries.invalidateQueries({ queryKey: statusQuery.queryKey });
+		},
+	});
 	const [confirming, setConfirming] = useState(false);
-	const onDeleted = useCallback(
-		() => navigation.navigate({ cursor }, true),
-		[navigation, cursor],
-	);
-	const remove = host.useRemove(instance.id, onDeleted);
 	const canStart =
 		!hosts.isError &&
 		!!hosts.data?.hosts.some((candidate) => candidate.id === instance.hostId);
-	const pending = start.isPending || stop.isPending;
-	const error = start.error ?? stop.error;
+	const pending = operation.isPending || confirming;
+	const action = operation.isPending ? operation.variables : undefined;
 	const retry =
-		codeOf(error) === "lifecycle_outcome_unknown" && (!start.error || canStart)
-			? () => (start.error ? start : stop).run(undefined)
+		operation.isError &&
+		codeOf(operation.error) === "lifecycle_outcome_unknown" &&
+		(operation.variables === "stop" || canStart)
+			? () => operation.mutate(operation.variables)
 			: undefined;
 	return (
 		<section className="appservices-card" aria-labelledby="instance-actions">
@@ -376,7 +426,7 @@ function Lifecycle({
 				<Button
 					variant="outline"
 					disabled={status.isFetching}
-					onClick={status.refetch}
+					onClick={() => status.refetch()}
 				>
 					{t("refreshStatus")}
 				</Button>
@@ -388,113 +438,65 @@ function Lifecycle({
 			<div className="appservices-actions">
 				<Button
 					disabled={!canStart || pending}
-					onClick={() => {
-						stop.reset();
-						start.run(undefined);
-					}}
+					onClick={() => operation.mutate("start")}
 				>
-					{start.isPending ? t("starting") : t("start")}
+					{t(action === "start" ? "starting" : "start")}
 				</Button>
 				<Button
 					variant="outline"
 					disabled={pending}
-					onClick={() => {
-						start.reset();
-						stop.run(undefined);
-					}}
+					onClick={() => operation.mutate("stop")}
 				>
-					{stop.isPending ? t("stopping") : t("stop")}
+					{t(action === "stop" ? "stopping" : "stop")}
 				</Button>
 				<Button
 					variant="outline"
+					disabled={pending}
 					aria-label={t("deleteNamed", { name: instance.name })}
-					onClick={() => {
-						remove.reset();
-						setConfirming(true);
-					}}
+					onClick={() => setConfirming(true)}
 				>
 					{t("delete")}
 				</Button>
 			</div>
 			{confirming && (
-				<Modal
-					open
-					tone="warning"
-					title={t("deleteNamed", { name: instance.name })}
-					description={t("deleteInstanceConfirm")}
-					closeLabel={t("cancel")}
-					onClose={() => {
-						if (!remove.isPending) setConfirming(false);
-					}}
-					footer={
-						<>
-							<Button
-								disabled={remove.isPending}
-								data-modal-autofocus
-								onClick={() => setConfirming(false)}
-							>
-								{t("cancel")}
-							</Button>
-							<Button
-								variant="primary"
-								disabled={remove.isPending}
-								onClick={() => remove.run(undefined)}
-							>
-								{t("delete")}
-							</Button>
-						</>
-					}
-				>
-					{!!remove.error && <ErrorBox t={t} error={remove.error} />}
-				</Modal>
+				<DeleteInstance {...props} close={() => setConfirming(false)} />
 			)}
-			{start.isSuccess && <p role="status">{t("startReady")}</p>}
-			{stop.isSuccess && <p role="status">{t("stopDone")}</p>}
-			{!!error && <ErrorBox t={t} error={error} retry={retry} />}
+			{operation.isSuccess && (
+				<p role="status">
+					{t(operation.variables === "start" ? "startReady" : "stopDone")}
+				</p>
+			)}
+			{operation.isError && (
+				<ErrorBox t={t} error={operation.error} retry={retry} />
+			)}
 		</section>
 	);
 }
 
-function TextFile({
-	host,
-	t,
-	id,
-}: {
-	host: AppServicesSession;
-	t: Translate;
-	id: string;
-}) {
+const fileMessages = {
+	GET: "fileRead",
+	PUT: "fileWritten",
+	DELETE: "fileDeleted",
+} as const;
+
+function TextFile({ api, t, id }: { api: Requests; t: Translate; id: string }) {
+	const queries = useQueryClient();
 	const [path, setPath] = useState("");
 	const [text, setText] = useState("");
-	const files = host.useTextFile(id, () => setText(""));
-	const [read, setRead] = useState<
-		"idle" | "pending" | "success" | { error: unknown }
-	>("idle");
+	const file = useMutation({
+		mutationFn: (method: keyof typeof fileMessages) =>
+			api.file(id, path, method, text),
+		onSuccess(loaded, method) {
+			if (typeof loaded === "string") setText(loaded);
+			else if (method === "DELETE") setText("");
+		},
+		onError(error) {
+			if (codeOf(error) === "instance_stopped")
+				void queries.invalidateQueries({ queryKey: api.status(id).queryKey });
+		},
+	});
 	const [confirming, setConfirming] = useState(false);
-	const clear = () => {
-		setRead("idle");
-		files.write.reset();
-		files.remove.reset();
-	};
-	const readFile = async () => {
-		if (!path.trim()) return;
-		clear();
-		setRead("pending");
-		try {
-			const loaded = await files.read(path);
-			setText(loaded);
-			setRead("success");
-		} catch (error) {
-			setRead({ error });
-		}
-	};
-	const busy =
-		read === "pending" || files.write.isPending || files.remove.isPending;
-	const disabled = busy || !path.trim();
-	const error =
-		typeof read === "object"
-			? read.error
-			: (files.write.error ?? files.remove.error);
+	const disabled = file.isPending || !path.trim();
 	return (
 		<section className="appservices-card" aria-labelledby="instance-file">
 			<h3 id="instance-file">{t("textFile")}</h3>
@@ -506,9 +508,9 @@ function TextFile({
 					spellCheck={false}
 					placeholder="/workspace/note.txt"
 					value={path}
-					disabled={busy}
+					disabled={file.isPending}
 					onChange={(event) => {
-						clear();
+						file.reset();
 						setPath(event.target.value);
 					}}
 				/>
@@ -519,33 +521,28 @@ function TextFile({
 					id="instance-file-text"
 					rows={4}
 					value={text}
-					disabled={busy}
+					disabled={file.isPending}
 					onChange={(event) => {
-						clear();
+						file.reset();
 						setText(event.target.value);
 					}}
 				/>
 			</label>
 			<div className="appservices-actions">
-				<Button
-					disabled={disabled}
-					onClick={() => {
-						clear();
-						files.write.run({ path, text });
-					}}
-				>
+				<Button disabled={disabled} onClick={() => file.mutate("PUT")}>
 					{t("writeFile")}
 				</Button>
-				<Button variant="outline" disabled={disabled} onClick={readFile}>
+				<Button
+					variant="outline"
+					disabled={disabled}
+					onClick={() => file.mutate("GET")}
+				>
 					{t("readFile")}
 				</Button>
 				<Button
 					variant="outline"
 					disabled={disabled}
-					onClick={() => {
-						files.remove.reset();
-						setConfirming(true);
-					}}
+					onClick={() => setConfirming(true)}
 				>
 					{t("deleteFile")}
 				</Button>
@@ -557,25 +554,17 @@ function TextFile({
 					title={t("deleteFile")}
 					description={t("deleteConfirm", { path })}
 					closeLabel={t("cancel")}
-					onClose={() => {
-						if (!files.remove.isPending) setConfirming(false);
-					}}
+					onClose={() => setConfirming(false)}
 					footer={
 						<>
-							<Button
-								disabled={files.remove.isPending}
-								data-modal-autofocus
-								onClick={() => setConfirming(false)}
-							>
+							<Button data-modal-autofocus onClick={() => setConfirming(false)}>
 								{t("cancel")}
 							</Button>
 							<Button
 								variant="primary"
-								disabled={files.remove.isPending}
 								onClick={() => {
 									setConfirming(false);
-									clear();
-									files.remove.run(path);
+									file.mutate("DELETE");
 								}}
 							>
 								{t("delete")}
@@ -586,13 +575,9 @@ function TextFile({
 					{null}
 				</Modal>
 			)}
-			{!!error && <ErrorBox t={t} error={error} />}
-			{read === "success" && <p role="status">{t("fileRead", { path })}</p>}
-			{files.write.isSuccess && (
-				<p role="status">{t("fileWritten", { path })}</p>
-			)}
-			{files.remove.isSuccess && (
-				<p role="status">{t("fileDeleted", { path })}</p>
+			{file.isError && <ErrorBox t={t} error={file.error} />}
+			{file.isSuccess && (
+				<p role="status">{t(fileMessages[file.variables], { path })}</p>
 			)}
 		</section>
 	);

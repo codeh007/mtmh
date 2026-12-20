@@ -1,6 +1,7 @@
 import {
 	useInfiniteQuery,
 	useMutation,
+	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
 import {
@@ -22,9 +23,10 @@ import {
 	type PersonalApiToken,
 	personalTokensListOptions,
 	type StorageBucket,
+	tokenScopesOptions,
 } from "./developer-api.js";
 import { codeOf, denied, readClientLocale } from "./shared.js";
-import type { en } from "./tokens-locale.js";
+import { en } from "./tokens-locale.js";
 
 type Translator = ReturnType<typeof createTranslator<typeof en>>;
 type TokenProps = {
@@ -52,7 +54,9 @@ function groupScopes(scopes: readonly string[]): ScopeOptions {
 }
 
 function serviceLabel(t: TokenProps["t"], service: string) {
-	return t(`services.${service as keyof typeof en.services}`);
+	return Object.hasOwn(en.services, service)
+		? t(`services.${service as keyof typeof en.services}`)
+		: service;
 }
 const day = 86_400_000;
 
@@ -115,12 +119,15 @@ function CopyField({
 }
 
 type TokenPageProps = TokenProps & {
-	scopeOptions: ScopeOptions;
 	navigation: (action: "create" | "cancel" | "done") => ReactNode;
 };
 
-function CreateToken({ client, t, scopeOptions, navigation }: TokenPageProps) {
+function CreateToken({ client, t, navigation }: TokenPageProps) {
 	const queries = useQueryClient();
+	const permissions = useQuery({
+		...tokenScopesOptions(client),
+		select: groupScopes,
+	});
 	const [name, setName] = useState("");
 	const [scopes, setScopes] = useState<string[]>([]);
 	const filesAccess = scopes.some((scope) => scope.startsWith("files:"));
@@ -156,6 +163,18 @@ function CreateToken({ client, t, scopeOptions, navigation }: TokenPageProps) {
 		window.addEventListener("pagehide", forget);
 		return () => window.removeEventListener("pagehide", forget);
 	}, []);
+	if (permissions.isPending) return <p role="status">{t("loadingAccess")}</p>;
+	if (permissions.isError)
+		return (
+			<>
+				<RequestError
+					t={t}
+					error={permissions.error}
+					retry={() => void permissions.refetch()}
+				/>
+				{navigation("cancel")}
+			</>
+		);
 	if (create.isSuccess)
 		return (
 			<section aria-label={t("secretOnce")}>
@@ -222,7 +241,7 @@ function CreateToken({ client, t, scopeOptions, navigation }: TokenPageProps) {
 			<fieldset disabled={create.isPending}>
 				<legend>{t("access")}</legend>
 				<p>{t("accessRequired")}</p>
-				{[...scopeOptions].map(([service, options]) => (
+				{[...permissions.data].map(([service, options]) => (
 					<div key={service}>
 						<label className="gomtm-token-select">
 							{serviceLabel(t, service)}
@@ -331,7 +350,7 @@ function CreateToken({ client, t, scopeOptions, navigation }: TokenPageProps) {
 	);
 }
 
-function TokenList({ client, t, scopeOptions, navigation }: TokenPageProps) {
+function TokenList({ client, t, navigation }: TokenPageProps) {
 	const [revoking, setRevoking] = useState<PersonalApiToken>();
 	const id = useId();
 	const tokens = useInfiniteQuery({
@@ -416,17 +435,14 @@ function TokenList({ client, t, scopeOptions, navigation }: TokenPageProps) {
 									<dl>
 										<dt>{t("access")}</dt>
 										{token.scopes.map((scope) => {
-											const [service, access] = scope.split(":");
+											const [service, access, extra] = scope.split(":");
 											return (
 												<dd key={scope}>
-													{scopeOptions.has(service)
+													{extra === undefined &&
+													(access === "read" || access === "write")
 														? t("serviceAccess", {
 																service: serviceLabel(t, service),
-																access: t(
-																	access === "write"
-																		? "accessLevels.write"
-																		: "accessLevels.read",
-																),
+																access: t(`accessLevels.${access}`),
 															})
 														: scope}
 												</dd>
@@ -522,11 +538,9 @@ function TokenList({ client, t, scopeOptions, navigation }: TokenPageProps) {
 export function Tokens({
 	client,
 	create,
-	scopes,
 	t,
-}: TokenProps & { create?: boolean; scopes: readonly string[] }) {
+}: TokenProps & { create?: boolean }) {
 	const [creating, setCreating] = useState(false);
-	const scopeOptions = groupScopes(scopes);
 	const navigation: TokenPageProps["navigation"] = (action) => {
 		const next = action === "create";
 		return create === undefined ? (
@@ -542,19 +556,9 @@ export function Tokens({
 	return (
 		<div className="gomtm-tokens">
 			{(create ?? creating) ? (
-				<CreateToken
-					client={client}
-					t={t}
-					scopeOptions={scopeOptions}
-					navigation={navigation}
-				/>
+				<CreateToken client={client} t={t} navigation={navigation} />
 			) : (
-				<TokenList
-					client={client}
-					t={t}
-					scopeOptions={scopeOptions}
-					navigation={navigation}
-				/>
+				<TokenList client={client} t={t} navigation={navigation} />
 			)}
 		</div>
 	);

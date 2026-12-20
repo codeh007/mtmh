@@ -2,14 +2,12 @@ import type { Context, RegistryService } from "@deepseek-ai/cordis";
 import { brandString } from "@deepseek-ai/dsh-brand";
 import type { MainPanelId } from "@deepseek-ai/dsh-client-ui-layout/client";
 import {
-	closeTopModal,
 	IconUserOutlineRegular,
 	Menu,
 	Toast,
 } from "@deepseek-ai/dsh-client-ui-primitives/client";
 import type {} from "@deepseek-ai/dsh-client-ui-renderer/client";
 import type {} from "@deepseek-ai/dsh-client-ui-settings/client";
-import type {} from "@deepseek-ai/dsh-client-ui-settings-models/client";
 import type {} from "@deepseek-ai/dsh-client-ui-sidebar/client";
 import type {
 	HostObservable,
@@ -17,13 +15,12 @@ import type {
 	PropsLocale,
 	PropsRuntime,
 } from "@deepseek-ai/dsh-client-ui-slots/client";
-import { type ComponentProps, useState } from "react";
+import { useState } from "react";
 import type { AccountIdentity } from "../session.js";
 import {
 	accountMenuDestinations,
 	accountSection,
 	developerDocsHref,
-	modelLinks,
 	workloadLinks,
 } from "./destinations.js";
 
@@ -56,7 +53,6 @@ type AccountOperations = {
 		destination: Destination,
 		openSettings: (section: string) => void,
 	) => void;
-	openWorkspace?: () => void;
 	retry: () => void;
 	logout: () => Promise<void>;
 };
@@ -84,7 +80,6 @@ function AccountMenu({
 	openSettings,
 	settingsShortcut,
 	openDestination,
-	openWorkspace,
 	useAccount,
 	usePanels,
 	useSections,
@@ -166,9 +161,6 @@ function AccountMenu({
 									label: t("myAccount"),
 									submenu: rows("myAccount"),
 								},
-								...(openWorkspace
-									? [{ id: "openInstance", label: t("openInstance") }]
-									: []),
 							]
 						: []),
 					{
@@ -206,7 +198,6 @@ function AccountMenu({
 					setOpen(false);
 					const destination = visible.find((entry) => entry.id === id);
 					if (destination) openDestination(destination, openSettings);
-					else if (id === "openInstance") openWorkspace?.();
 					else if (id === "developerDocs")
 						window.open(developerDocsHref, "_blank", "noopener");
 					else if (id === "preferences") openSettings();
@@ -236,7 +227,10 @@ function WorkloadAccountMenu({
 	const [open, setOpen] = useState(false);
 	const items = (group: Destination["group"]) =>
 		accountMenuDestinations.flatMap(({ group: parent, label }) =>
-			parent === group && workloadLinksById.has(label)
+			parent === group &&
+			label !== "routes" &&
+			label !== "externalClients" &&
+			workloadLinksById.has(label)
 				? [{ id: label, label: t(label) }]
 				: [],
 		);
@@ -292,34 +286,6 @@ function WorkloadAccountMenu({
 	);
 }
 
-function ModelLink({
-	href,
-	...props
-}: Omit<ComponentProps<"a">, "href" | "onClick"> & { href: string }) {
-	return (
-		<a
-			{...props}
-			href={href}
-			onClick={(event) => {
-				if (
-					event.button ||
-					event.ctrlKey ||
-					event.metaKey ||
-					event.shiftKey ||
-					event.altKey
-				)
-					return;
-				closeTopModal(event.currentTarget.ownerDocument);
-				event.preventDefault();
-				history.pushState(history.state, "", href);
-				window.dispatchEvent(
-					new PopStateEvent("popstate", { state: history.state }),
-				);
-			}}
-		/>
-	);
-}
-
 export function mountConsoleMenu(ctx: Context, account: AccountIdentity): void {
 	const registeredIds = (
 		slot: Destination["slot"],
@@ -365,41 +331,9 @@ export function mountConsoleMenu(ctx: Context, account: AccountIdentity): void {
 				ctx.layout.selectPanel(brandString<MainPanelId>(item.id));
 			else openSettings(item.id);
 		},
-		openWorkspace: ctx.gomtmAccountNavigation.openWorkspace,
 		retry: () => void account.refresh(),
 		logout: () => account.signOut(),
 	};
-	ctx.inject(["gomtmAccountOwner"], (child) => {
-		child.slots.inject("settings.models.footer", () =>
-			child.slots.register(
-				{ name: "settings.models.footer", id: "gomtm-model-links", locale },
-				({ t }) => (
-					<nav className="gomtm-model-links" aria-label={t("models")}>
-						<ModelLink href={modelLinks.market}>{t("market")}</ModelLink>
-						<ModelLink href={modelLinks.myModels}>{t("myModels")}</ModelLink>
-						<div>
-							<ModelLink
-								href={modelLinks.externalClients}
-								aria-describedby="gomtm-external-clients-help"
-							>
-								{t("externalClients")}
-							</ModelLink>
-							<small id="gomtm-external-clients-help">
-								{t("externalClientsHelp")}
-							</small>
-						</div>
-						<details>
-							<summary>{t("advanced")}</summary>
-							<ModelLink href={modelLinks.upstreams}>
-								{t("upstreams")}
-							</ModelLink>
-							<ModelLink href={modelLinks.routes}>{t("routes")}</ModelLink>
-						</details>
-					</nav>
-				),
-			),
-		);
-	});
 	ctx.slots.inject("settings.launcher", () =>
 		ctx.slots.register(
 			{ name: "settings.launcher", locale, inject: () => operations },

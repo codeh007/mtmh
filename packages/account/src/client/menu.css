@@ -50,23 +50,3 @@
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-
-.gomtm-model-links {
-	display: grid;
-	justify-items: start;
-	gap: 6px;
-	color: var(--dsw-alias-label-primary);
-}
-
-.gomtm-model-links a,
-.gomtm-model-links summary {
-	padding-block: 8px;
-	cursor: pointer;
-}
-
-.gomtm-model-links a {
-	display: block;
-	color: inherit;
-	text-decoration: underline;
-	text-underline-offset: 3px;
-}
