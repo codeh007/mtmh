@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { hash } from "node:crypto";
-import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const { BEFORE_SHA, GITHUB_OUTPUT, GITHUB_SHA, RELEASE_DIR } = process.env;
@@ -23,14 +23,7 @@ function integrity(archive) {
 }
 
 function changedManifests() {
-	if (BEFORE_SHA === "0".repeat(40)) {
-		return new Map(
-			git("ls-tree", "-r", "--name-only", "-z", GITHUB_SHA)
-				.split("\0")
-				.filter(Boolean)
-				.map((path) => [path, null]),
-		);
-	}
+	if (BEFORE_SHA === "0".repeat(40)) return null;
 	assert.match(BEFORE_SHA, shaPattern);
 	if (
 		spawnSync("git", ["cat-file", "-e", `${BEFORE_SHA}^{commit}`]).status !== 0
@@ -63,39 +56,50 @@ function changedManifests() {
 
 function pack() {
 	const changes = changedManifests();
-	if (!changes.size) return;
+	if (changes?.size === 0) return;
 	const packages = JSON.parse(
 		execFileSync("pnpm", ["-r", "list", "--depth", "-1", "--json"], {
 			encoding: "utf8",
 		}),
 	);
-	const records = [];
+	const selected = new Map();
 	for (const { path } of packages) {
 		const file = relative(process.cwd(), join(path, "package.json"));
-		if (!changes.has(file)) continue;
+		if (changes && !changes.has(file)) continue;
 		const {
 			name,
 			version,
 			private: isPrivate,
 		} = JSON.parse(git("show", `${GITHUB_SHA}:${file}`));
 		if (isPrivate) continue;
-		const oldFile = changes.get(file);
+		const oldFile = changes?.get(file);
 		if (oldFile) {
 			const before = JSON.parse(git("show", `${BEFORE_SHA}:${oldFile}`));
 			if (!before.private && before.name === name && before.version === version)
 				continue;
 		}
-		assert(!records.some((r) => r.name === name), `Duplicate package: ${name}`);
-		const archive = archivePath(name, version);
-		mkdirSync(RELEASE_DIR, { recursive: true });
-		execFileSync("pnpm", ["pack", "--out", archive], {
-			cwd: path,
-			stdio: "inherit",
-		});
-		records.push({ name, version, integrity: integrity(archive) });
+		assert(!selected.has(name), `Duplicate package: ${name}`);
+		selected.set(name, { version, archive: archivePath(name, version) });
 	}
-	if (records.length)
-		appendFileSync(GITHUB_OUTPUT, `packages=${JSON.stringify(records)}\n`);
+	if (!selected.size) return;
+	execFileSync(
+		"pnpm",
+		[
+			"-r",
+			...Array.from(selected.keys(), (name) => `--filter=${name}`),
+			"pack",
+			"--config.ignore-scripts=true",
+			"--pack-destination",
+			RELEASE_DIR,
+		],
+		{ stdio: "inherit" },
+	);
+	const records = Array.from(selected, ([name, { version, archive }]) => ({
+		name,
+		version,
+		integrity: integrity(archive),
+	}));
+	appendFileSync(GITHUB_OUTPUT, `packages=${JSON.stringify(records)}\n`);
 }
 
 async function publish({ name, version, integrity: expected }) {

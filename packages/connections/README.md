@@ -4,13 +4,21 @@
 
 ## Install in DSH Web
 
-Use DeepSeek Harness `0.3.0-rc.3`. Run `pnpm pack` in this package directory, then install the archive with `dsh plugin --profile web add "$PWD/mtmh-connections-0.3.5.tgz"`. The panel and sidebar entry appear only when the profile provides `gomtmSession` and `/api/modules` admits Connections. The profile's trusted session provider owns credentials and aborts the grant and removes the Cordis service on account change or revocation. Import its type from `mtmh-connections/session`; there is no Tasks dependency.
+With DeepSeek Harness `0.3.0-rc.3`, install the plugin from npm:
+
+```sh
+dsh plugin --profile web add mtmh-connections
+```
+
+The panel and sidebar entry appear only when the profile provides `gomtmSession` and `/api/modules` admits Connections. The profile's trusted session provider owns credentials and aborts the grant and removes the Cordis service on account change or revocation. Import its type from `mtmh-connections/session`; there is no Tasks dependency.
 
 A host with its own account launcher can omit `sidebar: true` on the bundle row. `mtmh-connections/navigation` exports the canonical `/harness/?panel=connections` link and parser for the launcher and OAuth return URLs. The Worker still owns authorization, OAuth callbacks, and visibility policy.
 
 When upgrading to Connections `0.3.1`, move any Connections overrides in your personal profile, home, or launch configuration from `harness-resources` to `harness-connections`. Qualify those overrides with `name: mtmh-connections`. Keep Tasks overrides on `harness-resources`. Overrides do not migrate automatically.
 
 ## Existing programmatic hosts
+
+Install the dependency with `npm install mtmh-connections`.
 
 DSH Web reads the package's `./client` **`default`** export condition for the installable bundle. ESM `import` and TypeScript `types` still select the existing programmatic `ConnectionsHost` contract. An embedded host migrating to the standalone bundle must select the DSH `default` entry and stop registering the legacy adapter; do not load both.
 
@@ -49,7 +57,3 @@ Use an authenticated browser session for `authorize` and `callback`. Store the `
 | GitHub App setup and OAuth callback           | Mount the setup and callback routes. Register the callback URL with GitHub.                                | Omit the setup and callback routes. Requests to the old URLs return 404.                                                    |
 | OpenAPI, personal access tokens and Code Mode | Publish the mounted operations and their permitted scopes. Offer only the operations each client can call. | Omit Connections operations and scopes from discovery. Keep unrelated token permissions and Code Mode operations available. |
 | Instance grants and proxy                     | Mount grant creation and revocation and check the instance grant before proxying.                          | Omit grant writes and the proxy. Preserve existing connection and grant records in storage.                                 |
-
-## Install a release
-
-Pack the current source with `pnpm --filter mtmh-connections pack`. Use the resulting archive in the DSH installation command above or install it as a dependency of an existing programmatic host.

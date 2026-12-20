@@ -1,6 +1,6 @@
 # Releasing npm packages
 
-Merging a package version bump into `main` publishes it directly to npm after CI passes. Review the package contents and version **before merging**. Stable versions use `latest`; prereleases use `next`.
+CI skips workspace packages with `"private": true` in `package.json`. Adding a public package, making one public, or changing its name or version on `main` triggers a direct npm publish after checks pass. Review the package contents and version **before merging**. Stable versions use `latest`; prereleases use `next`.
 
 ## One-time setup per package
 
