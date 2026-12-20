@@ -1,0 +1,27 @@
+{
+	"name": "mtmh-connections-service",
+	"version": "0.1.0",
+	"description": "Isolated connection list and detail operations for web hosts",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/codeh007/mtmh.git",
+		"directory": "packages/connections-service"
+	},
+	"type": "module",
+	"exports": {
+		"./server": "./src/server.js",
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"README.md",
+		"src"
+	],
+	"scripts": {
+		"check": "pnpm test && publint",
+		"test": "node --test"
+	},
+	"publishConfig": {
+		"access": "public"
+	}
+}
