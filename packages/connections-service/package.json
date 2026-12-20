@@ -18,7 +18,6 @@
 		"src"
 	],
 	"scripts": {
-		"check": "pnpm test && publint",
 		"test": "node --test"
 	},
 	"publishConfig": {

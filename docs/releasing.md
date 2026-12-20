@@ -1,10 +1,12 @@
 # Releasing npm packages
 
-CI skips workspace packages with `"private": true` in `package.json`. Adding a public package, making one public, or changing its name or version on `main` triggers a direct npm publish after checks pass. Review the package contents and version **before merging**. Stable versions use `latest`; prereleases use `next`.
+Review the archives from `pnpm check` in `.tmp/npm` before merging. On `main`, CI publishes new or changed public package versions. Stable versions use `latest`; prereleases use `next`.
 
 ## One-time setup per package
 
-When the first release PR is ready, open the existing package on npm → **Settings → Trusted Publishing → GitHub Actions**. Use your npm account's 2FA to authorize:
+[New names must exist on npm](https://docs.npmjs.com/cli/v12/commands/npm-trust/#prerequisites) before you can configure trusted publishing. For a new name, a maintainer must first publish the reviewed archive with `npm publish <archive.tgz> --access=public --ignore-scripts` (add `--tag=next` for a prerelease).
+
+When the next version is ready, open the package on npm → **Settings → Trusted Publishing → GitHub Actions**. Use your npm account's 2FA to authorize:
 
 - Organization or user: `codeh007`
 - Repository: `mtmh`

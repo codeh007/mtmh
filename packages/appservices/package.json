@@ -37,7 +37,6 @@
 	],
 	"scripts": {
 		"build": "node build.mjs",
-		"check": "pnpm run build && pnpm test && publint",
 		"test": "node --test",
 		"prepack": "pnpm run build"
 	},
@@ -88,7 +87,6 @@
 		"@types/react": "19.3.3",
 		"esbuild": "0.28.2",
 		"jsdom": "31.0.1",
-		"publint": "0.3.25",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
 		"typescript": "7.0.2"

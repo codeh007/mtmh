@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { hash } from "node:crypto";
 import { appendFileSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { basename, join } from "node:path";
 
-const { BEFORE_SHA, GITHUB_OUTPUT, GITHUB_SHA, RELEASE_DIR } = process.env;
+const {
+	BEFORE_SHA,
+	GITHUB_OUTPUT,
+	GITHUB_SHA,
+	RELEASE_DIR = ".tmp/npm",
+} = process.env;
 const shaPattern = /^[a-f0-9]{40}$/;
 const registry = "https://registry.npmjs.org/";
 
@@ -22,71 +27,44 @@ function integrity(archive) {
 	return `sha512-${hash("sha512", readFileSync(archive), "base64")}`;
 }
 
-function changedManifests() {
-	if (BEFORE_SHA === "0".repeat(40)) return null;
-	assert.match(BEFORE_SHA, shaPattern);
-	if (
-		spawnSync("git", ["cat-file", "-e", `${BEFORE_SHA}^{commit}`]).status !== 0
-	) {
-		git("fetch", "--no-tags", "origin", BEFORE_SHA);
-	}
-	const fields = git(
-		"diff",
-		"--name-status",
-		"--diff-filter=AMRT",
-		"--find-renames",
-		"-z",
-		BEFORE_SHA,
-		GITHUB_SHA,
-		"--",
-		":(glob)**/package.json",
-	).split("\0");
-	const changes = new Map();
-	for (let i = 0; i < fields.length - 1; i += 2) {
-		const [status, path] = fields.slice(i, i + 2);
-		if (status.startsWith("R")) {
-			changes.set(fields[i + 2], path);
-			i += 1;
-		} else {
-			changes.set(path, status === "A" ? null : path);
-		}
-	}
-	return changes;
-}
-
 function pack() {
-	const changes = changedManifests();
-	if (changes?.size === 0) return;
-	const packages = JSON.parse(
-		execFileSync("pnpm", ["-r", "list", "--depth", "-1", "--json"], {
-			encoding: "utf8",
-		}),
-	);
-	const selected = new Map();
-	for (const { path } of packages) {
-		const file = relative(process.cwd(), join(path, "package.json"));
-		if (changes && !changes.has(file)) continue;
-		const {
-			name,
-			version,
-			private: isPrivate,
-		} = JSON.parse(git("show", `${GITHUB_SHA}:${file}`));
-		if (isPrivate) continue;
-		const oldFile = changes?.get(file);
-		if (oldFile) {
-			const before = JSON.parse(git("show", `${BEFORE_SHA}:${oldFile}`));
-			if (!before.private && before.name === name && before.version === version)
-				continue;
+	const before = new Map();
+	if (BEFORE_SHA && BEFORE_SHA !== "0".repeat(40)) {
+		assert.match(BEFORE_SHA, shaPattern);
+		for (const file of git("ls-tree", "-rz", "--name-only", BEFORE_SHA).split(
+			"\0",
+		)) {
+			if (basename(file) !== "package.json") continue;
+			const pkg = JSON.parse(git("show", `${BEFORE_SHA}:${file}`));
+			if (!pkg.private) before.set(pkg.name, pkg.version);
 		}
-		assert(!selected.has(name), `Duplicate package: ${name}`);
-		selected.set(name, { version, archive: archivePath(name, version) });
 	}
-	if (!selected.size) return;
+	if (GITHUB_SHA)
+		assert.equal(
+			git(
+				"status",
+				"--porcelain",
+				"--untracked-files=all",
+				"--",
+				":(glob)**/package.json",
+			),
+			"",
+			"Unexpected manifest changes",
+		);
+	const packages = JSON.parse(
+		execFileSync("pnpm", ["-r", "list", "--depth=-1", "--json"]),
+	).filter((pkg) => !pkg.private);
+	if (!packages.length) return;
+	assert.equal(
+		new Set(packages.map((pkg) => pkg.name)).size,
+		packages.length,
+		"Duplicate package name",
+	);
 	execFileSync(
 		"pnpm",
 		[
 			"-r",
-			...Array.from(selected.keys(), (name) => `--filter=${name}`),
+			...packages.map(({ name }) => `--filter=${name}`),
 			"pack",
 			"--config.ignore-scripts=true",
 			"--pack-destination",
@@ -94,12 +72,19 @@ function pack() {
 		],
 		{ stdio: "inherit" },
 	);
-	const records = Array.from(selected, ([name, { version, archive }]) => ({
-		name,
-		version,
-		integrity: integrity(archive),
-	}));
-	appendFileSync(GITHUB_OUTPUT, `packages=${JSON.stringify(records)}\n`);
+	const records = [];
+	for (const { name, version } of packages) {
+		const archive = archivePath(name, version);
+		execFileSync("publint", ["--strict", archive], { stdio: "inherit" });
+		if (BEFORE_SHA && before.get(name) !== version)
+			records.push({ name, version, integrity: integrity(archive) });
+	}
+	if (!records.length) return;
+	const paths = records.map(({ name, version }) => archivePath(name, version));
+	appendFileSync(
+		GITHUB_OUTPUT,
+		`packages=${JSON.stringify(records)}\narchives<<EOF\n${paths.join("\n")}\nEOF\n`,
+	);
 }
 
 async function publish({ name, version, integrity: expected }) {
@@ -140,8 +125,10 @@ async function publish({ name, version, integrity: expected }) {
 	);
 }
 
-assert.match(GITHUB_SHA, shaPattern);
-assert.equal(git("rev-parse", "HEAD").trim(), GITHUB_SHA);
+if (GITHUB_SHA || BEFORE_SHA || process.argv[2] === "publish") {
+	assert.match(GITHUB_SHA, shaPattern);
+	assert.equal(git("rev-parse", "HEAD").trim(), GITHUB_SHA);
+}
 switch (process.argv[2]) {
 	case "pack":
 		pack();
