@@ -1,42 +1,25 @@
+import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { hash } from "node:crypto";
-import {
-	appendFileSync,
-	mkdirSync,
-	readFileSync,
-	writeFileSync,
-} from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
-const {
-	BEFORE_SHA,
-	GITHUB_OUTPUT,
-	GITHUB_REPOSITORY,
-	GITHUB_SHA,
-	RELEASE_DIR,
-} = process.env;
+const { BEFORE_SHA, GITHUB_OUTPUT, GITHUB_SHA, RELEASE_DIR } = process.env;
 const shaPattern = /^[a-f0-9]{40}$/;
-const manifestPath = join(RELEASE_DIR, "manifest.json");
-
-function requireThat(condition, message) {
-	if (!condition) throw new Error(message);
-}
+const registry = "https://registry.npmjs.org/";
 
 function git(...args) {
 	return execFileSync("git", args, { encoding: "utf8" });
 }
 
-function archiveRecord(name, version) {
-	requireThat(
-		typeof name === "string" && /^[a-z0-9_-][a-z0-9_.-]*$/.test(name),
-		`Unsupported package name for a release filename: ${name}`,
-	);
-	requireThat(
-		typeof version === "string" &&
-			/^\d+\.\d+\.\d+(?:-[\w.-]+)?(?:\+[\w.-]+)?$/.test(version),
-		`Invalid release version for ${name}: ${version}`,
-	);
-	return { name, version, filename: `${name}-${version}.tgz` };
+function archivePath(name, version) {
+	assert.match(name, /^[a-z0-9][a-z0-9_.-]*$/);
+	assert.match(version, /^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/);
+	return join(RELEASE_DIR, `${name}-${version}.tgz`);
+}
+
+function integrity(archive) {
+	return `sha512-${hash("sha512", readFileSync(archive), "base64")}`;
 }
 
 function changedManifests() {
@@ -48,10 +31,7 @@ function changedManifests() {
 				.map((path) => [path, null]),
 		);
 	}
-	requireThat(
-		shaPattern.test(BEFORE_SHA),
-		`Invalid push base SHA: ${BEFORE_SHA}`,
-	);
+	assert.match(BEFORE_SHA, shaPattern);
 	if (
 		spawnSync("git", ["cat-file", "-e", `${BEFORE_SHA}^{commit}`]).status !== 0
 	) {
@@ -83,14 +63,12 @@ function changedManifests() {
 
 function pack() {
 	const changes = changedManifests();
+	if (!changes.size) return;
 	const packages = JSON.parse(
 		execFileSync("pnpm", ["-r", "list", "--depth", "-1", "--json"], {
 			encoding: "utf8",
 		}),
 	);
-	execFileSync("pnpm", ["-r", "--if-present", "run", "build"], {
-		stdio: "inherit",
-	});
 	const records = [];
 	for (const { path } of packages) {
 		const file = relative(process.cwd(), join(path, "package.json"));
@@ -107,202 +85,65 @@ function pack() {
 			if (!before.private && before.name === name && before.version === version)
 				continue;
 		}
-		const record = archiveRecord(name, version);
+		assert(!records.some((r) => r.name === name), `Duplicate package: ${name}`);
+		const archive = archivePath(name, version);
 		mkdirSync(RELEASE_DIR, { recursive: true });
-		const archive = join(RELEASE_DIR, record.filename);
 		execFileSync("pnpm", ["pack", "--out", archive], {
 			cwd: path,
 			stdio: "inherit",
 		});
-		const packed = JSON.parse(
-			execFileSync("tar", ["-xOf", archive, "package/package.json"], {
-				encoding: "utf8",
-			}),
-		);
-		requireThat(
-			packed.name === name && packed.version === version,
-			`${archive} has the wrong identity`,
-		);
-		records.push({ ...record, sha256: hash("sha256", readFileSync(archive)) });
+		records.push({ name, version, integrity: integrity(archive) });
 	}
 	if (records.length)
-		writeFileSync(
-			manifestPath,
-			JSON.stringify({ commit: GITHUB_SHA, records }),
-		);
-	appendFileSync(GITHUB_OUTPUT, `has-packages=${records.length > 0}\n`);
+		appendFileSync(GITHUB_OUTPUT, `packages=${JSON.stringify(records)}\n`);
 }
 
-function github(args, { missing = false, list = false } = {}) {
-	const result = spawnSync("gh", ["api", ...args], {
-		encoding: "utf8",
-		maxBuffer: 16 * 1024 * 1024,
+async function publish({ name, version, integrity: expected }) {
+	const archive = archivePath(name, version);
+	const spec = `${name}@${version}`;
+	assert.equal(integrity(archive), expected, `Digest mismatch for ${spec}`);
+	const packed = JSON.parse(
+		execFileSync("tar", ["-xOf", archive, "package/package.json"], {
+			encoding: "utf8",
+		}),
+	);
+	assert(
+		packed.name === name && packed.version === version && !packed.private,
+		`Expected a public archive for ${spec}`,
+	);
+
+	const response = await fetch(`${registry}${name}/${version}`, {
+		signal: AbortSignal.timeout(30_000),
 	});
-	if (result.error) throw result.error;
-	if (missing && result.status === 1 && result.stderr.includes("(HTTP 404)"))
-		return null;
-	requireThat(
-		result.status === 0,
-		`GitHub API ${args[0]} failed: ${result.stderr.trim()}`,
-	);
-	const output = result.stdout.trim();
-	return list
-		? output.split("\n").filter(Boolean).map(JSON.parse)
-		: output
-			? JSON.parse(output)
-			: null;
-}
-
-function verifyTag(repo, tag, { draft = false } = {}) {
-	const ref = github([`${repo}/git/ref/tags/${encodeURIComponent(tag)}`], {
-		missing: draft,
-	});
-	if (!ref && draft) return;
-	let object = ref.object;
-	while (object.type === "tag")
-		object = github([`${repo}/git/tags/${object.sha}`]).object;
-	requireThat(
-		ref.ref === `refs/tags/${tag}` &&
-			object.type === "commit" &&
-			object.sha === GITHUB_SHA,
-		`Tag ${tag} must point to ${GITHUB_SHA}, found ${object.sha}`,
-	);
-}
-
-function verifyAsset(asset, filename, sha256) {
-	requireThat(
-		asset?.name === filename &&
-			asset.state === "uploaded" &&
-			asset.digest === `sha256:${sha256}`,
-		`Asset ${filename} must have digest sha256:${sha256}, found ${asset?.digest ?? "none"}`,
-	);
-}
-
-function publishRecord(repo, releases, { name, version, filename, sha256 }) {
-	const tag = `${name}-v${version}`;
-	const marker = `<!-- mtmh package publisher ${GITHUB_SHA} -->`;
-	const matches = releases.filter((release) => release.tag_name === tag);
-	requireThat(matches.length <= 1, `Multiple releases use tag ${tag}`);
-	let release = matches[0];
-	if (!release) {
-		verifyTag(repo, tag, { draft: true });
-		release = github([
-			`${repo}/releases`,
-			"--method",
-			"POST",
-			"-f",
-			`tag_name=${tag}`,
-			"-f",
-			`name=${tag}`,
-			"-f",
-			`target_commitish=${GITHUB_SHA}`,
-			"-f",
-			`body=${marker}`,
-			"-F",
-			"draft=true",
-		]);
+	if (response.status !== 404) {
+		assert(response.ok, `npm lookup for ${spec} returned ${response.status}`);
+		const published = await response.json();
+		assert.equal(published.dist.integrity, expected, `${spec} differs on npm`);
+		console.log(`${spec} already published`);
+		return;
 	}
-	requireThat(
-		release.name === tag && release.tag_name === tag,
-		`Unexpected release identity for ${tag}`,
+	execFileSync(
+		"npm",
+		[
+			"publish",
+			archive,
+			"--ignore-scripts",
+			"--access=public",
+			`--registry=${registry}`,
+			...(version.includes("-") ? ["--tag=next"] : []),
+		],
+		{ cwd: RELEASE_DIR, stdio: "inherit" },
 	);
-	if (release.draft) {
-		requireThat(
-			release.body === marker,
-			`Draft ${tag} is not owned by the publisher for ${GITHUB_SHA}`,
-		);
-		verifyTag(repo, tag, { draft: true });
-		requireThat(
-			release.assets.length <= 1 &&
-				release.assets.every((asset) => asset.name === filename),
-			`Draft ${tag} contains unexpected assets`,
-		);
-		let [asset] = release.assets;
-		if (asset?.state === "starter" && asset.size === 0) {
-			github([`${repo}/releases/assets/${asset.id}`, "--method", "DELETE"]);
-			asset = undefined;
-		}
-		if (!asset) {
-			const upload = new URL(release.upload_url.replace(/\{.*$/, ""));
-			requireThat(
-				upload.origin === "https://uploads.github.com" &&
-					upload.pathname === `/${repo}/releases/${release.id}/assets`,
-				`Unexpected upload URL for ${tag}`,
-			);
-			upload.searchParams.set("name", filename);
-			asset = github([
-				upload.href,
-				"--method",
-				"POST",
-				"-H",
-				"Content-Type: application/gzip",
-				"--input",
-				join(RELEASE_DIR, filename),
-			]);
-		}
-		verifyAsset(asset, filename, sha256);
-		verifyTag(repo, tag, { draft: true });
-		release = github([
-			`${repo}/releases/${release.id}`,
-			"--method",
-			"PATCH",
-			"-F",
-			"draft=false",
-			"-f",
-			`target_commitish=${GITHUB_SHA}`,
-		]);
-	}
-	requireThat(
-		!release.draft && release.immutable === true,
-		`Release ${tag} must be published and immutable`,
-	);
-	verifyTag(repo, tag);
-	verifyAsset(
-		release.assets.find((asset) => asset.name === filename),
-		filename,
-		sha256,
-	);
-	console.log(`Verified ${tag} at ${GITHUB_SHA} with sha256:${sha256}`);
-	return tag;
 }
 
-function publish() {
-	const { commit, records } = JSON.parse(readFileSync(manifestPath, "utf8"));
-	requireThat(
-		commit === GITHUB_SHA && records.length > 0,
-		`No package records for ${GITHUB_SHA}`,
-	);
-	const names = new Set();
-	for (const { name, version, filename, sha256 } of records) {
-		requireThat(
-			!names.has(name) && filename === archiveRecord(name, version).filename,
-			`Invalid or duplicate record for ${name}`,
-		);
-		names.add(name);
-		requireThat(
-			hash("sha256", readFileSync(join(RELEASE_DIR, filename))) === sha256,
-			`Digest mismatch for ${filename}`,
-		);
-	}
-	const repo = `repos/${GITHUB_REPOSITORY}`;
-	const releases = github(
-		[`${repo}/releases?per_page=100`, "--paginate", "--jq", ".[] | @json"],
-		{ list: true },
-	);
-	const tags = records.map((record) => publishRecord(repo, releases, record));
-	appendFileSync(GITHUB_OUTPUT, `tags=${JSON.stringify(tags)}\n`);
-}
-
-requireThat(
-	shaPattern.test(GITHUB_SHA) && git("rev-parse", "HEAD").trim() === GITHUB_SHA,
-	`Expected checkout at ${GITHUB_SHA}`,
-);
+assert.match(GITHUB_SHA, shaPattern);
+assert.equal(git("rev-parse", "HEAD").trim(), GITHUB_SHA);
 switch (process.argv[2]) {
 	case "pack":
 		pack();
 		break;
 	case "publish":
-		publish();
+		await publish(JSON.parse(process.env.PACKAGE));
 		break;
 	default:
 		throw new Error("Expected pack or publish");
