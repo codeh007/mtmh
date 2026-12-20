@@ -1,6 +1,6 @@
 {
 	"name": "mtmh-connections",
-	"version": "0.3.4",
+	"version": "0.3.5",
 	"description": "Application connections for DeepSeek Harness web hosts",
 	"license": "MIT",
 	"repository": {
@@ -83,6 +83,7 @@
 		"@types/node": "^26.6.11",
 		"@types/react": "19.3.3",
 		"esbuild": "0.28.2",
+		"mtmh-connections-service": "workspace:*",
 		"typescript": "7.0.2"
 	},
 	"dependencies": {

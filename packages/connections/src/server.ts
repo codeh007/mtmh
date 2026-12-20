@@ -1,4 +1,8 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import {
+	connectionGet,
+	connectionsList,
+} from "mtmh-connections-service/server";
 import { z } from "zod";
 import {
 	type ConnectionCursor,
@@ -136,25 +140,18 @@ export function createConnectionsServer({
 
 	return {
 		async list(ownerId: OwnerId, cursor?: ConnectionCursor) {
-			const found = await store.list(ownerId, cursor);
-			const last = found[49];
-			const next = found.length > 50 ? `${last.created_at}_${last.id}` : null;
-			if (next !== null) connectionSchemas.listQuery.parse({ cursor: next });
-			return connectionRoutes.list.response.parse({
-				connections: found.slice(0, 50),
-				next,
-			});
+			const page = connectionsList({ rows: await store.list(ownerId, cursor) });
+			if (page.next !== null)
+				connectionSchemas.listQuery.parse({ cursor: page.next });
+			return connectionRoutes.list.response.parse(page);
 		},
 		async get(ref: ConnectionRef) {
-			const row = await store.get(ref);
-			if (!row) return missing;
-			const app = await readGitHubApp();
-			return connectionRoutes.get.response.parse({
-				...row,
-				manageUrl: app
-					? `https://github.com/apps/${encodeURIComponent(app.slug)}/installations/new`
-					: null,
-			});
+			const record = await store.get(ref);
+			if (!record) return missing;
+			const slug = (await readGitHubApp())?.slug ?? null;
+			return connectionRoutes.get.response.parse(
+				connectionGet({ record, slug }),
+			);
 		},
 		async authorize(session: OAuthSession) {
 			const app = await readGitHubApp();

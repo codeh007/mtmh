@@ -27,7 +27,7 @@ await build({
 	format: "esm",
 	platform: "node",
 	target: "es2022",
-	packages: "external",
+	external: ["zod", "@deepseek-ai/schemastery"],
 	outdir: "dist",
 });
 

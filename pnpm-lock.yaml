@@ -200,9 +200,14 @@ importers:
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
+      mtmh-connections-service:
+        specifier: workspace:*
+        version: link:../connections-service
       typescript:
         specifier: 7.0.2
         version: 7.0.2
+
+  packages/connections-service: {}
 
   packages/docs:
     devDependencies:
