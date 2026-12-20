@@ -6,13 +6,12 @@ Share a search with `/docs/?q=walletBalanceGet` or link directly to `/docs/api/w
 
 ## Install
 
-Use DSH `0.3.0-rc.3` and Node.js 26. From the workspace root, build the archive and install it in the Web profile.
+With DSH `0.3.0-rc.3` and Node.js 26, install the plugin from npm into your Web profile:
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm --filter mtmh-docs pack --pack-destination "$PWD"
-dsh plugin --profile web add "$PWD/mtmh-docs-0.3.0.tgz"
-dsh web
+dsh plugin --profile web add mtmh-docs
 ```
+
+Start or restart `dsh web`, then open `/docs/` on the same server.
 
 To remove the command and public pages, run `dsh plugin --profile web remove mtmh-docs` and restart the profile.
