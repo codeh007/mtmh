@@ -263,6 +263,7 @@ function publishRecord(repo, releases, { name, version, filename, sha256 }) {
 		sha256,
 	);
 	console.log(`Verified ${tag} at ${GITHUB_SHA} with sha256:${sha256}`);
+	return tag;
 }
 
 function publish() {
@@ -288,7 +289,8 @@ function publish() {
 		[`${repo}/releases?per_page=100`, "--paginate", "--jq", ".[] | @json"],
 		{ list: true },
 	);
-	for (const record of records) publishRecord(repo, releases, record);
+	const tags = records.map((record) => publishRecord(repo, releases, record));
+	appendFileSync(GITHUB_OUTPUT, `tags=${JSON.stringify(tags)}\n`);
 }
 
 requireThat(
