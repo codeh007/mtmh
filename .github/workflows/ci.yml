@@ -53,6 +53,8 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.pack.outputs.has-packages == 'true'
     needs: pack
     runs-on: ubuntu-latest
+    outputs:
+      tags: ${{ steps.release.outputs.tags }}
     permissions:
       contents: write
     concurrency:
@@ -71,7 +73,19 @@ jobs:
         with:
           name: package-release
           path: ${{ runner.temp }}/package-release
-      - run: node .github/release-packages.mjs publish
+      - id: release
+        run: node .github/release-packages.mjs publish
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_DIR: ${{ runner.temp }}/package-release
+
+  stage:
+    needs: publish
+    if: needs.publish.outputs.tags != ''
+    strategy:
+      fail-fast: false
+      matrix:
+        tag: ${{ fromJSON(needs.publish.outputs.tags) }}
+    uses: ./.github/workflows/npm-stage.yml
+    with:
+      tag: ${{ matrix.tag }}
