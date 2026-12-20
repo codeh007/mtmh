@@ -63,7 +63,6 @@
 	},
 	"scripts": {
 		"build": "tsc --project tsconfig.json && node build.mjs",
-		"check": "pnpm run build && pnpm test && publint",
 		"test": "node --test",
 		"prepack": "pnpm run build"
 	},
