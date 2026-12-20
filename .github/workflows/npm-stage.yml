@@ -7,15 +7,10 @@ on:
       tag:
         required: true
         type: string
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: Immutable package release tag (e.g. mtmh-docs-v0.3.0)
-        required: true
-        type: string
 
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   stage:
@@ -50,16 +45,15 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: "26.x"
-          registry-url: https://registry.npmjs.org
           package-manager-cache: false
 
+      - name: Install npm with trusted publishing support
+        run: npm install --global npm@11.21.3 && test "$(npm --version)" = "11.21.3"
+
       - name: Stage for maintainer approval
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
-          : "${NODE_AUTH_TOKEN:?Missing npm-stage environment secret}"
           spec="$NAME@$VERSION"
           if npm view "$spec" dist.integrity --json --silent > published.json; then
             [[ "$(jq -er . published.json)" == "sha512-$(openssl dgst -sha512 -binary package.tgz | openssl base64 -A)" ]] || {
@@ -72,14 +66,4 @@ jobs:
           jq -e '.error.code == "E404"' published.json > /dev/null || { echo "::error::Cannot look up $spec"; exit 1; }
           args=()
           if [[ "$VERSION" == *-* ]]; then args=(--tag next); fi
-          pending=$(npm stage list "$NAME" --json | jq -r --arg name "$NAME" --arg version "$VERSION" '
-            .[] | select(.packageName == $name and .version == $version) | [.tag, .shasum] | join(":")')
-          if [[ -n "$pending" ]]; then
-            [[ "$pending" == "${args[1]:-latest}:$(sha1sum package.tgz | cut -d' ' -f1)" ]] || {
-              echo "::error::Pending $spec has a different tag or checksum"
-              exit 1
-            }
-            echo "$spec already staged"
-            exit 0
-          fi
           npm stage publish ./package.tgz --ignore-scripts --access public --registry=https://registry.npmjs.org/ "${args[@]}"
