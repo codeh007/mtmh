@@ -2,7 +2,7 @@
 
 `mtmh-account` adds the account menu, profile and sign-in settings, memory grants, API tokens, and OAuth apps to DeepSeek Harness Web.
 
-Install from npm in a GoMTM Web profile running DeepSeek Harness `0.3.0-rc.3`:
+Install from npm in a GoMTM Web profile running DeepSeek Harness `0.3.0-rc.4`:
 
 ```sh
 dsh plugin --profile web add mtmh-account

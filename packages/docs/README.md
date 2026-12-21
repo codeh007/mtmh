@@ -6,7 +6,7 @@ Share a search with `/docs/?q=walletBalanceGet` or link directly to `/docs/api/w
 
 ## Install
 
-With DSH `0.3.0-rc.3` and Node.js 26, install the plugin from npm into your Web profile:
+With DSH `0.3.0-rc.4` and Node.js 26, install the plugin from npm into your Web profile:
 
 ```sh
 dsh plugin --profile web add mtmh-docs
