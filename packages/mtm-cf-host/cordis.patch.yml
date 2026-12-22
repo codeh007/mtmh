@@ -1,0 +1,232 @@
+- id: typert
+  cf: host
+- id: typert-gateway
+  cf: host
+  isolate:
+    webServer: true
+- id: remote-access
+  cf: host
+- id: connection
+  cf: host
+  isolate:
+    webServer: true
+  inject: null
+  config: {}
+- id: api-remotes
+  cf: host
+- id: client-hmr
+  cf: adapter:plugin-events
+- id: storage
+  cf: host
+- id: storage-domain
+  cf: host
+  config:
+    backend: durable-object
+- id: workspace
+  cf: host
+- id: workspace-controller
+  cf: host
+- id: workspace-files
+  cf: host
+  config:
+    nativeOpen: false
+- id: file-upload
+  cf: host
+- insert:
+    - id: storage-sql
+      name: cordis:storage-sql
+      cf: adapter:storage-sql
+    - id: session-persistence-sql
+      name: cordis:session-persistence-sql
+      cf: adapter:session-persistence-sql
+    - id: browser-keys
+      name: cordis:browser-keys
+      cf: adapter:browser-keys
+    - id: attachment
+      name: "@deepseek-ai/dsh-attachment"
+      cf: adapter:attachment
+    - id: fs
+      name: "@deepseek-ai/dsh-fs"
+      cf: adapter:fs
+    - id: session-query
+      name: "@deepseek-ai/dsh-session-query"
+      cf: host
+- id: config-editor
+  cf: adapter:kv-editor
+  disabled: false
+- id: settings
+  cf: adapter:kv-settings
+  disabled: false
+- id: settings-controller
+  cf: adapter:web-settings
+- id: locale
+  cf: editable
+- id: ui-theme
+  cf: editable
+- id: ui-settings
+  cf: editable
+- id: ui-settings-general
+  cf: editable
+- id: llm-pi-ai
+  cf: editable
+- id: agent-default-model
+  cf: editable
+  config:
+    provider: ""
+    model: ""
+- id: llm
+  cf: host
+- id: session
+  cf: host
+- id: session-controller
+  cf: adapter:shared-sessions
+- id: session-data-persisted
+  cf: host
+- id: session-projection
+  cf: host
+- id: session-stats
+  cf: host
+- id: session-turn-outline
+  cf: host
+- id: session-checkpoint-policy
+  cf: host
+- id: session-projection-cache
+  cf: host
+- id: session-title
+  cf: host
+- id: token-meter
+  cf: host
+- id: system-prompt
+  cf: host
+  config: {}
+- id: tools
+  cf: host
+- id: agent
+  cf: host
+- id: agent-loop
+  cf: host
+- id: commands
+  cf: host
+- id: user-questions
+  cf: host
+- id: working-directory
+  cf: host
+  config:
+    defaultDirectory: /workspace
+- id: working-directory-context
+  cf: host
+- id: sandbox-policy
+  cf: host
+  config:
+    mode: workspace-write
+    workspaceRoot: /workspace
+- id: fs-observation-policy
+  cf: host
+  disabled: false
+- id: agent-preset-registry
+  cf: host
+  config:
+    default: chat
+- id: preset-chat
+  cf: host
+  config:
+    id: chat
+    order: 2
+    plugins:
+      - id: persona
+        name: "@deepseek-ai/dsh-persona"
+        config:
+          prefix: You are a chat assistant in a cloud workspace. Do not request or store secrets.
+      - id: latest-reminder
+        name: "@deepseek-ai/dsh-latest-reminder"
+      - id: tool-registry-native
+        name: "@deepseek-ai/dsh-tool-registry-native"
+      - id: tool-ask-user
+        name: "@deepseek-ai/dsh-tool-ask-user"
+      - id: tool-fs
+        name: "@deepseek-ai/dsh-tool-fs"
+        config:
+          readImage: false
+          applyPatch: false
+- id: modules
+  cf: client
+- id: script-realm
+  cf: client
+- id: script-realm-iframe
+  cf: client
+- id: shortcuts
+  cf: client
+- id: ui-shortcuts
+  cf: client
+- id: ui-layout
+  cf: client
+- id: ui-responsive
+  cf: client
+- id: ui-react
+  cf: client
+- id: ui-slots
+  cf: client
+- id: ui-primitives
+  cf: client
+- id: ui-dockkit
+  cf: client
+- id: ui-renderer
+  cf: client
+- id: ui-session
+  cf: client
+- id: ui-session-status
+  cf: client
+- id: resources
+  cf: client
+- id: ui-sidebar
+  cf: client
+- id: ui-sidebar-right
+  cf: client
+- id: ui-sidebar-documentpreview
+  cf: client
+- id: ui-sidebar-files
+  cf: client
+- id: ui-file-actions
+  cf: client
+- id: ui-context-menu
+  cf: client
+- id: ui-settings-models
+  cf: client
+- id: ui-plugin-manager
+  cf: client
+- id: ui-conversation
+  cf: client
+- id: ui-approval
+  cf: client
+- id: message-quotes
+  cf: client
+- id: ui-chat
+  cf: client
+- id: ui-brand-official
+  cf: client
+- id: ui-attachment
+  cf: client
+- id: ui-file-drag
+  cf: client
+- id: ui-tool
+  cf: client
+- id: ui-deliverables
+  cf: client
+- id: ui-workspace
+  cf: client
+- id: ui-input-trigger
+  cf: client
+- id: ui-commands
+  cf: client
+- id: ui-secret-mask
+  cf: client
+- id: ui-session-panel
+  cf: client
+- id: ui-model-selection
+  cf: client
+- id: ui-agent-preset
+  cf: client
+- id: ui-user-questions
+  cf: client
+- id: ui-trajectory
+  cf: client

@@ -23,7 +23,6 @@ export function apply(ctx: Context) {
 						const [guides, operations] = await Promise.all([
 							fetch("/docs/search.json", {
 								signal,
-								credentials: "omit",
 								redirect: "error",
 								cache: "no-store",
 							}).then(async (response) => {

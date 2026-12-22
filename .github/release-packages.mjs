@@ -18,9 +18,12 @@ function git(...args) {
 }
 
 function archivePath(name, version) {
-	assert.match(name, /^[a-z0-9][a-z0-9_.-]*$/);
+	assert.match(name, /^(?:@[a-z0-9][a-z0-9_.-]*\/)?[a-z0-9][a-z0-9_.-]*$/);
 	assert.match(version, /^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/);
-	return join(RELEASE_DIR, `${name}-${version}.tgz`);
+	return join(
+		RELEASE_DIR,
+		`${name.replace(/^@/, "").replace("/", "-")}-${version}.tgz`,
+	);
 }
 
 function integrity(archive) {
@@ -101,9 +104,12 @@ async function publish({ name, version, integrity: expected }) {
 		`Expected a public archive for ${spec}`,
 	);
 
-	const response = await fetch(`${registry}${name}/${version}`, {
-		signal: AbortSignal.timeout(30_000),
-	});
+	const response = await fetch(
+		`${registry}${name.replace("/", "%2f")}/${version}`,
+		{
+			signal: AbortSignal.timeout(30_000),
+		},
+	);
 	if (response.status !== 404) {
 		assert(response.ok, `npm lookup for ${spec} returned ${response.status}`);
 		const published = await response.json();
