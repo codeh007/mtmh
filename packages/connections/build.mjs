@@ -20,6 +20,7 @@ await build({
 await build({
 	entryPoints: {
 		server: "src/server.ts",
+		service: "src/service.ts",
 		host: "src/plugin.ts",
 		navigation: "src/navigation.ts",
 	},

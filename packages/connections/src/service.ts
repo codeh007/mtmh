@@ -1,4 +1,10 @@
-export function connectionsList({ rows }) {
+import type { ConnectionRecord } from "./connection-contract.js";
+
+export function connectionsList({
+	rows,
+}: {
+	rows: readonly ConnectionRecord[];
+}) {
 	const last = rows[49];
 	return {
 		connections: rows.slice(0, 50),
@@ -6,7 +12,13 @@ export function connectionsList({ rows }) {
 	};
 }
 
-export function connectionGet({ record, slug }) {
+export function connectionGet({
+	record,
+	slug,
+}: {
+	record: ConnectionRecord;
+	slug: string | null;
+}) {
 	return {
 		...record,
 		manageUrl:

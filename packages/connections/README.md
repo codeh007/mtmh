@@ -41,9 +41,19 @@ ctx.plugin(connections, host);
 
 React Query stays in the host adapter. The package consumes the typed `ReadState` and command results, so stale data can remain visible when a refetch reports an error.
 
+## Read connection records without the panel
+
+The standalone helpers now ship with `mtmh-connections`. Replace imports from `mtmh-connections-service/server` with `mtmh-connections/service`:
+
+```ts
+import { connectionGet, connectionsList } from "mtmh-connections/service";
+```
+
+`connectionsList` accepts up to 51 public records in descending creation time and ID order. `connectionGet` accepts one public record and a GitHub App slug, or `null` when no App is configured. Authenticate the caller and select only that owner's records before calling these helpers. Never pass credentials. The old npm package version remains in the registry, but this workspace no longer publishes it.
+
 ## Compose the server
 
-The server entry uses Fetch APIs and `node:crypto`. Call `createConnectionsServer` with an owner-scoped `store`, a `readGitHubApp` function, the site's full `callbackUrl`, and a `coordinateRefresh` function. Register the routes using `connectionRoutes` and validate inputs with `connectionSchemas`. The host derives the owner from its authenticated account and parses that ID with `ownerIdSchema`. Set `upstreamHeader` and `userAgent` to preserve a host's existing proxy protocol.
+The `mtmh-connections/server` entry uses Fetch APIs and `node:crypto`. Call `createConnectionsServer` with an owner-scoped `store`, a `readGitHubApp` function, the site's full `callbackUrl`, and a `coordinateRefresh` function. Register the routes using `connectionRoutes` and validate inputs with `connectionSchemas`. The host derives the owner from its authenticated account and parses that ID with `ownerIdSchema`. Set `upstreamHeader` and `userAgent` to preserve a host's existing proxy protocol.
 
 Use an authenticated browser session for `authorize` and `callback`. Store the `ticket` returned by `authorize` in a secure, HTTP-only state cookie with `connectionFlowMaxAgeSeconds` as its lifetime. Return only the authorization `url` to the browser. In `callback`, pass the ticket and browser query to the package. Clear the cookie when the package calls `consumeTicket`. Return `303 See Other` with a `Location` header. The host chooses the Connections detail page on success or the list with a result code on failure.
 

@@ -1,9 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-	connectionGet,
-	connectionsList,
-} from "mtmh-connections-service/server";
+import { connectionGet, connectionsList } from "mtmh-connections/service";
 
 function connection(n) {
 	const suffix = String(n).padStart(2, "0");
