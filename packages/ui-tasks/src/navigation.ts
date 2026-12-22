@@ -1,3 +1,4 @@
+import { uniqueSearchFields } from "mtmh-platform/search-params";
 import { z } from "zod";
 
 export const tasksPanel = "gomtm-tasks";
@@ -32,9 +33,7 @@ const tasksView = z.strictObject({
 export type TasksView = Omit<z.infer<typeof tasksView>, "panel">;
 
 export function parseResources(search: URLSearchParams) {
-	const fields = Object.fromEntries(search);
-	if (search.size !== Object.keys(fields).length) return null;
-	return tasksView.safeParse(fields).data ?? null;
+	return tasksView.safeParse(uniqueSearchFields(search)).data ?? null;
 }
 
 export function taskSearch(view: TasksView) {

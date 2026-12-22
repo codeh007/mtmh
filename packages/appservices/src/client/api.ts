@@ -1,29 +1,21 @@
 import { queryOptions } from "@tanstack/react-query";
 import { createWorkerClient, RequestError } from "mtmh-worker-client";
-import { z } from "zod";
+import type { z } from "zod";
+import {
+	type FileMethod,
+	hosts,
+	instance,
+	type NewInstance,
+	page,
+	status,
+} from "../contract.js";
 import type { GomtmSession } from "../session.js";
 
-const instance = z.object({
-	id: z.uuid(),
-	name: z.string(),
-	hostId: z.string(),
-	createdAt: z.iso.datetime({ offset: true }),
-});
-const page = z.object({
-	instances: z.array(instance),
-	next: z.string().nullable(),
-});
-const hosts = z.object({
-	hosts: z.array(z.object({ id: z.literal("cloudflare") })),
-});
-const status = z.object({
-	status: z.enum(["ready", "stopped", "transitioning", "unavailable"]),
-});
 const fileLimit = 8 * 1024 * 1024;
 const instances = "/api/appservices/instances";
 const pathFor = (id: string) => `${instances}/${encodeURIComponent(id)}`;
 
-export type Instance = z.infer<typeof instance>;
+export type { AppServiceInstance as Instance } from "../contract.js";
 
 export function codeOf(error: unknown) {
 	return error instanceof RequestError ? error.code : undefined;
@@ -65,7 +57,7 @@ export function createRequests(session: GomtmSession, lifetime: AbortSignal) {
 		},
 		instance: (id: string) => query(pathFor(id), instance),
 		status: (id: string) => query(`${pathFor(id)}/status`, status),
-		create(input: { hostId: "cloudflare"; name: string }) {
+		create(input: NewInstance) {
 			return json(instances, instance, {
 				method: "POST",
 				headers: { "content-type": "application/json" },
@@ -77,12 +69,7 @@ export function createRequests(session: GomtmSession, lifetime: AbortSignal) {
 		},
 		remove: (id: string) =>
 			change(pathFor(id), { method: "DELETE" }, "not_found"),
-		async file(
-			id: string,
-			path: string,
-			method: "GET" | "PUT" | "DELETE",
-			text: string,
-		) {
+		async file(id: string, path: string, method: FileMethod, text: string) {
 			const url = `${pathFor(id)}/files?${new URLSearchParams({ path })}`;
 			if (method === "DELETE") return change(url, { method }, "file_not_found");
 			if (method === "PUT") {

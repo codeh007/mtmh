@@ -1,4 +1,9 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
+import {
+	formatCreditMicros,
+	priceTiers,
+	tokenPriceKeys,
+} from "mtmh-platform/gateway-pricing";
 import { isDenied, RequestError } from "mtmh-worker-client";
 import { type ReactNode, useEffect, useRef } from "react";
 import {
@@ -177,19 +182,8 @@ function Archive({
 function credits(value: unknown) {
 	if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0)
 		return null;
-	const amount = BigInt(value);
-	return `${amount / 1_000_000n}.${String(amount % 1_000_000n).padStart(6, "0")}`;
+	return formatCreditMicros(value);
 }
-
-const sizes = ["512", "1K", "2K", "4K"];
-const resolutions = ["low", "medium", "high"];
-const tiers = [
-	...sizes,
-	...resolutions,
-	...resolutions.flatMap((quality) =>
-		sizes.map((size) => `${quality}/${size}`),
-	),
-];
 
 function Prices({
 	pricing,
@@ -208,15 +202,7 @@ function Prices({
 		mode !== "per_second"
 	)
 		return null;
-	const keys =
-		mode === "token"
-			? [
-					"input_price",
-					"cached_input_price",
-					"cache_write_price",
-					"output_price",
-				]
-			: ["default"];
+	const keys = mode === "token" ? tokenPriceKeys : ["default"];
 	const prices = keys.map((key) => {
 		const fallback =
 			key === "cached_input_price" || key === "cache_write_price"
@@ -231,7 +217,7 @@ function Prices({
 	if (mode === "token" && prices.every(({ amount }) => amount === null))
 		return null;
 	if (mode === "per_image" || mode === "per_second") {
-		for (const key of tiers) {
+		for (const key of priceTiers) {
 			const amount = credits(rates[key]);
 			const title = key
 				.split("/")

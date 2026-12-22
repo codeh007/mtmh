@@ -14,6 +14,9 @@ importers:
       '@biomejs/biome':
         specifier: 2.6.10
         version: 2.6.10
+      mtmh-platform:
+        specifier: workspace:*
+        version: link:packages/platform
       publint:
         specifier: 0.3.25
         version: 0.3.25
@@ -444,6 +447,8 @@ importers:
       yaml:
         specifier: 2.9.1
         version: 2.9.1
+
+  packages/platform: {}
 
   packages/tool-propose-preset:
     dependencies:
