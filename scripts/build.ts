@@ -17,6 +17,21 @@ interface Manifest {
 	optionalDependencies?: Record<string, string>;
 }
 
+const platformModules = [
+	"react",
+	"react/jsx-runtime",
+	"react-dom",
+	"react-dom/client",
+	"@deepseek-ai/cordis",
+	"zod",
+	"@tanstack/react-virtual",
+	"@deepseek-ai/dsh-client-store",
+	"@deepseek-ai/dsh-client-ui-slots",
+	"@deepseek-ai/dsh-client-ui-primitives",
+	"@deepseek-ai/dsh-client-ui-primitives/client",
+	"@deepseek-ai/dsh-client-ui-dockkit",
+] as const;
+
 async function sourceFile(
 	dir: string,
 	types: string | undefined,
@@ -48,11 +63,7 @@ async function buildWeb(file: string) {
 	const browser: Record<string, string> = {};
 	let factory: string | undefined;
 	const moduleIds = new Set([
-		"react",
-		"react/jsx-runtime",
-		"react-dom",
-		"react-dom/client",
-		"zod",
+		...platformModules,
 		...Object.keys(pkg.dependencies ?? {}),
 		...Object.keys(pkg.optionalDependencies ?? {}),
 		...(pkg.dsh.client.external ?? []),

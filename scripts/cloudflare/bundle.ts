@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
-import { builtinModules, createRequire } from "node:module";
+import { builtinModules } from "node:module";
 import { relative, resolve, sep } from "node:path";
 import { build, type Plugin } from "esbuild";
-import { peers } from "../src/peers.ts";
+import { peers } from "../../packages/mtm-cf-host/src/peers.ts";
+import { hostRoot, hostRequire as require } from "./profile.ts";
 
-const require = createRequire(import.meta.url);
-const root = resolve(import.meta.dirname, "../src");
+const root = resolve(hostRoot, "src");
 
 function adapt(
 	name: string,

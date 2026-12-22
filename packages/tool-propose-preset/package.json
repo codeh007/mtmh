@@ -11,17 +11,17 @@
 	"type": "module",
 	"exports": {
 		".": {
-			"types": "./index.d.ts",
-			"default": "./index.js"
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
 		},
 		"./package.json": "./package.json"
 	},
 	"files": [
-		"index.js",
-		"index.d.ts",
+		"dist",
 		"cordis.patch.yml"
 	],
 	"scripts": {
+		"prepack": "pnpm exec tsc -p tsconfig.json",
 		"test": "node --test"
 	},
 	"engines": {
@@ -46,5 +46,9 @@
 		"@deepseek-ai/cordis": {
 			"optional": true
 		}
+	},
+	"devDependencies": {
+		"@deepseek-ai/cordis": "4.2.1",
+		"@deepseek-ai/dsh-tools": "0.3.0-rc.4"
 	}
 }

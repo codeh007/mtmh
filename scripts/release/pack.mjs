@@ -11,6 +11,27 @@ const directory = resolve(process.env.RELEASE_DIR ?? ".tmp/npm");
 const versions = publicVersions();
 const checked = [];
 mkdirSync(directory, { recursive: true });
+function exportTargets(value) {
+	return typeof value === "string"
+		? [value]
+		: Object.values(value ?? {}).filter((target) => typeof target === "string");
+}
+
+function checkExports(pkg, files) {
+	const published = new Set(files.map(({ path }) => normalize(path)));
+	for (const [name, value] of Object.entries(pkg.exports ?? {})) {
+		for (const target of exportTargets(value)) {
+			if (target.includes("*")) continue;
+			assert(
+				published.has(normalize(target)),
+				`${pkg.name} export ${name} is missing ${target}`,
+			);
+		}
+	}
+	if (pkg.dsh?.client?.platform === "web") {
+		assert(pkg.exports?.["./client"], `${pkg.name} is missing ./client`);
+	}
+}
 if (versions.size) {
 	const output = execFileSync(
 		"pnpm",
@@ -42,6 +63,7 @@ if (versions.size) {
 			strict: true,
 		});
 		publicationTarget(pkg, record);
+		checkExports(pkg, files);
 		for (const patch of [pkg.dsh?.bundle?.patch ?? []].flat()) {
 			assert(
 				files.some(({ path }) => path === normalize(patch)),

@@ -1,3 +1,5 @@
+import type { Context } from "@deepseek-ai/cordis";
+import type {} from "@deepseek-ai/dsh-tools";
 import { z } from "zod";
 
 const moduleName = z.string().trim().min(1);
@@ -8,9 +10,19 @@ const moduleNames = z.strictObject({
 	files: moduleName.optional(),
 });
 
-export const inject = ["tools"];
+export interface Config {
+	saveInstructions?: string;
+	modules?: {
+		persona?: string;
+		"ask-user"?: string;
+		todo?: string;
+		files?: string;
+	};
+}
 
-export function apply(ctx, config = {}) {
+export const inject: ["tools"] = ["tools"];
+
+export function apply(ctx: Context, config: Config = {}): void {
 	const modules = moduleNames.parse(config.modules ?? {});
 	const tools = z.enum(
 		modules.files ? ["files", "ask-user", "todo"] : ["ask-user", "todo"],

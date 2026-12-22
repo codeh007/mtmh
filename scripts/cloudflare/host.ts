@@ -1,21 +1,13 @@
 import { hash } from "node:crypto";
-import { mkdir, rm, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
-import pkg from "../package.json" with { type: "json" };
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import pkg from "../../packages/mtm-cf-host/package.json" with { type: "json" };
+import { blobStore } from "./blobs.ts";
 import { buildBrowser } from "./browser.ts";
 import { buildHost } from "./bundle.ts";
-import { buildProfile } from "./profile.ts";
+import { buildProfile, hostRoot } from "./profile.ts";
 
-const root = resolve(import.meta.dirname, "..");
-const dist = join(root, "dist");
-const blobs = join(dist, "blobs");
-
-async function store(contents: string | Uint8Array) {
-	const id = hash("sha256", contents);
-	await writeFile(join(blobs, id), contents);
-	return id;
-}
-
+const dist = join(hostRoot, "dist");
 const { clients, composition, reserved } = buildProfile();
 const entries = [...clients.values()];
 const [{ files, template, graph }, plain, modules] = await Promise.all([
@@ -30,8 +22,7 @@ for (const [path, contents] of plain.files) files.set(path, contents);
 modules["distribution.js"] =
 	`export const template=${JSON.stringify(template)},graph=${JSON.stringify(graph)},unbranded=${JSON.stringify(plain.graph)},reserved=${JSON.stringify(reserved)};`;
 const host = JSON.stringify(modules);
-await rm(blobs, { recursive: true, force: true });
-await mkdir(blobs, { recursive: true });
+const store = await blobStore(dist);
 const code = await store(host);
 const assets: Record<string, string> = {};
 for (const path of [...files.keys()].sort()) {

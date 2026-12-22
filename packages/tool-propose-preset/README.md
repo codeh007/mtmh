@@ -2,16 +2,11 @@
 
 Use **Preset author** to draft a reusable conversation preset in DeepSeek Harness Web. Its `propose_preset` tool returns one native preset entry. It does not write files or activate the preset.
 
-With Node.js 26 and DSH `0.3.0-rc.4`, install the bundle in the Web profile:
+With Node.js 26 and DSH `0.3.0-rc.4`, build the bundle from the root of an mtmh checkout:
 
 ```sh
-dsh plugin --profile web add mtmh-tool-propose-preset
-```
-
-You can also install from a checkout. From the repository root, run:
-
-```sh
-pnpm --filter mtmh-tool-propose-preset pack --pack-destination .tmp
+pnpm install --frozen-lockfile
+pnpm --filter mtmh-tool-propose-preset pack --pack-destination "$PWD/.tmp"
 dsh plugin --profile web add "$PWD/.tmp/mtmh-tool-propose-preset-0.1.0.tgz"
 ```
 

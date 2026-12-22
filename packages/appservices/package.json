@@ -63,12 +63,6 @@
 				"@deepseek-ai/dsh-client-ui-primitives",
 				"@deepseek-ai/dsh-client-ui-renderer"
 			],
-			"external": [
-				"react",
-				"react/jsx-runtime",
-				"@deepseek-ai/dsh-client-ui-primitives/client",
-				"zod"
-			],
 			"immediately": true
 		}
 	},

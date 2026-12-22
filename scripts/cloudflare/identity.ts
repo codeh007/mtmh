@@ -1,12 +1,15 @@
 import { hash } from "node:crypto";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { build } from "esbuild";
-import pkg from "../package.json" with { type: "json" };
+import pkg from "../../packages/harness-identity/package.json" with {
+	type: "json",
+};
+import { blobStore } from "./blobs.ts";
 
 const { name, version, description } = pkg;
-const root = resolve(import.meta.dirname, "..");
-const blobs = resolve(root, "dist/blobs");
+const root = resolve(import.meta.dirname, "../../packages/harness-identity");
+const dist = resolve(root, "dist");
 const settings = "@deepseek-ai/dsh-client-ui-settings";
 const external = ["react"];
 
@@ -32,14 +35,10 @@ async function compile(entry: string, allowed: string[]) {
 	for (const { path } of Object.values(metafile.outputs)[0].imports)
 		if (!allowed.includes(path))
 			throw new Error(`Unsupported ${entry} dependency: ${path}`);
-	const bytes = outputFiles[0].contents;
-	const id = hash("sha256", bytes);
-	await writeFile(resolve(blobs, id), bytes);
-	return id;
+	return store(outputFiles[0].contents);
 }
 
-await rm(blobs, { recursive: true, force: true });
-await mkdir(blobs, { recursive: true });
+const store = await blobStore(dist);
 const [host, client, authority] = await Promise.all([
 	compile("host", []),
 	compile("client", external),
@@ -59,7 +58,7 @@ const manifest = {
 	authority,
 };
 const bytes = JSON.stringify(manifest);
-await writeFile(resolve(root, "dist/plugin.json"), bytes);
+await writeFile(resolve(dist, "plugin.json"), bytes);
 console.log(
 	`${name}@${version} (DSH ${dsh}) dist/plugin.json ${hash("sha256", bytes)}`,
 );

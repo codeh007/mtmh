@@ -6,4 +6,4 @@ The panel requires a trusted `gomtmSession` provider. The host keeps credentials
 
 On sign-out or account change, abort the session and dispose its Cordis registration. Provide a fresh session for the next account.
 
-To use the server helpers, import `mtmh-appservices/server` explicitly. The plugin registers no endpoints. Your host authorizes requests, validates creation inputs, supplies owner-filtered public records, persists changes, and runs instance and file operations.
+The current source and locally built archive expose `mtmh-appservices/server` explicitly. The published `0.1.5` registry archive predates this entry, so use a local archive until the next release. The plugin registers no endpoints. Your host authorizes requests, validates creation inputs, supplies owner-filtered public records, persists changes, and runs instance and file operations.
