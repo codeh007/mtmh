@@ -1,0 +1,9 @@
+- insert:
+    - id: preset-proposal
+      name: "@deepseek-ai/dsh-agent-preset"
+      config:
+        id: proposal
+        name: Preset author
+        plugins:
+          - id: tool-propose-preset
+            name: mtmh-tool-propose-preset

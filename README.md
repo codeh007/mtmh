@@ -6,4 +6,6 @@ First-party DeepSeek Harness plugins for GoMTM.
 
 [Developer docs](packages/docs/README.md) (`mtmh-docs`) adds the GoMTM guides and API reference to a DSH Web profile.
 
+[Preset author](packages/tool-propose-preset/README.md) (`mtmh-tool-propose-preset`) drafts reusable DSH presets for review without changing your profile.
+
 [MIT license](LICENSE)

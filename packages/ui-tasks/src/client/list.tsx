@@ -1,6 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { isDenied } from "mtmh-worker-client";
 import { taskFilters } from "../navigation.js";
-import { isDenied, type TaskFilters } from "./api.js";
+import type { TaskFilters } from "./api.js";
 import { label } from "./locale.js";
 import {
 	Badge,

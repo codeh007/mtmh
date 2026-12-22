@@ -1,0 +1,50 @@
+{
+	"name": "mtmh-tool-propose-preset",
+	"version": "0.1.0",
+	"description": "Draft reusable DeepSeek Harness agent presets for review",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/codeh007/mtmh.git",
+		"directory": "packages/tool-propose-preset"
+	},
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./index.d.ts",
+			"default": "./index.js"
+		},
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"index.js",
+		"index.d.ts",
+		"cordis.patch.yml"
+	],
+	"scripts": {
+		"test": "node --test"
+	},
+	"engines": {
+		"node": "26.x",
+		"dsh": "0.3.0-rc.4"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"dsh": {
+		"bundle": {
+			"patch": "./cordis.patch.yml"
+		}
+	},
+	"dependencies": {
+		"zod": "4.6.7"
+	},
+	"peerDependencies": {
+		"@deepseek-ai/cordis": "4.2.1"
+	},
+	"peerDependenciesMeta": {
+		"@deepseek-ai/cordis": {
+			"optional": true
+		}
+	}
+}

@@ -1,3 +1,4 @@
+import { createWorkerClient } from "mtmh-worker-client";
 import { z } from "zod";
 import {
 	connectionBasePath,
@@ -6,55 +7,24 @@ import {
 import type { GomtmSession } from "../session.js";
 
 const modules = z.object({ visibleModules: z.array(z.string()) });
-const errorBody = z.object({ code: z.string() });
-
-export class RequestError extends Error {
-	constructor(
-		readonly status: number,
-		readonly code?: string,
-	) {
-		super(code ?? `HTTP ${status}`);
-	}
-}
 
 export function createRequests(
 	session: GomtmSession,
 	lifetime: AbortSignal,
 	moduleClosed?: () => void,
 ) {
-	const scope = AbortSignal.any([session.signal, lifetime]);
-	async function request(path: string, init: RequestInit = {}) {
-		const signal = init.signal ? AbortSignal.any([scope, init.signal]) : scope;
-		signal.throwIfAborted();
-		const response = await session.fetch(path, { ...init, signal });
-		signal.throwIfAborted();
-		if (!response.ok) {
-			const error = errorBody.safeParse(
-				await response.json().catch(() => null),
-			);
-			signal.throwIfAborted();
-			const code = error.data?.code;
-			if (response.status === 403 && code === "module_closed") moduleClosed?.();
-			throw new RequestError(response.status, code);
-		}
-		return { response, signal };
-	}
-
-	async function read<T>(
-		schema: z.ZodType<T>,
-		path: string,
-		init?: RequestInit,
-	) {
-		const { response, signal } = await request(path, init);
-		const body = await response.json();
-		signal.throwIfAborted();
-		return schema.parse(body);
-	}
+	const { read, json } = createWorkerClient(
+		session,
+		lifetime,
+		({ status, code }) => {
+			if (status === 403 && code === "module_closed") moduleClosed?.();
+		},
+	);
 	const pathFor = (id: string) =>
 		`${connectionBasePath}/${encodeURIComponent(id)}`;
 	return {
 		async visible(signal: AbortSignal) {
-			const { visibleModules } = await read(modules, "/api/modules", {
+			const { visibleModules } = await json("/api/modules", modules, {
 				signal,
 			});
 			return visibleModules.includes("connections");
@@ -62,17 +32,17 @@ export function createRequests(
 		list(cursor: string | null, signal: AbortSignal) {
 			const query =
 				cursor === null ? "" : `?${new URLSearchParams({ cursor })}`;
-			return read(connectionRoutes.list.response, connectionBasePath + query, {
+			return json(connectionBasePath + query, connectionRoutes.list.response, {
 				signal,
 			});
 		},
 		detail(id: string, signal: AbortSignal) {
-			return read(connectionRoutes.get.response, pathFor(id), { signal });
+			return json(pathFor(id), connectionRoutes.get.response, { signal });
 		},
 		async authorize() {
-			const { url } = await read(
-				connectionRoutes.authorize.response,
+			const { url } = await json(
 				`${connectionBasePath}/authorize`,
+				connectionRoutes.authorize.response,
 				{
 					method: "POST",
 					headers: { "content-type": "application/json" },
@@ -90,10 +60,11 @@ export function createRequests(
 			}
 			return target.href;
 		},
-		async disconnect(id: string) {
-			const { response } = await request(pathFor(id), { method: "DELETE" });
-			if (response.status !== 204)
-				throw new Error("Unexpected disconnect response");
+		disconnect(id: string) {
+			return read(pathFor(id), { method: "DELETE" }, (response) => {
+				if (response.status !== 204)
+					throw new Error("Unexpected disconnect response");
+			});
 		},
 	};
 }
