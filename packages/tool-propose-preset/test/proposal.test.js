@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { apply } from "../index.js";
+import { apply } from "../src/index.ts";
 
 const proposal = {
 	id: "proofreader",

@@ -1,10 +1,8 @@
-import { readFile, rm } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { build } from "esbuild";
 import MarkdownIt from "markdown-it";
 
-const { name } = JSON.parse(
-	await readFile(new URL("./package.json", import.meta.url), "utf8"),
-);
 const guideNames = [
 	"index",
 	"first-request",
@@ -14,13 +12,10 @@ const guideNames = [
 	"api",
 ];
 const markdown = new MarkdownIt({ html: false });
-const escapeHtml = (value) => markdown.utils.escapeHtml(String(value));
+const { escapeHtml } = markdown.utils;
 
-async function readGuide(name) {
-	const source = await readFile(
-		new URL(`./content/${name}.mdx`, import.meta.url),
-		"utf8",
-	);
+async function readGuide(dir: string, name: string) {
+	const source = await readFile(join(dir, `content/${name}.mdx`), "utf8");
 	const frontmatter = /^---\ntitle: (.+)\ndescription: (.+)\n---\n/.exec(
 		source,
 	);
@@ -56,7 +51,7 @@ async function readGuide(name) {
 		content.map((part, index) => part + (fences[index] ?? "")).join(""),
 		{},
 	);
-	const targets = [];
+	const targets: string[] = [];
 	for (const token of tokens) {
 		for (const child of token.children ?? []) {
 			if (child.type !== "link_open") continue;
@@ -86,14 +81,30 @@ async function readGuide(name) {
 	};
 }
 
-function renderPage(page, guides) {
-	const nav = guides
-		.map(
-			(guide) =>
-				`<a href="${guide.href}"${guide.href === page.href ? ' aria-current="page"' : ""}>${escapeHtml(guide.title)}</a>`,
-		)
-		.join("");
-	return `<!doctype html>
+type Guide = Awaited<ReturnType<typeof readGuide>>;
+
+export async function docsSite(dir: string) {
+	const [guides, style, api, reader] = await Promise.all([
+		Promise.all(guideNames.map((name) => readGuide(dir, name))),
+		readFile(join(dir, "src/site.css"), "utf8"),
+		readFile(join(dir, "src/api.js"), "utf8"),
+		build({
+			absWorkingDir: dir,
+			entryPoints: ["src/search.js"],
+			bundle: true,
+			target: "es2022",
+			minify: true,
+			write: false,
+		}),
+	]);
+	function renderPage(page: Omit<Guide, "targets" | "terms">) {
+		const nav = guides
+			.map(
+				(guide) =>
+					`<a href="${guide.href}"${guide.href === page.href ? ' aria-current="page"' : ""}>${escapeHtml(guide.title)}</a>`,
+			)
+			.join("");
+		return `<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
@@ -116,79 +127,35 @@ function renderPage(page, guides) {
 <main class="content"><h1>${escapeHtml(page.title)}</h1><p>${escapeHtml(page.description)}</p>${page.html}</main>
 </div>
 `;
-}
-
-const guides = await Promise.all(guideNames.map(readGuide));
-const [style, api, reader] = await Promise.all([
-	readFile(new URL("./src/site.css", import.meta.url), "utf8"),
-	readFile(new URL("./src/api.js", import.meta.url), "utf8"),
-	build({
-		entryPoints: ["src/search.js"],
-		bundle: true,
-		target: "es2022",
-		minify: true,
-		write: false,
-	}),
-]);
-const search = reader.outputFiles[0].text;
-const index = JSON.stringify(
-	guides.map(({ href, title, description, terms }) => ({
-		href,
-		title,
-		description,
-		terms,
-	})),
-);
-const apiShell = {
-	href: "/docs/api/operation",
-	title: "API 操作",
-	description: "",
-	html: "<div data-api-operation></div>",
-};
-const pages = Object.fromEntries(
-	guides.map((page) => [page.href, renderPage(page, guides)]),
-);
-for (const page of guides) {
-	for (const href of page.targets) {
-		const pathname = new URL(href, "http://docs.invalid").pathname;
-		if (
-			!Object.hasOwn(pages, pathname.replace(/\/$/, "")) &&
-			!/^\/docs\/api\/[A-Za-z0-9_~-][A-Za-z0-9._~-]*\/?$/.test(pathname)
-		)
-			throw new Error(`${page.href} links to missing page ${pathname}`);
 	}
+
+	const search = reader.outputFiles[0].text;
+	const index = JSON.stringify(
+		guides.map(({ href, title, description, terms }) => ({
+			href,
+			title,
+			description,
+			terms,
+		})),
+	);
+	const apiShell = {
+		href: "/docs/api/operation",
+		title: "API 操作",
+		description: "",
+		html: "<div data-api-operation></div>",
+	};
+	const pages = Object.fromEntries(
+		guides.map((page) => [page.href, renderPage(page)]),
+	);
+	for (const page of guides) {
+		for (const href of page.targets) {
+			const pathname = new URL(href, "http://docs.invalid").pathname;
+			if (
+				!Object.hasOwn(pages, pathname.replace(/\/$/, "")) &&
+				!/^\/docs\/api\/[A-Za-z0-9_~-][A-Za-z0-9._~-]*\/?$/.test(pathname)
+			)
+				throw new Error(`${page.href} links to missing page ${pathname}`);
+		}
+	}
+	return { pages, operation: renderPage(apiShell), style, api, search, index };
 }
-await rm(new URL("./dist/", import.meta.url), { recursive: true, force: true });
-await Promise.all([
-	build({
-		entryPoints: ["src/host.ts"],
-		outfile: "dist/host.js",
-		bundle: true,
-		platform: "neutral",
-		format: "esm",
-		target: "es2022",
-		define: {
-			SITE: JSON.stringify({
-				pages,
-				operation: renderPage(apiShell, guides),
-				style,
-				api,
-				search,
-				index,
-			}),
-		},
-	}),
-	build({
-		entryPoints: ["src/client.ts"],
-		outfile: "dist/client.js",
-		bundle: true,
-		format: "iife",
-		globalName: "client",
-		target: "es2022",
-		minify: true,
-		banner: {
-			js: `window.__ModuleLoader__.load({id:${JSON.stringify(name)},factory: (require) => {`,
-		},
-		footer: { js: "return client; }});" },
-	}),
-]);

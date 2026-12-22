@@ -1,6 +1,6 @@
 import { realpathSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join, sep } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 import { type EntryOptions, isJsExpr } from "@deepseek-ai/cordis-plugin-loader";
 import {
@@ -14,8 +14,12 @@ import type {
 	DshPackageManifest,
 } from "@deepseek-ai/dsh-package-manifest";
 
-const require = createRequire(import.meta.url);
 const application = "mtm-cf-host";
+export const hostRoot = resolve(
+	import.meta.dirname,
+	"../../packages/mtm-cf-host",
+);
+export const hostRequire = createRequire(join(hostRoot, "package.json"));
 
 function bundlePatches(directory: string, bundle: DshBundleManifest) {
 	const root = realpathSync(directory);
@@ -31,8 +35,8 @@ export function buildProfile() {
 	const bundles = PROFILE_TEMPLATES.web.bundles;
 	const owners = new Map<string, NodeJS.Require>();
 	const layers = bundles.map((name) => {
-		const path = require.resolve(`${name}/package.json`);
-		const { dependencies, dsh } = require(path) as DshPackageManifest;
+		const path = hostRequire.resolve(`${name}/package.json`);
+		const { dependencies, dsh } = hostRequire(path) as DshPackageManifest;
 		if (!dsh?.bundle) throw new Error(`Missing bundle: ${name}`);
 		const owner = createRequire(path);
 		for (const dependency of Object.keys(dependencies ?? {}))
@@ -40,10 +44,7 @@ export function buildProfile() {
 		return bundlePatches(dirname(path), dsh.bundle);
 	});
 	layers.push(
-		loadOverlayPatches(
-			application,
-			join(import.meta.dirname, "../cordis.patch.yml"),
-		),
+		loadOverlayPatches(application, join(hostRoot, "cordis.patch.yml")),
 	);
 	const entries = composeEntries(layers, (message) => {
 		throw new Error(message);
@@ -57,7 +58,7 @@ export function buildProfile() {
 	const descriptors: string[] = [];
 	function include(name: string) {
 		if (modules.has(name)) return;
-		const path = (owners.get(name) ?? require).resolve(name);
+		const path = (owners.get(name) ?? hostRequire).resolve(name);
 		const binding = `plugin${modules.size}`;
 		imports.push(`import * as ${binding} from ${JSON.stringify(path)};`);
 		modules.set(name, binding);
@@ -76,7 +77,7 @@ export function buildProfile() {
 			throw new Error(`Unsupported Cloudflare entry: ${id}`);
 		}
 		if (!name.startsWith("cordis:")) {
-			const owner = owners.get(name) ?? require;
+			const owner = owners.get(name) ?? hostRequire;
 			const pkg = owner(`${name}/package.json`);
 			if (pkg.dsh?.client?.platform === "web") {
 				clients.set(name, {

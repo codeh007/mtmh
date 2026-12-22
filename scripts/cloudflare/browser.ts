@@ -1,7 +1,7 @@
 import { hash } from "node:crypto";
 import { glob, readFile } from "node:fs/promises";
-import { createRequire } from "node:module";
 import { basename, dirname, join, sep } from "node:path";
+import { pathToFileURL } from "node:url";
 import { Context } from "@deepseek-ai/cordis";
 import { type EntryOptions, Loader } from "@deepseek-ai/cordis-plugin-loader";
 import {
@@ -9,10 +9,10 @@ import {
 	ClientModuleRegistry,
 } from "@deepseek-ai/dsh-client-modules";
 import { renderIndexInjections } from "@deepseek-ai/dsh-host-webserver";
+import { hostRequire, hostRoot } from "./profile.ts";
 
-const require = createRequire(import.meta.url);
 const dist = dirname(
-	require.resolve("@deepseek-ai/dsh-web-frontend/dist/index.html"),
+	hostRequire.resolve("@deepseek-ai/dsh-web-frontend/dist/index.html"),
 );
 
 function revision(data: string | Uint8Array) {
@@ -65,13 +65,15 @@ async function browserModules(modules: ClientModuleRegistry, count: number) {
 export async function buildBrowser(rows: EntryOptions[]) {
 	const ctx = new Context();
 	try {
-		await ctx.plugin(Loader, { baseUrl: import.meta.url });
+		await ctx.plugin(Loader, {
+			baseUrl: pathToFileURL(join(hostRoot, "package.json")).href,
+		});
 		await ctx.loader.root.update(rows);
 		await ctx.plugin(ClientModuleRegistry);
 		const [{ files, graph }, html, client] = await Promise.all([
 			browserModules(ctx.clientModules, rows.length),
 			readFile(join(dist, "index.html"), "utf8"),
-			readFile(join(import.meta.dirname, "../src/browser-client.js"), "utf8"),
+			readFile(join(hostRoot, "src/browser-client.js"), "utf8"),
 		]);
 		for await (const file of glob("**/*.*", {
 			cwd: dist,

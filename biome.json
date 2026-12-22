@@ -1,7 +1,7 @@
 {
 	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
 	"files": {
-		"includes": ["**", "!packages/docs/openapi.json"]
+		"includes": ["**"]
 	},
 	"vcs": {
 		"enabled": true,

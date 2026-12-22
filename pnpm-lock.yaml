@@ -14,12 +14,51 @@ importers:
       '@biomejs/biome':
         specifier: 2.6.10
         version: 2.6.10
+      '@deepseek-ai/cordis':
+        specifier: 4.2.1
+        version: 4.2.1(@deepseek-ai/cordis-plugin-include@1.2.1)(@deepseek-ai/cordis-plugin-loader@1.2.1)
+      '@deepseek-ai/cordis-plugin-loader':
+        specifier: 1.2.1
+        version: 1.2.1(@deepseek-ai/cordis@4.2.1)(node-addon-require-builtin@0.1.10)
+      '@deepseek-ai/dsh-app-boot':
+        specifier: 0.3.0-rc.4
+        version: 0.3.0-rc.4(@deepseek-ai/cordis-plugin-group@1.2.1(@deepseek-ai/cordis-plugin-loader@1.2.1)(@deepseek-ai/cordis@4.2.1))(@deepseek-ai/cordis-plugin-include@1.2.1)(@deepseek-ai/cordis-plugin-loader@1.2.1)(@deepseek-ai/cordis@4.2.1)(@deepseek-ai/dsh-error@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1))(@deepseek-ai/dsh-home-paths@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1))(@deepseek-ai/dsh-launch-environment@0.3.0-rc.4(@deepseek-ai/cordis@4.2.1))
+      '@deepseek-ai/dsh-client-modules':
+        specifier: 0.3.0-rc.4
+        version: 0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)
+      '@deepseek-ai/dsh-host-webserver':
+        specifier: 0.3.0-rc.4
+        version: 0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)(supports-color@10.2.2)
+      '@deepseek-ai/dsh-official-bundles':
+        specifier: 0.3.0-rc.4
+        version: 0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)
+      '@deepseek-ai/dsh-package-manifest':
+        specifier: 0.3.0-rc.4
+        version: 0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)
+      '@types/markdown-it':
+        specifier: 14.1.2
+        version: 14.1.2
+      '@types/node':
+        specifier: 26.6.11
+        version: 26.6.11
+      '@types/react':
+        specifier: 19.3.3
+        version: 19.3.3
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
+      markdown-it:
+        specifier: 14.1.0
+        version: 14.1.0
       mtmh-platform:
         specifier: workspace:*
         version: link:packages/platform
       publint:
         specifier: 0.3.25
         version: 0.3.25
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
 
   packages/account:
     devDependencies:
@@ -59,12 +98,6 @@ importers:
       '@testing-library/react':
         specifier: 16.3.3
         version: 16.3.3(@testing-library/dom@10.4.1)(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@types/react':
-        specifier: 19.3.3
-        version: 19.3.3
-      esbuild:
-        specifier: 0.28.2
-        version: 0.28.2
       jsdom:
         specifier: 31.0.1
         version: 31.0.1
@@ -77,9 +110,6 @@ importers:
       react-dom:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
-      typescript:
-        specifier: 7.0.2
-        version: 7.0.2
       use-intl:
         specifier: 4.15.1
         version: 4.15.1(@types/react@19.3.3)(react@19.3.1)
@@ -117,12 +147,6 @@ importers:
       '@tanstack/react-query':
         specifier: 5.108.5
         version: 5.108.5(@types/react@19.3.3)(react@19.3.1)
-      '@types/react':
-        specifier: 19.3.3
-        version: 19.3.3
-      esbuild:
-        specifier: 0.28.2
-        version: 0.28.2
       jsdom:
         specifier: 31.0.1
         version: 31.0.1
@@ -135,9 +159,6 @@ importers:
       react-dom:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
-      typescript:
-        specifier: 7.0.2
-        version: 7.0.2
 
   packages/connections:
     dependencies:
@@ -178,21 +199,9 @@ importers:
       '@tanstack/react-query':
         specifier: 5.108.5
         version: 5.108.5(@types/react@19.3.3)(react@19.3.1)
-      '@types/node':
-        specifier: ^26.6.11
-        version: 26.6.11
-      '@types/react':
-        specifier: 19.3.3
-        version: 19.3.3
-      esbuild:
-        specifier: 0.28.2
-        version: 0.28.2
       mtmh-worker-client:
         specifier: workspace:*
         version: link:../worker-client
-      typescript:
-        specifier: 7.0.2
-        version: 7.0.2
 
   packages/docs:
     devDependencies:
@@ -208,21 +217,9 @@ importers:
       '@testing-library/dom':
         specifier: 10.4.1
         version: 10.4.1
-      '@types/node':
-        specifier: ^26.6.11
-        version: 26.6.11
-      esbuild:
-        specifier: 0.28.2
-        version: 0.28.2
       jsdom:
         specifier: 31.0.1
         version: 31.0.1
-      markdown-it:
-        specifier: 14.1.0
-        version: 14.1.0
-      typescript:
-        specifier: 7.0.2
-        version: 7.0.2
 
   packages/files:
     devDependencies:
@@ -250,18 +247,9 @@ importers:
       '@deepseek-ai/dsh-client-ui-workspace':
         specifier: 0.3.0-rc.4
         version: 0.3.0-rc.4(@deepseek-ai/cordis@4.2.1)
-      '@types/react':
-        specifier: 19.3.3
-        version: 19.3.3
-      esbuild:
-        specifier: 0.28.2
-        version: 0.28.2
       react:
         specifier: 19.3.1
         version: 19.3.1
-      typescript:
-        specifier: 7.0.2
-        version: 7.0.2
 
   packages/harness-identity:
     devDependencies:
@@ -447,12 +435,16 @@ importers:
 
   packages/tool-propose-preset:
     dependencies:
-      '@deepseek-ai/cordis':
-        specifier: 4.2.1
-        version: 4.2.1(@deepseek-ai/cordis-plugin-include@1.2.1)(@deepseek-ai/cordis-plugin-loader@1.2.1)
       zod:
         specifier: 4.6.7
         version: 4.6.7
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: 4.2.1
+        version: 4.2.1(@deepseek-ai/cordis-plugin-include@1.2.1)(@deepseek-ai/cordis-plugin-loader@1.2.1)
+      '@deepseek-ai/dsh-tools':
+        specifier: 0.3.0-rc.4
+        version: 0.3.0-rc.4(a38c08e13890cf2a7acab6e22d54e762)
 
   packages/ui-tasks:
     dependencies:
@@ -484,21 +476,12 @@ importers:
       '@tanstack/react-query':
         specifier: 5.108.5
         version: 5.108.5(@types/react@19.3.3)(react@19.3.1)
-      '@types/react':
-        specifier: 19.3.3
-        version: 19.3.3
-      esbuild:
-        specifier: 0.28.2
-        version: 0.28.2
       mtmh-worker-client:
         specifier: workspace:*
         version: link:../worker-client
       react:
         specifier: 19.3.1
         version: 19.3.1
-      typescript:
-        specifier: 7.0.2
-        version: 7.0.2
 
   packages/worker-client: {}
 
@@ -4114,6 +4097,15 @@ packages:
 
   '@types/http-cache-semantics@4.2.0':
     resolution: {integrity: sha512-L3LgimLHXtGkWikKnsPg0/VFx9OGZaC+eN1u4r+OB1XRqH3meBIAVC2zr1WdMH+RHmnRkqliQAOHNJ/E0j/e0Q==}
+
+  '@types/linkify-it@5.0.0':
+    resolution: {integrity: sha512-sVDA58zAw4eWAffKOaQH5/5j3XeayukzDk+ewSsnv3p4yJEZHCCzMDiZM8e0OUrRvmpGZ85jf4yDHkHsgBNr9Q==}
+
+  '@types/markdown-it@14.1.2':
+    resolution: {integrity: sha512-promo4eFwuiW+TfGxhi+0x3czqTYJkG8qB17ZUJiVF10Xm7NLVRSLUsfRTU/6h1e24VvRnXCx+hG7li58lkzog==}
+
+  '@types/mdurl@2.0.0':
+    resolution: {integrity: sha512-RGdgjQUZba5p6QEFAVx2OGb8rQDL/cPRG7GiedRzMcJ1tYnUANBncjbSB1NRGwbvjcPeikRABz2nshyPk1bhWg==}
 
   '@types/node@26.6.11':
     resolution: {integrity: sha512-uUyQ2XLEz+EXh34lmS3GhKrkqn/8FU7KUiKRpk347At2bmnMVWss45yz8b4FG/tUtmV1tV/+TVkITItPROyeeQ==}
@@ -9887,6 +9879,15 @@ snapshots:
   '@types/estree@1.0.11': {}
 
   '@types/http-cache-semantics@4.2.0': {}
+
+  '@types/linkify-it@5.0.0': {}
+
+  '@types/markdown-it@14.1.2':
+    dependencies:
+      '@types/linkify-it': 5.0.0
+      '@types/mdurl': 2.0.0
+
+  '@types/mdurl@2.0.0': {}
 
   '@types/node@26.6.11':
     dependencies:

@@ -1,6 +1,7 @@
 {
 	"name": "mtmh",
 	"private": true,
+	"type": "module",
 	"license": "MIT",
 	"packageManager": "pnpm@11.21.0",
 	"engines": {
@@ -8,11 +9,25 @@
 	},
 	"scripts": {
 		"lint": "biome check .",
-		"check": "pnpm run lint && pnpm -r run build && pnpm -r run test && node scripts/release/pack.mjs"
+		"build": "tsc && node scripts/build.ts && pnpm --filter @gomtm/mtm-cf-host --filter @gomtm/harness-identity --filter mtmh-tool-propose-preset run prepack",
+		"check": "pnpm run lint && pnpm run build && pnpm -r run test && node scripts/release/pack.mjs"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.10",
+		"@deepseek-ai/cordis": "4.2.1",
+		"@deepseek-ai/cordis-plugin-loader": "1.2.1",
+		"@deepseek-ai/dsh-app-boot": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-client-modules": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-host-webserver": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-official-bundles": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-package-manifest": "0.3.0-rc.4",
+		"@types/markdown-it": "14.1.2",
+		"@types/node": "26.6.11",
+		"@types/react": "19.3.3",
+		"esbuild": "0.28.2",
+		"markdown-it": "14.1.0",
 		"mtmh-platform": "workspace:*",
-		"publint": "0.3.25"
+		"publint": "0.3.25",
+		"typescript": "7.0.2"
 	}
 }
