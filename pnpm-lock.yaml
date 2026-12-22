@@ -14,6 +14,9 @@ importers:
       '@biomejs/biome':
         specifier: 2.6.10
         version: 2.6.10
+      mtmh-platform:
+        specifier: workspace:*
+        version: link:packages/platform
       publint:
         specifier: 0.3.25
         version: 0.3.25
@@ -123,9 +126,6 @@ importers:
       jsdom:
         specifier: 31.0.1
         version: 31.0.1
-      mtmh-platform:
-        specifier: workspace:*
-        version: link:../platform
       mtmh-worker-client:
         specifier: workspace:*
         version: link:../worker-client
@@ -495,9 +495,6 @@ importers:
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
-      mtmh-platform:
-        specifier: workspace:*
-        version: link:../platform
       mtmh-worker-client:
         specifier: workspace:*
         version: link:../worker-client

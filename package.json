@@ -12,6 +12,7 @@
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.6.10",
+		"mtmh-platform": "workspace:*",
 		"publint": "0.3.25"
 	}
 }
