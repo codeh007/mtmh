@@ -1,0 +1,36 @@
+{
+	"name": "@gomtm/harness-identity",
+	"version": "2.0.0",
+	"description": "Account sign-in, site administrators and plugin access for mtm-cf-host",
+	"license": "UNLICENSED",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/codeh007/mtmh.git",
+		"directory": "packages/harness-identity"
+	},
+	"files": [
+		"dist/plugin.json",
+		"dist/blobs"
+	],
+	"publishConfig": {
+		"access": "public"
+	},
+	"type": "module",
+	"scripts": {
+		"build": "tsc --noEmit && node scripts/build.ts",
+		"prepack": "pnpm run build",
+		"test": "node --test tests/*.test.ts"
+	},
+	"devDependencies": {
+		"@cloudflare/workers-types": "5.20261216.1",
+		"@deepseek-ai/cordis": "4.2.1",
+		"@deepseek-ai/dsh-client-ui-renderer": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-client-ui-settings": "0.3.0-rc.4",
+		"@types/node": "^26.6.12",
+		"@types/react": "^19.3.4",
+		"esbuild": "0.28.2",
+		"miniflare": "5.20261216.0",
+		"react": "^19.3.1",
+		"typescript": "7.1.2"
+	}
+}
