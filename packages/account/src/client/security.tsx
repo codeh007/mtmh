@@ -10,6 +10,7 @@ import {
 	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
+import { errorCode } from "mtmh-worker-client";
 import { useId, useState } from "react";
 import type { AccountIdentity, AccountUser } from "../session.js";
 import type { en } from "./locale.js";
@@ -18,7 +19,7 @@ import {
 	type SocialProvider,
 	socialAuthorizationUrl,
 } from "./profile-api.js";
-import { denied, errorCode } from "./shared.js";
+import { denied } from "./shared.js";
 
 export type SecurityProps = {
 	t: (key: keyof typeof en, args?: { provider: string }) => string;

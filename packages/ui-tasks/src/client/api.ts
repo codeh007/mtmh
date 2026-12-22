@@ -1,3 +1,4 @@
+import { createWorkerClient } from "mtmh-worker-client";
 import { z } from "zod";
 import { type TasksView, taskId, taskSearch } from "../navigation.js";
 import type { GomtmSession } from "../session.js";
@@ -61,7 +62,6 @@ const detail = summary.extend({
 });
 
 const page = z.object({ tasks: z.array(summary), next: z.string().nullable() });
-const errorBody = z.object({ code: z.string() });
 
 export type TaskDetail = z.infer<typeof detail>;
 export type ArchiveFile = z.infer<typeof fileReference>;
@@ -100,46 +100,8 @@ export function deliveryLinks(task: TaskDetail) {
 	return [...links];
 }
 
-export class RequestError extends Error {
-	constructor(
-		readonly status: number,
-		readonly code?: string,
-	) {
-		super(code ?? `HTTP ${status}`);
-	}
-}
-
-export function isDenied(error: unknown) {
-	return (
-		error instanceof RequestError &&
-		(error.status === 401 || error.status === 403)
-	);
-}
-
 export function createRequests(session: GomtmSession, lifetime: AbortSignal) {
-	const base = AbortSignal.any([lifetime, session.signal]);
-	async function read<T>(
-		path: string,
-		signal: AbortSignal,
-		body: (response: Response) => Promise<T>,
-	) {
-		const combined = AbortSignal.any([base, signal]);
-		combined.throwIfAborted();
-		const response = await session.fetch(path, { signal: combined });
-		combined.throwIfAborted();
-		if (!response.ok) {
-			const error = errorBody.safeParse(
-				await response.json().catch(() => undefined),
-			);
-			combined.throwIfAborted();
-			throw new RequestError(response.status, error.data?.code);
-		}
-		try {
-			return await body(response);
-		} finally {
-			combined.throwIfAborted();
-		}
-	}
+	const { signal: base, read, json } = createWorkerClient(session, lifetime);
 
 	return {
 		list(
@@ -148,24 +110,18 @@ export function createRequests(session: GomtmSession, lifetime: AbortSignal) {
 			signal: AbortSignal,
 		) {
 			const search = taskSearch({ ...filters, cursor });
-			return read(
-				search.size ? `/api/tasks?${search}` : "/api/tasks",
+			return json(search.size ? `/api/tasks?${search}` : "/api/tasks", page, {
 				signal,
-				async (response) => page.parse(await response.json()),
-			);
+			});
 		},
 		detail(id: string, signal: AbortSignal) {
-			return read(
-				`/api/tasks/${encodeURIComponent(id)}`,
-				signal,
-				async (response) => detail.parse(await response.json()),
-			);
+			return json(`/api/tasks/${encodeURIComponent(id)}`, detail, { signal });
 		},
 		async download(file: ArchiveFile, signal: AbortSignal) {
 			const search = new URLSearchParams(file);
 			const blob = await read(
 				`/api/files/content?${search}`,
-				signal,
+				{ signal },
 				(response) => response.blob(),
 			);
 			base.throwIfAborted();

@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { createWorkerClient, RequestError } from "mtmh-worker-client";
 import { z } from "zod";
 import type { GomtmSession } from "../session.js";
 
@@ -23,55 +24,13 @@ const instances = "/api/appservices/instances";
 const pathFor = (id: string) => `${instances}/${encodeURIComponent(id)}`;
 
 export type Instance = z.infer<typeof instance>;
-const errorBody = z.object({ code: z.string() });
-
-class RequestError extends Error {
-	constructor(
-		readonly code?: string,
-		readonly status?: number,
-	) {
-		super(code);
-	}
-}
-
-export function isAccessError(error: unknown) {
-	return (
-		error instanceof RequestError &&
-		(error.status === 401 || error.status === 403)
-	);
-}
 
 export function codeOf(error: unknown) {
 	return error instanceof RequestError ? error.code : undefined;
 }
 
 export function createRequests(session: GomtmSession, lifetime: AbortSignal) {
-	const scope = AbortSignal.any([session.signal, lifetime]);
-	async function request(path: string, init: RequestInit) {
-		const signal = init.signal ? AbortSignal.any([scope, init.signal]) : scope;
-		signal.throwIfAborted();
-		const response = await session.fetch(path, { ...init, signal });
-		signal.throwIfAborted();
-		if (!response.ok) {
-			const error = errorBody.safeParse(
-				await response.json().catch(() => null),
-			);
-			signal.throwIfAborted();
-			throw new RequestError(error.data?.code, response.status);
-		}
-		return { response, signal };
-	}
-
-	async function json<T>(
-		path: string,
-		schema: z.ZodType<T>,
-		init: RequestInit,
-	) {
-		const { response, signal } = await request(path, init);
-		const data = await response.json();
-		signal.throwIfAborted();
-		return schema.parse(data);
-	}
+	const { signal, read, json } = createWorkerClient(session, lifetime);
 	function query<T>(path: string, schema: z.ZodType<T>) {
 		return queryOptions({
 			queryKey: [path],
@@ -80,8 +39,9 @@ export function createRequests(session: GomtmSession, lifetime: AbortSignal) {
 	}
 	async function change(path: string, init: RequestInit, missing?: string) {
 		try {
-			const { response } = await request(path, init);
-			if (response.status !== 204) throw new Error("Unexpected response");
+			await read(path, init, (response) => {
+				if (response.status !== 204) throw new Error("Unexpected response");
+			});
 		} catch (error) {
 			if (
 				missing &&
@@ -95,7 +55,7 @@ export function createRequests(session: GomtmSession, lifetime: AbortSignal) {
 	}
 
 	return {
-		signal: scope,
+		signal,
 		hosts: query("/api/appservices/hosts", hosts),
 		list(cursor?: string) {
 			return query(
@@ -130,9 +90,9 @@ export function createRequests(session: GomtmSession, lifetime: AbortSignal) {
 				if (body.size > fileLimit) throw new RequestError("file_too_large");
 				return change(url, { method, body });
 			}
-			const { response, signal } = await request(url, { method });
-			const bytes = await response.arrayBuffer();
-			signal.throwIfAborted();
+			const bytes = await read(url, { method }, (response) =>
+				response.arrayBuffer(),
+			);
 			if (bytes.byteLength > fileLimit)
 				throw new RequestError("file_too_large");
 			try {

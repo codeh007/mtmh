@@ -44,6 +44,31 @@ it.each(["session", "owner", "query"] as const)(
 	},
 );
 
+it.each(["fetch", "body"])(
+	"discards a %s failure after the session is revoked",
+	async (phase) => {
+		const session = new AbortController();
+		const fail = async () => {
+			session.abort();
+			throw new Error("stale response");
+		};
+		const response = Response.json({ items: [] });
+		response.json = fail;
+		const client = createProfileApi(
+			createRequests(
+				{
+					signal: session.signal,
+					fetch: phase === "fetch" ? fail : async () => response,
+				},
+				new AbortController().signal,
+			),
+		);
+		await expect(
+			client.listMemoryGrants(new AbortController().signal),
+		).rejects.toMatchObject({ name: "AbortError" });
+	},
+);
+
 it("treats a non-JSON forbidden response as loss of access", async () => {
 	const client = createProfileApi(
 		createRequests(

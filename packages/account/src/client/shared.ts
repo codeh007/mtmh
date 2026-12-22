@@ -1,18 +1,11 @@
+import { errorCode } from "mtmh-worker-client";
 import { en } from "./errors-locale.js";
 
-export function errorCode(error: unknown) {
-	if (
-		error &&
-		typeof error === "object" &&
-		"code" in error &&
-		typeof error.code === "string"
-	)
-		return error.code;
-}
-
 const codes = Object.keys(en.codes) as (keyof typeof en.codes)[];
-export const codeOf = (error: unknown) =>
-	codes.find((code) => code === errorCode(error));
+export function codeOf(error: unknown) {
+	const code = errorCode(error);
+	return codes.find((known) => known === code);
+}
 export function denied(error: unknown) {
 	if (
 		error &&

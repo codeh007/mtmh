@@ -9,9 +9,10 @@ import {
 	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
+import { isDenied } from "mtmh-worker-client";
 import { type ReactNode, useState, useSyncExternalStore } from "react";
 import { appServicesHref } from "../navigation.js";
-import { codeOf, type Instance, isAccessError, type Requests } from "./api.js";
+import { codeOf, type Instance, type Requests } from "./api.js";
 import { errorText, type Translate } from "./locale.js";
 import styles from "./panel.css";
 import type { AppServicesNavigation } from "./panel-navigation.js";
@@ -53,7 +54,7 @@ function ReadState<T>({
 	if (
 		query.isError &&
 		(query.data === undefined ||
-			isAccessError(query.error) ||
+			isDenied(query.error) ||
 			(hideMissing && codeOf(query.error) === "not_found"))
 	) {
 		return <ErrorBox t={t} error={query.error} retry={query.refetch} />;

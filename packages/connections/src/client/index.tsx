@@ -10,13 +10,14 @@ import {
 	useMutation,
 	useQuery,
 } from "@tanstack/react-query";
+import { RequestError } from "mtmh-worker-client";
 import { useSyncExternalStore } from "react";
 import type { ConnectionRecord } from "../connection-contract.js";
 import { en, locale, zh } from "../locale.js";
 import { connectionResult } from "../navigation.js";
 import { Panel, type PanelHost } from "../panel.js";
 import type {} from "../session.js";
-import { createRequests, RequestError, type Requests } from "./api.js";
+import { createRequests, type Requests } from "./api.js";
 import { createNavigation, type Navigation, panelId } from "./navigation.js";
 
 export const inject = ["slots", "locale", "layout", "gomtmSession"];
