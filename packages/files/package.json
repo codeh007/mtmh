@@ -31,8 +31,7 @@
 		"cordis.patch.yml"
 	],
 	"scripts": {
-		"build": "node build.mjs",
-		"prepack": "pnpm run build"
+		"prepack": "node ../../scripts/build.ts"
 	},
 	"engines": {
 		"node": "26.x",
@@ -78,9 +77,6 @@
 		"@deepseek-ai/dsh-client-ui-renderer": "0.3.0-rc.4",
 		"@deepseek-ai/dsh-client-ui-slots": "0.3.0-rc.4",
 		"@deepseek-ai/dsh-client-ui-workspace": "0.3.0-rc.4",
-		"@types/react": "19.3.3",
-		"esbuild": "0.28.2",
-		"react": "19.3.1",
-		"typescript": "7.0.2"
+		"react": "19.3.1"
 	}
 }
