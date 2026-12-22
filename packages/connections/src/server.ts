@@ -1,8 +1,4 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import {
-	connectionGet,
-	connectionsList,
-} from "mtmh-connections-service/server";
 import { z } from "zod";
 import {
 	type ConnectionCursor,
@@ -24,6 +20,7 @@ import {
 	isRotatingCredential,
 	type RotatingCredential,
 } from "./github.js";
+import { connectionGet, connectionsList } from "./service.js";
 
 export * from "./connection-contract.js";
 export {

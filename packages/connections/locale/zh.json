@@ -1,0 +1,6 @@
+{
+	"meta": {
+		"title": "应用连接",
+		"description": "连接 GitHub 账号，并管理 GoMTM 脚本获得的仓库访问权限。"
+	}
+}

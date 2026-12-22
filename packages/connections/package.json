@@ -1,8 +1,9 @@
 {
 	"name": "mtmh-connections",
-	"version": "0.3.6",
+	"version": "0.3.7",
 	"description": "Application connections for DeepSeek Harness web hosts",
 	"license": "MIT",
+	"icon": "./icon.svg",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/codeh007/mtmh.git",
@@ -28,21 +29,29 @@
 		},
 		"./server": {
 			"types": "./dist/types/server.d.ts",
-			"import": "./dist/server.js"
-		}
+			"default": "./dist/server.js"
+		},
+		"./service": {
+			"types": "./dist/types/service.d.ts",
+			"default": "./dist/service.js"
+		},
+		"./locale/*.json": "./locale/*.json",
+		"./icon": "./icon.svg",
+		"./package.json": "./package.json"
 	},
 	"files": [
+		"README.md",
 		"cordis.patch.yml",
-		"dist/client.js",
-		"dist/host.js",
-		"dist/index.js",
-		"dist/navigation.js",
-		"dist/server.js",
-		"dist/types/**/*.d.ts"
+		"dist",
+		"icon.svg",
+		"locale"
 	],
 	"engines": {
 		"node": "26.x",
 		"dsh": "0.3.0-rc.4"
+	},
+	"publishConfig": {
+		"access": "public"
 	},
 	"dsh": {
 		"bundle": {
@@ -82,7 +91,6 @@
 		"@types/node": "^26.6.11",
 		"@types/react": "19.3.3",
 		"esbuild": "0.28.2",
-		"mtmh-connections-service": "workspace:*",
 		"mtmh-worker-client": "workspace:*",
 		"typescript": "7.0.2"
 	},
