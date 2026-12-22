@@ -1,0 +1,13 @@
+{
+	"name": "mtmh-platform",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		"./gateway-pricing": "./src/gateway-pricing.ts",
+		"./search-params": "./src/search-params.ts"
+	},
+	"scripts": {
+		"test": "node --test"
+	}
+}

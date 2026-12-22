@@ -1,4 +1,5 @@
 import type { MainPanelId } from "@deepseek-ai/dsh-client-ui-layout/client";
+import { uniqueSearchFields } from "mtmh-platform/search-params";
 import { z } from "zod";
 
 export const appServicesPanel = "gomtm-appservices" as MainPanelId;
@@ -20,9 +21,7 @@ export function appServicesHref({ instance, cursor }: AppServicesView = {}) {
 export function parseAppServices(
 	search: URLSearchParams,
 ): AppServicesView | null {
-	const fields = Object.fromEntries(search);
-	if (search.size !== Object.keys(fields).length) return null;
-	const parsed = view.safeParse(fields);
+	const parsed = view.safeParse(uniqueSearchFields(search));
 	if (!parsed.success) return null;
 	const { panel: _, ...location } = parsed.data;
 	return location;

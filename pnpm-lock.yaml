@@ -123,6 +123,9 @@ importers:
       jsdom:
         specifier: 31.0.1
         version: 31.0.1
+      mtmh-platform:
+        specifier: workspace:*
+        version: link:../platform
       mtmh-worker-client:
         specifier: workspace:*
         version: link:../worker-client
@@ -445,6 +448,8 @@ importers:
         specifier: 2.9.1
         version: 2.9.1
 
+  packages/platform: {}
+
   packages/tool-propose-preset:
     dependencies:
       '@deepseek-ai/cordis':
@@ -490,6 +495,9 @@ importers:
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
+      mtmh-platform:
+        specifier: workspace:*
+        version: link:../platform
       mtmh-worker-client:
         specifier: workspace:*
         version: link:../worker-client
