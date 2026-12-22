@@ -23,6 +23,10 @@
 			"types": "./dist/types/navigation.d.ts",
 			"default": "./dist/navigation.js"
 		},
+		"./server": {
+			"types": "./dist/types/server.d.ts",
+			"default": "./dist/server.js"
+		},
 		"./session": {
 			"types": "./dist/types/session.d.ts"
 		},

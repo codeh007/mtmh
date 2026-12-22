@@ -8,7 +8,7 @@ const { name, dsh } = JSON.parse(
 execFileSync("tsc", [], { stdio: "inherit" });
 await Promise.all([
 	build({
-		entryPoints: ["src/host.ts", "src/navigation.ts"],
+		entryPoints: ["src/host.ts", "src/navigation.ts", "src/server.ts"],
 		bundle: true,
 		format: "esm",
 		platform: "neutral",
