@@ -6,5 +6,6 @@ declare module "virtual:mtmh-cloudflare/web" {
 	export function renderWeb(
 		access: unknown,
 		plugins: Iterable<import("@deepseek-ai/cordis-plugin-loader").Entry>,
+		view: string,
 	): string;
 }

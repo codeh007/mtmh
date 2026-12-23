@@ -58,6 +58,8 @@ async function buildWeb(file: string) {
 	const dir = dirname(file);
 	const pkg: Manifest = JSON.parse(await readFile(file, "utf8"));
 	if (pkg.dsh?.client?.platform !== "web") return;
+	const entry = pkg.exports["./client"];
+	if (typeof entry === "string" && entry.startsWith("./assets/")) return;
 
 	const host: Record<string, string> = {};
 	const browser: Record<string, string> = {};

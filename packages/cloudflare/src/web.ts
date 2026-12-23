@@ -1,58 +1,30 @@
-import { Buffer } from "node:buffer";
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash } from "node:crypto";
 import {
 	assetFiles,
 	descriptors,
 	renderWeb,
 } from "virtual:mtmh-cloudflare/web";
 import type { Context } from "@deepseek-ai/cordis";
-import { REMOTE_STREAM_MUX_PATH } from "@deepseek-ai/dsh-api-gateway/stream-protocol";
 import type {} from "@deepseek-ai/dsh-api-remote-access";
-import { API_PATH } from "@deepseek-ai/dsh-client-connection";
 import { SessionId } from "@deepseek-ai/dsh-session";
 import { validateTypertManifest } from "@deepseek-ai/dsh-typert-loader";
 import type { Principal } from "@deepseek-ai/dsh-typert-protocol";
 import type {} from "@deepseek-ai/dsh-typert-registry";
 import type {} from "@deepseek-ai/dsh-workspace";
+import type {} from "./admission.ts";
 import { binaryUploadPath, boundedRequest, limitRequest } from "./budget.ts";
 import type {} from "./http.ts";
 import { createMux } from "./mux.ts";
 import { workspaceRoot } from "./paths.ts";
-import { browser } from "./platform.ts";
+import { admissionHeader, type WorkbenchAdmission } from "./platform.ts";
+import { workbench, workbenchRoutes } from "./workbench-routes.ts";
 
-const workbench = "/harness";
-const browserCookie = "__Host-mtm=";
 const uuid =
 	/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const owner: Principal = Object.freeze({ kind: "owner" });
 
-function authenticate(
-	request: Request,
-	expected: Buffer | undefined,
-): Principal | undefined {
-	if (!expected) return;
-	const match = /^Basic[ \t]+([A-Za-z0-9+/]+={0,2})$/i.exec(
-		request.headers.get("authorization") ?? "",
-	);
-	if (!match) return;
-	let decoded: string;
-	try {
-		decoded = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(
-			Uint8Array.from(atob(match[1]), (byte) => byte.charCodeAt(0)),
-		);
-	} catch {
-		return;
-	}
-	if (
-		decoded.startsWith("owner:") &&
-		timingSafeEqual(
-			createHash("sha256").update(decoded.slice(6)).digest(),
-			expected,
-		)
-	)
-		return owner;
-	return undefined;
-}
+const viewOf = (session: WorkbenchAdmission) =>
+	createHash("sha256").update(`workbench:${session.sessionId}`).digest("hex");
 
 function failure(
 	status: number,
@@ -65,23 +37,19 @@ function failure(
 	});
 }
 
-function browserTag(request: Request) {
-	const matches = request.headers
-		.get("cookie")
-		?.split(/;\s*/)
-		.filter((part) => part.startsWith(browserCookie));
-	if (matches?.length !== 1) return;
-	const tag = matches[0].slice(browserCookie.length);
-	return uuid.test(tag) ? tag : undefined;
-}
-
-function windowKey(tag: string | undefined, id: string | null) {
-	return tag && id && uuid.test(id) ? `${tag}:${id}` : undefined;
+function windowKey(id: string | null) {
+	return id && uuid.test(id) ? id : undefined;
 }
 
 function forwardedHeaders(request: Request) {
 	const headers = new Headers(request.headers);
-	for (const name of ["authorization", "cookie", "x-mtm-window"])
+	for (const name of [
+		"authorization",
+		"cookie",
+		"x-mtm-window",
+		"x-mtm-view",
+		admissionHeader,
+	])
 		headers.delete(name);
 	return headers;
 }
@@ -99,6 +67,7 @@ export const inject = [
 	"durableObject",
 	"workerEnv",
 	"workerHttp",
+	"workerAdmission",
 	"loader",
 	"connection",
 	"remoteAccess",
@@ -109,13 +78,29 @@ export const inject = [
 
 export function apply(ctx: Context) {
 	const state = ctx.durableObject;
-	const { OPERATOR_SHA256, ASSETS } = ctx.workerEnv;
-	const expected =
-		typeof OPERATOR_SHA256 === "string" &&
-		/^[a-f0-9]{64}$/.test(OPERATOR_SHA256)
-			? Buffer.from(OPERATOR_SHA256, "hex")
-			: undefined;
+	const { ASSETS } = ctx.workerEnv;
+	const { read, active } = ctx.workerAdmission;
 	const mux = createMux(ctx);
+	let revocation = 0;
+	const socketSessions = new WeakMap<WebSocket, WorkbenchAdmission>();
+
+	function disconnect(socket: WebSocket, code: number, reason: string) {
+		if (socket.readyState === WebSocket.OPEN) socket.close(code, reason);
+		state.waitUntil(mux.close(socket));
+	}
+
+	async function scheduleExpiry() {
+		const previous = await state.storage.getAlarm();
+		let expiry = Infinity;
+		for (const socket of state.getWebSockets()) {
+			const session = socketSessions.get(socket);
+			if (session && socket.readyState === WebSocket.OPEN)
+				expiry = Math.min(expiry, session.expiresAt);
+		}
+		if (previous === (Number.isFinite(expiry) ? expiry : null)) return;
+		if (Number.isFinite(expiry)) await state.storage.setAlarm(expiry);
+		else await state.storage.deleteAlarm();
+	}
 
 	ctx.on("worker/ready", async () => {
 		for (const socket of state.getWebSockets()) {
@@ -133,6 +118,12 @@ export function apply(ctx: Context) {
 	ctx.provide("workerSockets", {
 		async message(socket, message) {
 			if (socket.readyState !== WebSocket.OPEN) return;
+			const session = socketSessions.get(socket);
+			if (!session || !(await active(session).catch(() => false))) {
+				disconnect(socket, 1008, "Sign-in expired");
+				return;
+			}
+			if (socket.readyState !== WebSocket.OPEN) return;
 			if (typeof message !== "string") socket.close(1003, "Expected text");
 			else {
 				const maximum = 1024 * 1024;
@@ -149,26 +140,39 @@ export function apply(ctx: Context) {
 		async close(socket) {
 			if (socket.readyState === WebSocket.CLOSING) socket.close();
 			await mux.close(socket);
+			await scheduleExpiry();
+		},
+		async revoke(sessionId) {
+			revocation++;
+			for (const socket of state.getWebSockets(sessionId))
+				disconnect(socket, 1008, "Sign-in revoked");
+			await scheduleExpiry();
+		},
+		async expire() {
+			for (const socket of state.getWebSockets()) {
+				const session = socketSessions.get(socket);
+				if (!session || session.expiresAt <= Date.now())
+					disconnect(socket, 1008, "Sign-in expired");
+			}
+			await scheduleExpiry();
 		},
 	} satisfies Context["workerSockets"]);
 
 	function authenticated(
 		fetch: (
 			request: Request,
-			principal: Principal,
+			session: WorkbenchAdmission,
 		) => Response | Promise<Response>,
 	) {
-		return (request: Request) => {
-			const principal = authenticate(request, expected);
-			return principal
-				? fetch(request, principal)
-				: failure(401, undefined, {
-						"www-authenticate":
-							'Basic realm="DeepSeek Harness", charset="UTF-8"',
-					});
+		return async (request: Request) => {
+			const session = read(request);
+			const generation = revocation;
+			if (!session || !(await active(session)) || generation !== revocation)
+				return failure(401);
+			return fetch(request, session);
 		};
 	}
-	const document = authenticated((request, principal) => {
+	const document = authenticated((request, session) => {
 		if (request.method !== "GET" && request.method !== "HEAD")
 			return failure(405, undefined, { allow: "GET, HEAD" });
 		const headers = new Headers({
@@ -179,17 +183,13 @@ export function apply(ctx: Context) {
 			"referrer-policy": "no-referrer",
 			"x-content-type-options": "nosniff",
 		});
-		if (!browserTag(request))
-			headers.set(
-				"set-cookie",
-				`${browserCookie}${crypto.randomUUID()}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=31536000`,
-			);
 		return new Response(
 			request.method === "HEAD"
 				? null
 				: renderWeb(
-						ctx.remoteAccess.snapshotFor(principal),
+						ctx.remoteAccess.snapshotFor(owner),
 						ctx.loader.entries(),
+						viewOf(session),
 					),
 			{ headers },
 		);
@@ -201,30 +201,44 @@ export function apply(ctx: Context) {
 			location: workbench + new URL(request.url).search,
 		});
 	});
-	const upgrade = authenticated((request, principal) => {
+	const upgrade = authenticated(async (request, session) => {
 		if (
 			request.method !== "GET" ||
 			request.headers.get("upgrade")?.toLowerCase() !== "websocket"
 		)
 			return failure(426, undefined, { upgrade: "websocket" });
-		const tag = browserTag(request);
-		const window = windowKey(
-			tag,
-			new URL(request.url).searchParams.get("windowId"),
-		);
-		if (!tag || !window) return failure(400);
+		const { searchParams } = new URL(request.url);
+		if (searchParams.get("view") !== viewOf(session)) return failure(409);
+		const window = windowKey(searchParams.get("windowId"));
+		if (!window) return failure(400);
 		const { 0: client, 1: server } = new WebSocketPair();
-		state.acceptWebSocket(server);
-		mux.open(server, principal, tag, window);
+		state.acceptWebSocket(server, [session.sessionId]);
+		socketSessions.set(server, session);
+		mux.open(server, owner, session, window);
+		try {
+			await scheduleExpiry();
+		} catch {
+			disconnect(server, 1011, "Sign-in unavailable");
+			return failure(503);
+		}
 		return new Response(null, { status: 101, webSocket: client });
 	});
-	const api = authenticated(async (request, principal) => {
+	const api = authenticated(async (request, session) => {
 		if (request.method === "GET" || request.method === "HEAD")
 			return failure(404);
 		if (request.method !== "POST")
 			return failure(405, undefined, { allow: "POST" });
+		const window = windowKey(request.headers.get("x-mtm-window"));
+		if (
+			request.headers.has("x-mtm-window") &&
+			(!window || request.headers.get("x-mtm-view") !== viewOf(session))
+		)
+			return failure(409, undefined, { "x-mtm-reload": "1" });
+		const generation = revocation;
 		const bounded = await boundedRequest(request, forwardedHeaders(request));
 		if (bounded instanceof Response) return bounded;
+		if (generation !== revocation || Date.now() >= session.expiresAt)
+			return failure(401);
 		const { pathname, searchParams } = new URL(request.url);
 		const limited = limitRequest(state.storage, pathname);
 		if (limited) return limited;
@@ -237,16 +251,14 @@ export function apply(ctx: Context) {
 				!id ||
 				!workspace?.getSessionHeaders().some((row) => row.id === id) ||
 				ctx.remoteAccess.decide({
-					principal,
+					principal: owner,
 					action: "fileUploads/upload",
 					resources: [{ kind: "session", id }],
 				}).kind !== "allow"
 			)
 				return failure(403, "Forbidden");
 		}
-		const tag = browserTag(request);
-		const window = windowKey(tag, request.headers.get("x-mtm-window"));
-		return browser.run(tag, () => mux.fetch(bounded, principal, window));
+		return mux.fetch(bounded, owner, session, window);
 	});
 	const asset = authenticated((request) => {
 		if (request.method !== "GET" && request.method !== "HEAD")
@@ -264,21 +276,9 @@ export function apply(ctx: Context) {
 		);
 	});
 
+	const handlers = { document, canonical, upgrade, api, asset };
 	ctx.effect(function* () {
-		const { register } = ctx.workerHttp;
-		yield register({ kind: "exact", path: workbench, fetch: document });
-		yield register({ kind: "exact", path: `${workbench}/`, fetch: canonical });
-		yield register({ kind: "prefix", path: API_PATH, fetch: api });
-		yield register({
-			kind: "exact",
-			path: REMOTE_STREAM_MUX_PATH,
-			fetch: upgrade,
-			upgrade: true,
-		});
-		for (const path of new Set(
-			[...assetFiles.keys()].map((key) => key.split("?", 1)[0]),
-		)) {
-			yield register({ kind: "exact", path, fetch: asset });
-		}
+		for (const { handler, ...route } of workbenchRoutes())
+			yield ctx.workerHttp.register({ ...route, fetch: handlers[handler] });
 	});
 }

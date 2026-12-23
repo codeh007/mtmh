@@ -85,6 +85,13 @@ export async function build(
 			? require.resolve(session)
 			: undefined);
 	const workspacePath = pkg("workspace");
+	if (
+		files.has("mtmh-cloudflare/dispatch") !== files.has("mtmh-cloudflare/web")
+	) {
+		throw new Error(
+			"The Worker composition must select both dispatch and workbench Web, or neither",
+		);
+	}
 	const web = files.has("mtmh-cloudflare/web")
 		? await buildWeb(files, manifests, hostNames)
 		: undefined;
