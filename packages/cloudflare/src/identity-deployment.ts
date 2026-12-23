@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import {
 	chmod,
 	cp,
+	lstat,
 	mkdtempDisposable,
 	readFile,
 	writeFile,
@@ -19,6 +20,7 @@ import {
 	validEmail,
 	validPassword,
 } from "./identity-bootstrap.ts";
+import { readWorkerManifest } from "./manifest.ts";
 
 export { seedInitialAdmin } from "./identity-bootstrap.ts";
 
@@ -34,25 +36,10 @@ function check(condition: unknown, message: string): asserts condition {
 	if (!condition) throw new DeploymentError(message);
 }
 
-interface Entry {
-	name?: string;
-	config?: unknown;
-}
-
-function identityEntries(rows: Entry[]): Entry[] {
-	return rows.flatMap((row) =>
-		row.name === "mtmh-cloudflare/identity"
-			? [row]
-			: Array.isArray(row.config)
-				? identityEntries(row.config)
-				: [],
-	);
-}
-
 interface Worker {
 	id: string;
 	name: string;
-	subdomain: { enabled?: boolean; url?: string };
+	subdomain: { enabled?: boolean; previews_enabled?: boolean; url?: string };
 	references?: Record<string, unknown[]>;
 	version: string;
 }
@@ -212,18 +199,11 @@ async function deploy() {
 		return;
 	}
 
-	const {
-		CLOUDFLARE_ACCOUNT_ID: account,
-		CLOUDFLARE_API_TOKEN: token,
-		MTMHARNESS_ADMIN_PASSWORD: password,
-	} = process.env;
+	const { CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_API_TOKEN: token } =
+		process.env;
 	check(
 		account && id.test(account) && token,
 		"Set the Cloudflare account ID and API token in GitHub Actions.",
-	);
-	check(
-		!incumbent || validPassword(password),
-		"The initial administrator password must be 12–128 characters.",
 	);
 	await using temp = await mkdtempDisposable(
 		join(tmpdir(), "mtmharness-deploy-"),
@@ -231,28 +211,54 @@ async function deploy() {
 	const isolated = { ...env, HOME: temp.path, XDG_CONFIG_HOME: temp.path };
 	await currentMain(isolated);
 
-	const entries = identityEntries(
-		JSON.parse(
-			await readFile(join(cwd, ".cloudflare/mtmharness-site.json"), "utf8"),
-		),
+	const { identity: site } = await readWorkerManifest(
+		join(cwd, "cordis.patch.yml"),
 	);
-	const site = entries[0]?.config as
-		| {
-				publicOrigin?: string;
-				initialAdminEmail?: string;
-				sessionSecretBinding?: string;
-		  }
-		| undefined;
+	check(site, "Select an ingress identity plugin.");
+	const {
+		initialAdminEmail: email,
+		initialAdminPassword: password,
+		sessionSecretBinding: binding,
+	} = site;
+	const initial =
+		validEmail(email) && validPassword(password)
+			? { email, password }
+			: undefined;
 	check(
-		entries.length === 1 && site && validEmail(site.initialAdminEmail),
-		"Select one identity plugin with a valid initialAdminEmail.",
+		!incumbent || initial,
+		"Set initialAdminEmail and an initialAdminPassword of 12–128 characters in the Cordis manifest before replacement.",
 	);
-	const { initialAdminEmail: email, sessionSecretBinding: binding } = site;
 	check(
-		binding &&
+		typeof binding === "string" &&
 			/^[A-Z][A-Z0-9_]{0,63}$/.test(binding) &&
 			binding !== "IDENTITY_DB",
 		"Select a distinct sessionSecretBinding in the identity configuration.",
+	);
+	await cp(join(cwd, output), join(temp.path, output), { recursive: true });
+	await runCf(temp.path, isolated, true);
+	const staged = join(
+		temp.path,
+		output,
+		"v1/workers/default/worker.config.json",
+	);
+	check(
+		(await lstat(staged)).isFile(),
+		"Expected a regular prebuilt Worker configuration.",
+	);
+	const config = JSON.parse(await readFile(staged, "utf8")) as {
+		name: string;
+		workersDev?: boolean;
+		previewUrls?: boolean;
+		env?: Record<string, unknown>;
+	};
+	check(
+		config.name === worker &&
+			config.workersDev === true &&
+			config.previewUrls === false &&
+			config.env &&
+			!Object.hasOwn(config.env, "IDENTITY_DB") &&
+			!Object.hasOwn(config.env, binding),
+		"Unexpected production build target, routing or identity bindings.",
 	);
 	const cf = cloudflare(account, token);
 	const { subdomain } = await cf<{ subdomain: string }>(
@@ -315,20 +321,39 @@ async function deploy() {
 	}
 
 	const name = `${worker}-identity`;
-	const matches = (
-		await cf<D1[]>(`/d1/database?name=${name}`, "identity database lookup")
-	).filter((db) => db.name === name);
-	check(matches.length <= 1, "Ambiguous identity database name.");
-	const db =
-		matches[0] ??
-		(incumbent &&
-			(await cf<D1>("/d1/database", "identity database creation", "POST", {
+	let db: D1 | undefined;
+	if (target && !incumbent) {
+		const databaseId = active?.IDENTITY_DB?.database_id;
+		check(
+			databaseId && uuid.test(databaseId),
+			"The active Worker has no valid identity database binding.",
+		);
+		db = await cf<D1>(
+			`/d1/database/${databaseId}`,
+			"bound identity database lookup",
+		);
+	} else {
+		const databases = await cf<D1[]>(
+			`/d1/database?name=${name}&per_page=100`,
+			"identity database lookup",
+		);
+		check(
+			Array.isArray(databases) && databases.length < 100,
+			"Could not establish one exact identity database.",
+		);
+		const matches = databases.filter((database) => database.name === name);
+		check(matches.length <= 1, "Ambiguous identity database name.");
+		db = matches[0];
+		if (!db && incumbent)
+			db = await cf<D1>("/d1/database", "identity database creation", "POST", {
 				name,
-			})));
+			});
+	}
 	check(
 		db && db.name === name && uuid.test(db.uuid),
 		"The exact identity database was not found; only the initial cut may create it.",
 	);
+	const databaseId = db.uuid;
 	const signingKey =
 		active && !incumbent
 			? active[binding]?.text
@@ -336,7 +361,7 @@ async function deploy() {
 	check(
 		!target ||
 			incumbent ||
-			(active?.IDENTITY_DB?.database_id === db.uuid &&
+			(active?.IDENTITY_DB?.database_id === databaseId &&
 				active[binding]?.type === "plain_text"),
 		"Refusing to change the active Worker’s identity database or signer binding.",
 	);
@@ -345,27 +370,6 @@ async function deploy() {
 		"The active Worker did not return the provisioned signing key; refusing to rotate it implicitly.",
 	);
 
-	await cp(join(cwd, output), join(temp.path, output), { recursive: true });
-	const staged = join(
-		temp.path,
-		output,
-		"v1/workers/default/worker.config.json",
-	);
-	const config = JSON.parse(await readFile(staged, "utf8")) as {
-		name: string;
-		workersDev?: boolean;
-		previewUrls?: boolean;
-		env?: Record<string, unknown>;
-	};
-	check(
-		config.name === worker &&
-			config.workersDev === true &&
-			config.previewUrls === false &&
-			config.env &&
-			!Object.hasOwn(config.env, "IDENTITY_DB") &&
-			!Object.hasOwn(config.env, binding),
-		"Unexpected production build target, routing or identity bindings.",
-	);
 	await chmod(staged, 0o600);
 	await writeFile(
 		staged,
@@ -373,7 +377,7 @@ async function deploy() {
 			...config,
 			env: {
 				...config.env,
-				IDENTITY_DB: { type: "d1", id: db.uuid },
+				IDENTITY_DB: { type: "d1", id: databaseId },
 				[binding]: { type: "text", value: signingKey },
 			},
 		}),
@@ -383,7 +387,9 @@ async function deploy() {
 	const batch: IdentityBatch = async (batch) => {
 		const results = await cf<
 			{ success?: boolean; results: Record<string, unknown>[] }[]
-		>(`/d1/database/${db.uuid}/query`, "D1 identity query", "POST", { batch });
+		>(`/d1/database/${databaseId}/query`, "D1 identity query", "POST", {
+			batch,
+		});
 		check(
 			Array.isArray(results) &&
 				results.length === batch.length &&
@@ -392,10 +398,7 @@ async function deploy() {
 		);
 		return results;
 	};
-	const problem = await prepareIdentity(
-		batch,
-		incumbent && validPassword(password) ? { email, password } : undefined,
-	);
+	const problem = await prepareIdentity(batch, incumbent ? initial : undefined);
 	check(!problem, problem ?? "Identity was not ready.");
 	await currentMain(isolated);
 	const current = await activeWorker();
@@ -426,24 +429,84 @@ async function deploy() {
 	const version = /Current Version ID:\s+([0-9a-f-]{36})[\t ]*$/m.exec(
 		stderr,
 	)?.[1];
-	const live = await activeWorker();
+	let live = await activeWorker();
+	for (
+		let attempt = 0;
+		version && live?.version !== version && attempt < 10;
+		attempt++
+	) {
+		await delay(2_000);
+		live = await activeWorker();
+	}
 	check(
 		version &&
 			live?.version === version &&
 			live.subdomain.enabled &&
+			live.subdomain.previews_enabled === false &&
 			(incumbent ? live.id !== target?.id : !target || live.id === target.id),
 		"Cloudflare did not confirm the newly deployed Worker version.",
 	);
 	const deployed = await workerBindings(live);
 	check(
 		deployed?.IDENTITY_DB?.type === "d1" &&
-			deployed.IDENTITY_DB.database_id === db.uuid &&
+			deployed.IDENTITY_DB.database_id === databaseId &&
 			deployed[binding]?.type === "plain_text" &&
 			deployed[binding].text === signingKey,
 		"The active Worker does not have the prepared identity bindings.",
 	);
 	await verifySite(origin);
+	if (incumbent && initial) await verifyInitialAdmin(origin, initial);
 	console.log(`Deployed ${origin}/harness (${version}).`);
+}
+
+async function verifyInitialAdmin(
+	origin: string,
+	{ email, password }: { email: string; password: string },
+) {
+	const post = (path: string, headers: HeadersInit, body?: URLSearchParams) =>
+		fetch(`${origin}${path}`, {
+			method: "POST",
+			headers: { origin, ...headers },
+			body,
+			redirect: "manual",
+			signal: AbortSignal.timeout(15_000),
+		});
+	const login = await post(
+		"/login",
+		{},
+		new URLSearchParams({ email, password }),
+	);
+	await login.body?.cancel();
+	const cookie = login.headers
+		.getSetCookie()
+		.find((value) => value.startsWith("__Host-mtmh.session_token="))
+		?.split(";", 1)[0];
+	check(
+		login.status === 303 &&
+			login.headers.get("location") === "/harness" &&
+			cookie,
+		"The deployed administrator could not sign in.",
+	);
+	try {
+		const admin = await fetch(`${origin}/admin`, {
+			method: "HEAD",
+			headers: { cookie },
+			redirect: "manual",
+			signal: AbortSignal.timeout(15_000),
+		});
+		check(
+			admin.status === 200,
+			"The deployed account did not have administrator access.",
+		);
+	} finally {
+		const logout = await post("/account/logout", { cookie });
+		await logout.body?.cancel();
+		check(
+			logout.status === 303 && logout.headers.get("location") === "/login",
+			"The deployed verification session could not be signed out.",
+		);
+	}
+	console.log("Initial administrator login, role and logout verified.");
 }
 
 async function verifySite(origin: string) {

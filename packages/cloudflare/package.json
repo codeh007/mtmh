@@ -1,6 +1,6 @@
 {
 	"name": "mtmh-cloudflare",
-	"version": "0.2.1",
+	"version": "0.2.2",
 	"description": "DeepSeek Harness plugins for Cloudflare Workers and SQLite Durable Objects",
 	"license": "MIT",
 	"repository": {
@@ -66,6 +66,7 @@
 	},
 	"dependencies": {
 		"@deepseek-ai/cordis": "4.2.1",
+		"@deepseek-ai/cordis-plugin-include": "1.2.1",
 		"@deepseek-ai/cordis-plugin-loader": "1.2.1",
 		"@deepseek-ai/cosmokit": "1.10.1",
 		"@deepseek-ai/dsh-agent": "0.3.0-rc.4",

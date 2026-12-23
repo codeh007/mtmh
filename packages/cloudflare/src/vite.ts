@@ -5,6 +5,8 @@ import type { Plugin } from "vite";
 import type { BrowserSource, Manifest } from "./browser.ts";
 import { workspaceRoot } from "./paths.ts";
 
+export { readWorkerManifest, workspaceGroup } from "./manifest.ts";
+
 const require = createRequire(import.meta.url);
 const dsh = "@deepseek-ai/dsh-";
 const session = `${dsh}api-session-controller`;
