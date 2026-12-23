@@ -9,25 +9,6 @@ import { type EntryOptions, isJsExpr } from "@deepseek-ai/cordis-plugin-loader";
 
 export const workspaceGroup = "workspace-runtime";
 
-type Identity = Record<
-	| "publicOrigin"
-	| "sessionSecretBinding"
-	| "initialAdminEmail"
-	| "initialAdminPassword",
-	unknown
->;
-
-function contains(value: unknown, text: string): boolean {
-	if (typeof value === "string") return value.includes(text);
-	return (
-		value !== null &&
-		typeof value === "object" &&
-		Object.entries(value).some(
-			([key, child]) => key.includes(text) || contains(child, text),
-		)
-	);
-}
-
 function assertStatic(value: unknown, ancestors = new Set<object>()) {
 	if (isJsExpr(value))
 		throw new Error("Workerd requires static Cordis entries");
@@ -58,27 +39,22 @@ export async function readWorkerManifest(file: URL | string) {
 	const { data } = applyEntryPatches([], patches as PatchOptions[], () => {
 		throw new Error("Could not apply the Cordis patches");
 	});
-	const deployment: { identity?: Identity } = {};
+	let identity:
+		| Record<"publicOrigin" | "sessionSecretBinding", unknown>
+		| undefined;
 	function project(entries: EntryOptions[], ingress: boolean): EntryOptions[] {
 		return entries.map((row) => {
-			if (row.disabled) return row;
 			if (row.name === "mtmh-cloudflare/identity") {
-				if (!ingress || deployment.identity)
-					throw new Error("Select identity only once, in Worker ingress");
-				const {
-					publicOrigin,
-					sessionSecretBinding,
-					initialAdminEmail,
-					initialAdminPassword,
-				} = row.config ?? {};
-				deployment.identity = {
-					publicOrigin,
-					sessionSecretBinding,
-					initialAdminEmail,
-					initialAdminPassword,
-				};
-				return { ...row, config: { publicOrigin, sessionSecretBinding } };
+				const { publicOrigin, sessionSecretBinding } = row.config ?? {};
+				const config = { publicOrigin, sessionSecretBinding };
+				if (!row.disabled) {
+					if (!ingress || identity)
+						throw new Error("Select identity only once, in Worker ingress");
+					identity = config;
+				}
+				return { ...row, config };
 			}
+			if (row.disabled) return row;
 			if (
 				(row.group || row.name === "cordis:group") &&
 				Array.isArray(row.config)
@@ -102,10 +78,5 @@ export async function readWorkerManifest(file: URL | string) {
 		});
 	}
 	const entries = project(data, true);
-	const password = deployment.identity?.initialAdminPassword;
-	if (typeof password === "string" && password && contains(entries, password))
-		throw new Error(
-			"The bootstrap password must not be reused in runtime configuration",
-		);
-	return { entries, ...deployment };
+	return { entries, identity };
 }

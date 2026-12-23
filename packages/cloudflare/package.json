@@ -1,6 +1,6 @@
 {
 	"name": "mtmh-cloudflare",
-	"version": "0.2.3",
+	"version": "0.2.4",
 	"description": "DeepSeek Harness plugins for Cloudflare Workers and SQLite Durable Objects",
 	"license": "MIT",
 	"repository": {
@@ -16,7 +16,6 @@
 		".": "./dist/http.js",
 		"./client": "./assets/account-client.cjs",
 		"./identity": "./dist/identity.js",
-		"./identity-deployment": "./dist/identity-deployment.js",
 		"./identity.sql": "./identity.sql",
 		"./admin": "./dist/admin.js",
 		"./admission": "./dist/admission.js",
