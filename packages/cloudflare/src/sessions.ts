@@ -15,6 +15,7 @@ type Row = {
 };
 type Writer = db.SessionHandle & {
 	error?: Error;
+	closing?: Promise<void>;
 	receive(event: session.SessionEvent): void;
 };
 
@@ -43,7 +44,10 @@ export default class Sessions extends SessionPersistence {
 		ctx.on("session/event", ({ id }, event) =>
 			this.writers.get(id)?.receive(event),
 		);
-		ctx.on("session/flush", ({ id }) => this.writers.get(id)?.flush());
+		ctx.on("session/flush", ({ id }) => {
+			const writer = this.writers.get(id);
+			return writer?.closing ?? writer?.flush();
+		});
 		ctx.on("session/disposed", ({ id }) => this.writers.get(id)?.close());
 		ctx.effect(
 			() => () =>
@@ -98,12 +102,21 @@ export default class Sessions extends SessionPersistence {
 			);
 			this.insert(id, log.events);
 		});
-		return this.handle(
+		const writer = this.handle(
 			log.header,
 			"write",
 			log.inheritedEventCount,
 			log.events.length,
 		);
+		if (parentSource) {
+			try {
+				await writer.flush();
+			} catch (error) {
+				if (!writer.closing) this.writers.delete(id);
+				throw error;
+			}
+		}
+		return writer;
 	};
 
 	open: SessionPersistence["open"] = async (id, access, { signal } = {}) => {
@@ -128,10 +141,15 @@ export default class Sessions extends SessionPersistence {
 	};
 
 	async flush() {
-		const errors = [...this.writers.values()].flatMap((writer) =>
-			writer.error ? [writer.error] : [],
-		);
-		await this.storage.sync();
+		const errors: unknown[] = [];
+		const barriers = [];
+		for (const writer of this.writers.values()) {
+			if (writer.closing) barriers.push(writer.closing);
+			else if (writer.error) errors.push(writer.error);
+		}
+		if (barriers.length < this.writers.size) barriers.push(this.storage.sync());
+		for (const result of await Promise.allSettled(barriers))
+			if (result.status === "rejected") errors.push(result.reason);
 		if (errors.length)
 			throw new AggregateError(errors, "Session persistence failed");
 	}
@@ -146,12 +164,11 @@ export default class Sessions extends SessionPersistence {
 		const { storage, writers } = this;
 		if (access === "write" && writers.has(id))
 			throw new db.SessionAlreadyOwnedError(id);
-		let closing: Promise<void> | undefined;
 		const check = (
 			operation: "append" | "flush" | "read",
 			signal?: AbortSignal,
 		) => {
-			if (closing) throw new db.SessionHandleClosedError(id, operation);
+			if (handle.closing) throw new db.SessionHandleClosedError(id, operation);
 			if (access !== "write" && operation !== "read")
 				throw new db.SessionReadOnlyError(id, operation);
 			signal?.throwIfAborted();
@@ -162,14 +179,11 @@ export default class Sessions extends SessionPersistence {
 			storage.transactionSync(() => this.insert(id, events));
 			cursor += events.length;
 		};
-		const close = () => {
-			if (!closing)
-				closing =
-					access === "write" && writers.delete(id)
-						? handle.flush()
-						: Promise.resolve();
-			return closing;
-		};
+		const close = () =>
+			(handle.closing ??=
+				access === "write"
+					? handle.flush().finally(() => writers.delete(id))
+					: Promise.resolve());
 		const handle: Writer = {
 			id,
 			header,
