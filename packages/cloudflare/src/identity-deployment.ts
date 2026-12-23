@@ -58,13 +58,17 @@ function noExternalReferences(
 	{ id: workerId, references }: Worker,
 	workspace?: EnvBinding,
 ) {
-	const durable = references?.durable_objects;
+	const {
+		workers,
+		domains,
+		dispatch_namespace_outbounds: dispatch,
+		durable_objects: durable,
+		queues,
+		...other
+	} = references ?? {};
 	return (
-		["workers", "domains", "dispatch_namespace_outbounds", "queues"].every(
-			(kind) => {
-				const refs = references?.[kind];
-				return Array.isArray(refs) && refs.length === 0;
-			},
+		[workers, domains, dispatch, queues, ...Object.values(other)].every(
+			(refs) => Array.isArray(refs) && refs.length === 0,
 		) &&
 		Array.isArray(durable) &&
 		durable.length <= 1 &&
