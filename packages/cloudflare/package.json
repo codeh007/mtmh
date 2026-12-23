@@ -1,0 +1,88 @@
+{
+	"name": "mtmh-cloudflare",
+	"version": "0.1.0",
+	"description": "DeepSeek Harness plugins for Cloudflare Workers and SQLite Durable Objects",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/codeh007/mtmh.git",
+		"directory": "packages/cloudflare"
+	},
+	"type": "module",
+	"exports": {
+		".": "./dist/http.js",
+		"./web": "./dist/web.js",
+		"./settings": "./dist/settings.js",
+		"./settings-controller": "./dist/settings-controller.js",
+		"./credentials": "./dist/credentials.js",
+		"./session-controller": "./dist/session-controller.js",
+		"./storage": "./dist/storage.js",
+		"./sessions": "./dist/sessions.js",
+		"./files": "./dist/files.js",
+		"./attachments": "./dist/attachments.js",
+		"./vite": "./dist/vite.js",
+		"./platform": "./dist/platform.js",
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"dist",
+		"assets/browser-client.js"
+	],
+	"scripts": {
+		"prepack": "tsc -p tsconfig.json",
+		"test": "node --test"
+	},
+	"engines": {
+		"node": "26.x",
+		"dsh": "0.3.0-rc.4"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"dependencies": {
+		"@deepseek-ai/cordis": "4.2.1",
+		"@deepseek-ai/cordis-plugin-loader": "1.2.1",
+		"@deepseek-ai/cosmokit": "1.10.1",
+		"@deepseek-ai/dsh-agent": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-agent-preset-registry": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-api-gateway": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-api-remote-access": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-api-session-controller": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-api-settings-controller": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-app-boot": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-attachment": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-base": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-client-connection": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-client-file-upload": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-client-modules": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-config-editor": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-credentials": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-fs": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-host-webserver": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-llm": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-llm-pi-ai": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-session": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-session-persistence": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-settings": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-storage": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-typert-loader": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-typert-protocol": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-typert-registry": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-web-app": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-web-frontend": "0.3.0-rc.4",
+		"@deepseek-ai/dsh-workspace": "0.3.0-rc.4",
+		"@earendil-works/pi-ai": "1.10.0"
+	},
+	"peerDependencies": {
+		"vite": "^8.4.4"
+	},
+	"peerDependenciesMeta": {
+		"vite": {
+			"optional": true
+		}
+	},
+	"devDependencies": {
+		"@cloudflare/workers-types": "5.20261216.1",
+		"vite": "8.4.4"
+	}
+}
