@@ -1,6 +1,6 @@
 {
 	"name": "mtmh-cloudflare",
-	"version": "0.1.1",
+	"version": "0.2.0",
 	"description": "DeepSeek Harness plugins for Cloudflare Workers and SQLite Durable Objects",
 	"license": "MIT",
 	"repository": {
@@ -9,8 +9,18 @@
 		"directory": "packages/cloudflare"
 	},
 	"type": "module",
+	"bin": {
+		"mtmh-cloudflare-deploy": "./dist/identity-deployment.js"
+	},
 	"exports": {
 		".": "./dist/http.js",
+		"./client": "./assets/account-client.cjs",
+		"./identity": "./dist/identity.js",
+		"./identity-deployment": "./dist/identity-deployment.js",
+		"./identity.sql": "./identity.sql",
+		"./admin": "./dist/admin.js",
+		"./admission": "./dist/admission.js",
+		"./dispatch": "./dist/dispatch.js",
 		"./web": "./dist/web.js",
 		"./settings": "./dist/settings.js",
 		"./settings-controller": "./dist/settings-controller.js",
@@ -26,7 +36,9 @@
 	},
 	"files": [
 		"dist",
-		"assets/browser-client.js"
+		"assets/account-client.cjs",
+		"assets/browser-client.js",
+		"identity.sql"
 	],
 	"scripts": {
 		"prepack": "tsc -p tsconfig.json",
@@ -38,6 +50,19 @@
 	},
 	"publishConfig": {
 		"access": "public"
+	},
+	"dsh": {
+		"client": {
+			"platform": "web",
+			"inject": [
+				"@deepseek-ai/dsh-client-ui-slots",
+				"@deepseek-ai/dsh-client-ui-sidebar"
+			],
+			"external": [
+				"react",
+				"@deepseek-ai/dsh-client-ui-primitives/client"
+			]
+		}
 	},
 	"dependencies": {
 		"@deepseek-ai/cordis": "4.2.1",
@@ -71,7 +96,8 @@
 		"@deepseek-ai/dsh-web-app": "0.3.0-rc.4",
 		"@deepseek-ai/dsh-web-frontend": "0.3.0-rc.4",
 		"@deepseek-ai/dsh-workspace": "0.3.0-rc.4",
-		"@earendil-works/pi-ai": "1.10.0"
+		"@earendil-works/pi-ai": "1.10.0",
+		"better-auth": "1.7.31"
 	},
 	"peerDependencies": {
 		"vite": "^8.4.4"

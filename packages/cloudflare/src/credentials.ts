@@ -4,7 +4,7 @@ import CredentialProvider, {
 	normalizeApiKey,
 } from "@deepseek-ai/dsh-credentials";
 import type { Options, PiAiProviderProfile } from "@deepseek-ai/dsh-llm-pi-ai";
-import { browser } from "./platform.ts";
+import type {} from "./platform.ts";
 
 export const providerPlugin = "@deepseek-ai/dsh-llm-pi-ai";
 
@@ -81,17 +81,12 @@ export function revokeKeys(kv: SyncKvStorage, refs: ReadonlySet<string>) {
 	if (!refs.size) return;
 	const keys = [];
 	for (const [key] of kv.list({ prefix: credentialPrefix })) {
-		if (refs.has(key.slice(key.lastIndexOf(":") + 1))) keys.push(key);
+		if (refs.has(key.slice(credentialPrefix.length))) keys.push(key);
 	}
 	for (const key of keys) kv.delete(key);
 }
 
-function address(ref: CredentialRef) {
-	const owner = browser.getStore();
-	return owner && `${credentialPrefix}${owner}:${ref}`;
-}
-
-export default class BrowserKeys extends CredentialProvider {
+export default class WorkspaceKeys extends CredentialProvider {
 	static inject = ["loader", "durableObject", "workerManifest"];
 	private readonly tree;
 	private readonly catalogId?: string;
@@ -105,7 +100,7 @@ export default class BrowserKeys extends CredentialProvider {
 			catalogs.length > 1 ||
 			rows.some(({ name }) => name === `${providerPlugin}/provider`)
 		) {
-			throw new Error("Only one model catalog can own browser credentials");
+			throw new Error("Only one model catalog can own workspace credentials");
 		}
 		const catalog = catalogs[0];
 		validateProviders(catalog?.config ?? {}, {});
@@ -124,8 +119,9 @@ export default class BrowserKeys extends CredentialProvider {
 	}
 
 	override async resolve(ref: CredentialRef, target?: Target) {
-		const key = address(ref);
-		const record = key && this.ctx.durableObject.storage.kv.get<SavedKey>(key);
+		const record = this.ctx.durableObject.storage.kv.get<SavedKey>(
+			`${credentialPrefix}${ref}`,
+		);
 		if (
 			record &&
 			sameTarget(target, record) &&
@@ -140,21 +136,20 @@ export default class BrowserKeys extends CredentialProvider {
 		const stored = await this.resolve(ref, this.targetFor(ref));
 		return {
 			configured: !!stored,
-			writable: !!browser.getStore(),
+			writable: !!this.targetFor(ref),
 			source: stored?.source,
 		};
 	}
 
 	override async set(ref: CredentialRef, value: string) {
-		const key = address(ref);
 		const route = this.targetFor(ref);
 		const checked = value.length <= 4096 ? normalizeApiKey(value) : undefined;
-		if (!key || !route || !checked?.ok) {
+		if (!route || !checked?.ok) {
 			throw new Error(
-				"Supply a valid key for a configured provider in this browser",
+				"Supply a valid key for a configured provider in this workspace",
 			);
 		}
-		this.ctx.durableObject.storage.kv.put(key, {
+		this.ctx.durableObject.storage.kv.put(`${credentialPrefix}${ref}`, {
 			baseURL: route.baseURL,
 			api: route.api,
 			value: checked.value,
@@ -163,8 +158,7 @@ export default class BrowserKeys extends CredentialProvider {
 	}
 
 	override async unset(ref: CredentialRef) {
-		const key = address(ref);
-		if (key && this.ctx.durableObject.storage.kv.delete(key))
+		if (this.ctx.durableObject.storage.kv.delete(`${credentialPrefix}${ref}`))
 			this.notifyUpdated(ref);
 	}
 
@@ -181,7 +175,7 @@ export default class BrowserKeys extends CredentialProvider {
 	}
 
 	override async modifyRecord(): Promise<never> {
-		throw new Error("Browser credentials support API key references only");
+		throw new Error("Workspace credentials support API key references only");
 	}
 
 	override async deleteRecord() {}

@@ -190,7 +190,7 @@ const owners = new Map(${JSON.stringify(owners)});
 const injections = ${JSON.stringify(bootInjections(graph))};
 const graph = injections.find(row => row.name === "__DSH_BOOT__").value;
 const html = ${JSON.stringify(await readFile(index, "utf8"))};
-export function renderWeb(access, plugins) {
+export function renderWeb(access, plugins, view) {
 	const fibers = new Map(Array.from(plugins, entry => [entry.options.name, entry.fiber]));
 	const entries = graph.entries.map(entry => {
 		const fiber = fibers.get(owners.get(entry.id) ?? entry.id);
@@ -204,6 +204,7 @@ export function renderWeb(access, plugins) {
 	return renderIndexInjections(html, [
 		...injections.map(row => row.name === "__DSH_BOOT__" ? { ...row, value: { ...graph, entries, rev } } : row),
 		{ kind: "global", name: "__DSH_REMOTE_ACCESS__", value: access },
+		{ kind: "global", name: "__MTM_WORKBENCH_VIEW__", value: view },
 		{ kind: "script", placement: "head", text: ${JSON.stringify(transport)} },
 	]);
 }`,

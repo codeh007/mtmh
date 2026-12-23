@@ -14,21 +14,22 @@ import {
 	RemoteError,
 	remoteErrorOf,
 } from "@deepseek-ai/dsh-typert-protocol";
-import { browser } from "./platform.ts";
+import type { WorkbenchAdmission } from "./platform.ts";
 
 const inboxBytes = 256 * 1024;
 const maxStreams = 64;
 
 interface Client {
 	socket: WebSocket;
-	tag: string;
 	window: string;
+	expiresAt: number;
 	peer: PeerScope;
 	streams: Map<string, ReturnType<typeof openStream>>;
 }
 
-function send({ socket }: Client, frame: RemoteStreamServerMessage) {
-	if (socket.readyState !== WebSocket.OPEN) throw new Error("Socket closed");
+function send({ socket, expiresAt }: Client, frame: RemoteStreamServerMessage) {
+	if (socket.readyState !== WebSocket.OPEN || Date.now() >= expiresAt)
+		throw new Error("Socket closed");
 	socket.send(JSON.stringify(frame));
 }
 
@@ -97,7 +98,7 @@ function openStream(
 	}
 
 	return {
-		done: browser.run(client.tag, pump),
+		done: pump(),
 		stop,
 		end() {
 			if (ended || released) return;
@@ -144,7 +145,13 @@ export function createMux(ctx: Context) {
 	}
 
 	return {
-		open(socket: WebSocket, principal: Principal, tag: string, window: string) {
+		open(
+			socket: WebSocket,
+			principal: Principal,
+			session: WorkbenchAdmission,
+			windowId: string,
+		) {
+			const window = `${session.sessionId}:${windowId}`;
 			const peer = ctx.connection.createPeer({
 				principal,
 				interactions: "answer",
@@ -155,7 +162,13 @@ export function createMux(ctx: Context) {
 					previous.socket.close(1001, "Peer reconnected");
 				ctx.durableObject.waitUntil(close(previous.socket));
 			}
-			const client: Client = { socket, window, tag, peer, streams: new Map() };
+			const client: Client = {
+				socket,
+				window,
+				expiresAt: session.expiresAt,
+				peer,
+				streams: new Map(),
+			};
 			clients.set(socket, client);
 			windows.set(window, client);
 		},
@@ -186,11 +199,17 @@ export function createMux(ctx: Context) {
 			else if (type === "cancel") stream?.stop();
 			return true;
 		},
-		async fetch(request: Request, principal: Principal, window?: string) {
-			const client = window && windows.get(window);
+		async fetch(
+			request: Request,
+			principal: Principal,
+			session: WorkbenchAdmission,
+			window?: string,
+		) {
+			const client = window && windows.get(`${session.sessionId}:${window}`);
 			if (
 				client &&
 				client.socket.readyState === WebSocket.OPEN &&
+				client.expiresAt > Date.now() &&
 				!client.peer.signal.aborted
 			)
 				return handler.fetch(request, client.peer);
