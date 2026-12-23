@@ -1,6 +1,6 @@
 {
 	"name": "mtmh-cloudflare",
-	"version": "0.2.2",
+	"version": "0.2.3",
 	"description": "DeepSeek Harness plugins for Cloudflare Workers and SQLite Durable Objects",
 	"license": "MIT",
 	"repository": {
