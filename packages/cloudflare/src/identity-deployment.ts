@@ -197,9 +197,7 @@ async function verifyCutPermissions(
 		),
 	);
 	check(
-		(permissions.has("Workers Admin") ||
-			permissions.has("Workers Scripts Write")) &&
-			permissions.has("D1 Write"),
+		permissions.has("Workers Admin") && permissions.has("D1 Write"),
 		"The cut requires account-wide Workers creation/deletion and D1 Write. No resources were changed.",
 	);
 	console.log(
