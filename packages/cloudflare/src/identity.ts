@@ -180,10 +180,11 @@ function returnedCookies(headers: Headers) {
 export function apply(ctx: Context, config: Config = {}) {
 	const { workerEnv, workerWorkspaces } = ctx;
 	const configuredOrigin = fixedOrigin(config.publicOrigin);
-	const { sessionSecretBinding = "MTMHARNESS_AUTH_SECRET" } = config;
+	const { sessionSecretBinding } = config;
 	if (
 		typeof sessionSecretBinding !== "string" ||
-		!/^[A-Z][A-Z0-9_]{0,63}$/.test(sessionSecretBinding)
+		!/^[A-Z][A-Z0-9_]{0,63}$/.test(sessionSecretBinding) ||
+		sessionSecretBinding === "IDENTITY_DB"
 	)
 		throw new Error("Invalid identity sessionSecretBinding");
 	const db = workerEnv.IDENTITY_DB;
