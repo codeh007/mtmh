@@ -2,4 +2,8 @@ packages:
   - "packages/*"
 
 allowBuilds:
+  "@deepseek-ai/dsh-subprocess-local": false
   esbuild: true
+  koffi: false
+  node-pty: false
+  protobufjs: false

@@ -9,7 +9,7 @@
 	},
 	"scripts": {
 		"lint": "biome check .",
-		"build": "tsc && node scripts/build.ts && pnpm --filter mtmh-tool-propose-preset run prepack",
+		"build": "tsc && node scripts/build.ts && pnpm --filter mtmh-tool-propose-preset --filter mtmh-cloudflare run prepack",
 		"check": "pnpm run lint && pnpm run build && pnpm -r run test && node scripts/release/pack.mjs"
 	},
 	"devDependencies": {
