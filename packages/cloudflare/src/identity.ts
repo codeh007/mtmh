@@ -17,7 +17,6 @@ import type { WorkbenchAdmission } from "./platform.ts";
 
 interface Config {
 	publicOrigin?: string;
-	initialAdminEmail?: string;
 	sessionSecretBinding?: string;
 }
 
@@ -197,17 +196,6 @@ export function apply(ctx: Context, config: Config = {}) {
 		);
 	const database = db;
 	const secret = authSecret;
-	const { initialAdminEmail } = config;
-	if (
-		initialAdminEmail !== undefined &&
-		(typeof initialAdminEmail !== "string" ||
-			initialAdminEmail !== initialAdminEmail.toLowerCase() ||
-			initialAdminEmail.length > 254 ||
-			!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(initialAdminEmail))
-	)
-		throw new Error(
-			"Identity initialAdminEmail must be a lowercase email address",
-		);
 	const fixed =
 		configuredOrigin && createAuth(database, secret, configuredOrigin);
 

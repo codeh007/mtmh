@@ -68,18 +68,35 @@ export async function prepareIdentity(
 	firstAdmin?: { email: string; password: string },
 ) {
 	if (firstAdmin) {
-		const schema = await readFile(
-			new URL("../identity.sql", import.meta.url),
-			"utf8",
-		);
-		await batch(
-			schema
-				.split(";")
-				.map((sql) => sql.trim())
-				.filter(Boolean)
-				.map((sql) => ({ sql })),
-		);
-		await seedInitialAdmin(batch, firstAdmin.email, firstAdmin.password);
+		const [tables] = await batch([
+			{
+				sql: "SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT GLOB 'sqlite_*' AND name NOT GLOB '_cf_*'",
+			},
+		]);
+		if (!tables.results.length) {
+			const schema = await readFile(
+				new URL("../identity.sql", import.meta.url),
+				"utf8",
+			);
+			await batch(
+				schema
+					.split(";")
+					.map((sql) => sql.trim())
+					.filter(Boolean)
+					.map((sql) => ({ sql })),
+			);
+		} else if (
+			tables.results.length !== 5 ||
+			tables.results.some(
+				({ name }) =>
+					typeof name !== "string" ||
+					!["user", "session", "account", "verification", "rateLimit"].includes(
+						name,
+					),
+			)
+		) {
+			return "Existing D1 has unrelated tables or an incomplete identity schema.";
+		}
 		const [initial] = await batch([
 			{
 				sql: `SELECT account.password AS hash FROM user
@@ -90,8 +107,9 @@ export async function prepareIdentity(
 		]);
 		const hash = initial.results[0]?.hash;
 		if (
-			typeof hash !== "string" ||
-			!(await verifyPassword({ hash, password: firstAdmin.password }))
+			!(typeof hash === "string"
+				? await verifyPassword({ hash, password: firstAdmin.password })
+				: await seedInitialAdmin(batch, firstAdmin.email, firstAdmin.password))
 		) {
 			return "The identity database does not match the configured first administrator credentials. No existing credentials were changed.";
 		}
