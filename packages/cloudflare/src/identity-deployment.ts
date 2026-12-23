@@ -40,25 +40,44 @@ interface Worker {
 	id: string;
 	name: string;
 	subdomain: { enabled?: boolean; previews_enabled?: boolean; url?: string };
-	references?: Record<string, unknown[]>;
+	references?: Record<string, { worker_id?: string; namespace_id?: string }[]>;
 	version: string;
 }
 
-type EnvBinding = { type?: string; database_id?: string; text?: string };
+type EnvBinding = {
+	type?: string;
+	database_id?: string;
+	namespace_id?: string;
+	class_name?: string;
+	text?: string;
+};
 
 type D1 = { name: string; uuid: string };
 
-function noReferences({ references }: Worker) {
-	return [
-		"workers",
-		"domains",
-		"dispatch_namespace_outbounds",
-		"durable_objects",
-		"queues",
-	].every((kind) => {
-		const refs = references?.[kind];
-		return Array.isArray(refs) && refs.length === 0;
-	});
+function noExternalReferences(
+	{ id: workerId, references }: Worker,
+	workspace?: EnvBinding,
+) {
+	const durable = references?.durable_objects;
+	return (
+		["workers", "domains", "dispatch_namespace_outbounds", "queues"].every(
+			(kind) => {
+				const refs = references?.[kind];
+				return Array.isArray(refs) && refs.length === 0;
+			},
+		) &&
+		Array.isArray(durable) &&
+		durable.length <= 1 &&
+		durable.every(
+			(ref) =>
+				workspace?.type === "durable_object_namespace" &&
+				workspace.class_name === "Workspace" &&
+				typeof workspace.namespace_id === "string" &&
+				id.test(workspace.namespace_id) &&
+				ref.worker_id === workerId &&
+				ref.namespace_id === workspace.namespace_id,
+		)
+	);
 }
 
 async function currentMain(env: NodeJS.ProcessEnv) {
@@ -141,6 +160,51 @@ function cloudflare(account: string, token: string) {
 		);
 		return data.result as T;
 	};
+}
+
+async function verifyCutPermissions(
+	cf: ReturnType<typeof cloudflare>,
+	account: string,
+) {
+	const verified = await cf<{ id?: string; status?: string }>(
+		"/tokens/verify",
+		"cut token verification",
+	);
+	check(
+		verified?.status === "active" && verified.id && id.test(verified.id),
+		"The cut requires a verified account-owned Cloudflare token.",
+	);
+	const details = await cf<{
+		status?: string;
+		policies?: {
+			effect: string;
+			resources: Record<string, unknown>;
+			permission_groups: { name?: string }[];
+		}[];
+	}>(`/tokens/${verified.id}`, "cut token policy lookup");
+	const policies = details?.policies;
+	check(
+		details?.status === "active" &&
+			Array.isArray(policies) &&
+			policies.every((policy) => policy.effect === "allow"),
+		"Could not verify the cut token policy without deny rules.",
+	);
+	const permissions = new Set(
+		policies.flatMap(({ resources, permission_groups }) =>
+			resources?.[`com.cloudflare.api.account.${account}`] === "*"
+				? permission_groups.map(({ name }) => name)
+				: [],
+		),
+	);
+	check(
+		(permissions.has("Workers Admin") ||
+			permissions.has("Workers Scripts Write")) &&
+			permissions.has("D1 Write"),
+		"The cut requires account-wide Workers creation/deletion and D1 Write. No resources were changed.",
+	);
+	console.log(
+		"Cloudflare account-wide Worker replacement and D1 Write permissions verified.",
+	);
 }
 
 async function deploy() {
@@ -304,15 +368,25 @@ async function deploy() {
 		).env;
 	const target = await activeWorker();
 	const active = target && (await workerBindings(target));
+	const workspace = active?.WORKSPACES;
+	async function noZoneRoutes() {
+		const routes = await cf<unknown>(
+			`/workers/services/${worker}/environments/production/routes?show_zonename=true`,
+			"incumbent zone routes",
+		);
+		return Array.isArray(routes) && routes.length === 0;
+	}
 	if (incumbent) {
 		check(
 			target?.version === incumbent &&
 				target.subdomain.enabled &&
 				active &&
 				!Object.hasOwn(active, "IDENTITY_DB") &&
-				noReferences(target),
+				noExternalReferences(target, workspace) &&
+				(await noZoneRoutes()),
 			"Replacement is limited to the documented incumbent with no external references. If already replaced, dispatch normally.",
 		);
+		await verifyCutPermissions(cf, account);
 	} else {
 		check(
 			!target || active?.IDENTITY_DB?.type === "d1",
@@ -408,7 +482,9 @@ async function deploy() {
 	);
 	if (incumbent && current) {
 		check(
-			current.subdomain.enabled && noReferences(current),
+			current.subdomain.enabled &&
+				noExternalReferences(current, workspace) &&
+				(await noZoneRoutes()),
 			"The incumbent routing or external references changed during preparation.",
 		);
 		await cf(`/workers/workers/${current.id}`, "incumbent deletion", "DELETE");
