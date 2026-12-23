@@ -1,6 +1,12 @@
 {
 	const windowId = crypto.randomUUID();
 	const view = globalThis.__MTM_WORKBENCH_VIEW__;
+	let refreshing = false;
+	function refresh() {
+		if (refreshing) return;
+		refreshing = true;
+		location.replace("/harness");
+	}
 	let mux;
 	const transport = {
 		createWebSocket(href) {
@@ -10,7 +16,7 @@
 				url.searchParams.set("view", view);
 				mux = new WebSocket(url);
 				mux.addEventListener("close", ({ code }) => {
-					if (code === 1008) location.replace("/harness");
+					if (code === 1008) refresh();
 				});
 				return mux;
 			}
@@ -27,7 +33,7 @@
 			const peer = mux?.readyState === WebSocket.OPEN ? mux : undefined;
 			const response = await fetch(input, { ...init, headers });
 			if (response.status === 401 || response.headers.has("x-mtm-reload"))
-				location.replace("/harness");
+				refresh();
 			if (
 				peer &&
 				peer === mux &&
