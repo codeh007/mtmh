@@ -1,4 +1,7 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import type { EntryOptions } from "@deepseek-ai/cordis-plugin-loader";
+
+export const browser = new AsyncLocalStorage<string | undefined>();
 
 declare module "@deepseek-ai/cordis" {
 	interface Context {

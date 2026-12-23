@@ -14,7 +14,7 @@ import {
 	RemoteError,
 	remoteErrorOf,
 } from "@deepseek-ai/dsh-typert-protocol";
-import { browser } from "./credentials.ts";
+import { browser } from "./platform.ts";
 
 const inboxBytes = 256 * 1024;
 const maxStreams = 64;

@@ -1,23 +1,22 @@
-import { AsyncLocalStorage } from "node:async_hooks";
 import type { Context, FiberState } from "@deepseek-ai/cordis";
 import CredentialProvider, {
 	type CredentialRef,
 	normalizeApiKey,
 } from "@deepseek-ai/dsh-credentials";
-import {
-	type Options,
-	type PiAiProviderProfile,
-	supportedProtocols,
-} from "@deepseek-ai/dsh-llm-pi-ai";
-import type {} from "./platform.ts";
+import type { Options, PiAiProviderProfile } from "@deepseek-ai/dsh-llm-pi-ai";
+import { browser } from "./platform.ts";
 
-export const browser = new AsyncLocalStorage<string | undefined>();
 export const providerPlugin = "@deepseek-ai/dsh-llm-pi-ai";
 
 type Target = Pick<PiAiProviderProfile, "baseURL" | "api">;
 type SavedKey = Target & { value: string };
 const credentialPrefix = "credentials:";
-const providerApis = new Set(supportedProtocols());
+const providerApis = new Set([
+	"openai-completions",
+	"openai-responses",
+	"anthropic-messages",
+	"google-generative-ai",
+]);
 const active: FiberState.ACTIVE = 2;
 
 function sameTarget(route: Target | undefined, target: Target) {
@@ -94,11 +93,13 @@ function address(ref: CredentialRef) {
 
 export default class BrowserKeys extends CredentialProvider {
 	static inject = ["loader", "durableObject", "workerManifest"];
+	private readonly tree;
 	private readonly catalogId?: string;
 
 	constructor(ctx: Context) {
 		super(ctx);
-		const rows = ctx.workerManifest.filter(({ disabled }) => disabled !== true);
+		this.tree = ctx.fiber.entry?.parent.tree ?? ctx.loader;
+		const rows = ctx.workerManifest;
 		const catalogs = rows.filter(({ name }) => name === providerPlugin);
 		if (
 			catalogs.length > 1 ||
@@ -113,7 +114,7 @@ export default class BrowserKeys extends CredentialProvider {
 
 	private targetFor(ref: CredentialRef) {
 		if (!this.catalogId) return undefined;
-		const entry = this.ctx.loader.store.include?.subtree?.store[this.catalogId];
+		const entry = this.tree.store[this.catalogId];
 		if (entry?.fiber?.state !== active || entry.options.name !== providerPlugin)
 			return undefined;
 		const config: Options = entry.options.config ?? {};

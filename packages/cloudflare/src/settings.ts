@@ -1,17 +1,21 @@
 import type { Context, FiberState } from "@deepseek-ai/cordis";
 import type { Entry, EntryOptions } from "@deepseek-ai/cordis-plugin-loader";
 import { deepEqual, volatileEntries } from "@deepseek-ai/cosmokit";
+import type {} from "@deepseek-ai/dsh-agent-preset-registry";
+import type { ProfileContext } from "@deepseek-ai/dsh-app-boot";
 import type { ConfigEditor } from "@deepseek-ai/dsh-config-editor";
 import {
 	providerPlugin,
 	revokeKeys,
 	validateProviders,
 } from "./credentials.ts";
+import { workspaceRoot } from "./paths.ts";
 import type {} from "./platform.ts";
 
 type Config = Record<string, unknown>;
 type FieldEdit = { path: string[]; value?: unknown };
 const active: FiberState.ACTIVE = 2;
+const presetRegistry = "@deepseek-ai/dsh-agent-preset-registry";
 
 function isRecord(value: unknown): value is Config {
 	if (!value || typeof value !== "object") return false;
@@ -95,32 +99,33 @@ function applyField(config: Config, { path, value }: FieldEdit) {
 	else config[key] = value;
 }
 
-function validateFields(entry: Entry, changes: FieldEdit[]) {
+function validateFields(entry: Entry, changes: FieldEdit[], replay = false) {
 	const fiber = entry.fiber;
 	if (entry.disabled || fiber?.state !== active)
 		throw new Error("Configuration entry is not active");
 	const live = volatileEntries(fiber.effectiveConfig);
 	if (!Array.isArray(changes)) throw new Error("Invalid Settings overrides");
-	for (const { path, value } of changes) {
+	const fields = changes.filter(({ path, value }) => {
 		if (
 			!Array.isArray(path) ||
 			!path.length ||
 			!path.every((key) => typeof key === "string" && safeKey(key)) ||
-			!live.some((field) =>
-				field.path.every((key, index) => key === path[index]),
-			) ||
 			(value !== undefined && !isLiteral(value))
 		) {
 			throw new Error(
 				"Settings can store only literal values of volatile fields",
 			);
 		}
-	}
-	return fiber;
+		if (live.some((field) => field.path.every((key, i) => key === path[i])))
+			return true;
+		if (!replay) throw new Error("Settings field is not volatile");
+		return false;
+	});
+	return { fiber, fields };
 }
 
 function validateConfig(
-	fiber: ReturnType<typeof validateFields>,
+	fiber: ReturnType<typeof validateFields>["fiber"],
 	next: Config,
 ) {
 	if (!deepEqual(fiber.effectiveConfig, fiber.resolveConfig(next), true)) {
@@ -135,20 +140,30 @@ function identity({ id, name }: EntryOptions) {
 function apply(ctx: Context) {
 	const { storage } = ctx.durableObject;
 	const { kv } = storage;
+	const tree = ctx.fiber.entry?.parent.tree ?? ctx.loader;
 	const base = new Map(
 		ctx.workerManifest
 			.filter((row) => !row.group)
 			.map((row) => [identity(row), row.config ?? {}]),
 	);
-	const entries = () => {
-		const tree = ctx.loader.store.include?.subtree;
-		return tree
-			? Object.values(tree.store).filter((entry) =>
-					base.has(identity(entry.options)),
-				)
-			: [];
-	};
+	const entries = () =>
+		Object.values(tree.store).filter((entry) =>
+			base.has(identity(entry.options)),
+		);
 
+	const home = "/dsh";
+	const dir = `${home}/profiles/web`;
+	ctx.provide("profileContext", {
+		name: "web",
+		home,
+		dir,
+		cwd: workspaceRoot,
+		patchPath: `${dir}/cordis.patch.yml`,
+		installAnchor: `${dir}/package.json`,
+		startedBundles: [],
+		overlayPaths: [],
+		telemetryDisabledEnv: "1",
+	} satisfies ProfileContext);
 	ctx.provide("configEditor", {
 		entries,
 		configuration: () =>
@@ -186,7 +201,7 @@ function apply(ctx: Context) {
 			}
 			const changes = diffFields(entry, previous, proposed);
 			if (!changes.length) return;
-			const fiber = validateFields(entry, changes);
+			const { fiber } = validateFields(entry, changes);
 			const next = structuredClone(previous);
 			for (const change of changes) applyField(next, change);
 			const revoked =
@@ -217,10 +232,23 @@ function apply(ctx: Context) {
 					);
 					if (saved === undefined) return;
 					try {
-						const fiber = validateFields(entry, saved);
+						const { fiber, fields } = validateFields(entry, saved, true);
 						const previous: Config = entry.options.config ?? {};
 						const next = structuredClone(previous);
-						for (const change of saved) applyField(next, change);
+						for (const change of fields) applyField(next, change);
+						if (
+							entry.options.name === presetRegistry &&
+							typeof next.selectedDefault === "string" &&
+							next.selectedDefault !== previous.selectedDefault
+						) {
+							const presets = await entry.context.agentPresets.list();
+							if (!presets.some(({ id }) => id === next.selectedDefault)) {
+								applyField(next, {
+									path: ["selectedDefault"],
+									value: previous.selectedDefault,
+								});
+							}
+						}
 						if (deepEqual(previous, next, true)) return;
 						if (entry.options.name === providerPlugin)
 							validateProviders(next, previous);

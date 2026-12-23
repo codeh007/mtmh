@@ -6,11 +6,8 @@ import {
 	renderWeb,
 } from "virtual:mtmh-cloudflare/web";
 import type { Context } from "@deepseek-ai/cordis";
-import type { Agent } from "@deepseek-ai/dsh-agent";
-import type {} from "@deepseek-ai/dsh-agent-preset-registry";
 import { REMOTE_STREAM_MUX_PATH } from "@deepseek-ai/dsh-api-gateway/stream-protocol";
 import type {} from "@deepseek-ai/dsh-api-remote-access";
-import type { ProfileContext } from "@deepseek-ai/dsh-app-boot";
 import { API_PATH } from "@deepseek-ai/dsh-client-connection";
 import { SessionId } from "@deepseek-ai/dsh-session";
 import { validateTypertManifest } from "@deepseek-ai/dsh-typert-loader";
@@ -18,14 +15,11 @@ import type { Principal } from "@deepseek-ai/dsh-typert-protocol";
 import type {} from "@deepseek-ai/dsh-typert-registry";
 import type {} from "@deepseek-ai/dsh-workspace";
 import { binaryUploadPath, boundedRequest, limitRequest } from "./budget.ts";
-import { browser } from "./credentials.ts";
 import type {} from "./http.ts";
 import { createMux } from "./mux.ts";
 import { workspaceRoot } from "./paths.ts";
-import type {} from "./platform.ts";
+import { browser } from "./platform.ts";
 
-const home = "/dsh";
-const dir = `${home}/profiles/web`;
 const workbench = "/harness";
 const browserCookie = "__Host-mtm=";
 const uuid =
@@ -122,35 +116,6 @@ export function apply(ctx: Context) {
 			? Buffer.from(OPERATOR_SHA256, "hex")
 			: undefined;
 	const mux = createMux(ctx);
-	const turns = new Map<Agent, () => void>();
-
-	ctx.provide("profileContext", {
-		name: "web",
-		home,
-		dir,
-		cwd: workspaceRoot,
-		patchPath: `${dir}/cordis.patch.yml`,
-		installAnchor: `${dir}/package.json`,
-		startedBundles: [],
-		overlayPaths: [],
-		telemetryDisabledEnv: "1",
-	} satisfies ProfileContext);
-
-	ctx.on("agent/status", ({ agent, status }) => {
-		if (status === "running") {
-			if (turns.has(agent)) return;
-			const { promise, resolve } = Promise.withResolvers<void>();
-			turns.set(agent, resolve);
-			state.waitUntil(promise);
-		} else {
-			turns.get(agent)?.();
-			turns.delete(agent);
-		}
-	});
-	ctx.effect(() => () => {
-		for (const resolve of turns.values()) resolve();
-		turns.clear();
-	});
 
 	ctx.on("worker/ready", async () => {
 		for (const socket of state.getWebSockets()) {
@@ -163,18 +128,6 @@ export function apply(ctx: Context) {
 			),
 		);
 		for (const manifest of manifests) ctx.typert.register(manifest);
-		if (
-			!(await ctx.workspaceRegistry.initializeDefault(
-				async () => workspaceRoot,
-			))
-		)
-			await ctx.workspaceRegistry.create(workspaceRoot);
-		const presets = ctx.get("agentPresets");
-		if (presets) {
-			await presets.resolve();
-			for (const { id, broken } of await presets.list())
-				if (broken !== undefined) throw new Error(`${id}: ${broken}`);
-		}
 	});
 
 	ctx.provide("workerSockets", {

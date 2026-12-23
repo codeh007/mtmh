@@ -7,7 +7,7 @@ import {
 	rm,
 	writeFile,
 } from "node:fs/promises";
-import { createRequire } from "node:module";
+import { createRequire, findPackageJSON } from "node:module";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { URL } from "node:url";
 import {
@@ -24,6 +24,7 @@ export const clientModules = "@deepseek-ai/dsh-client-modules";
 export interface Manifest {
 	name: string;
 	version: string;
+	root?: string;
 	exports?: Record<string, unknown>;
 	dsh?: {
 		client?: {
@@ -92,7 +93,7 @@ export async function buildBrowser(rows: ReadonlyMap<string, BrowserSource>) {
 			throw new Error(
 				`${id} declares a Web client but has no default ./client entry`,
 			);
-		const root = dirname(createRequire(file).resolve(`${id}/package.json`));
+		const root = manifest.root ?? dirname(findPackageJSON(id, file) ?? file);
 		const clientPath = resolve(root, browser);
 		const cwd = dirname(clientPath);
 		const text = stripSourceMap(await readFile(clientPath, "utf8"));

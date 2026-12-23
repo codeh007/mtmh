@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { Service } from "@deepseek-ai/cordis";
 import type { Agent } from "@deepseek-ai/dsh-agent";
+import type {} from "@deepseek-ai/dsh-agent-preset-registry";
 import SessionController, {
 	type SessionCreateRequest,
 	type SessionPromptRequest,
@@ -12,8 +13,8 @@ import type { MessageId } from "@deepseek-ai/dsh-llm";
 import type { SessionId } from "@deepseek-ai/dsh-session";
 import { RemoteError } from "@deepseek-ai/dsh-typert-protocol";
 import type {} from "@deepseek-ai/dsh-workspace";
-import { browser } from "./credentials.ts";
-import type {} from "./platform.ts";
+import { workspaceRoot } from "./paths.ts";
+import { browser } from "./platform.ts";
 
 function browserTag() {
 	const id = browser.getStore();
@@ -65,7 +66,9 @@ export default class SharedSessions extends SessionController {
 	>();
 
 	protected override [Service.init]() {
-		const { kv } = this.ctx.durableObject.storage;
+		const state = this.ctx.durableObject;
+		const { kv } = state.storage;
+		const turns = new Map<Agent, () => void>();
 		this.ctx.on("agent/inbox/inserted", ({ agent }) => {
 			const owner = this.owners.get(agent);
 			if (owner) kv.put(inboxOwner(agent), owner.tag);
@@ -74,12 +77,45 @@ export default class SharedSessions extends SessionController {
 			if (agent.status === "idle" && !pending(agent))
 				kv.delete(inboxOwner(agent));
 		};
-		this.ctx.on("agent/status", release);
+		this.ctx.on("agent/status", ({ agent, status }) => {
+			if (status === "running") {
+				if (turns.has(agent)) return;
+				const { promise, resolve } = Promise.withResolvers<void>();
+				turns.set(agent, resolve);
+				state.waitUntil(promise);
+			} else {
+				turns.get(agent)?.();
+				turns.delete(agent);
+				release({ agent });
+			}
+		});
+		this.ctx.effect(() => () => {
+			for (const resolve of turns.values()) resolve();
+			turns.clear();
+		});
 		this.ctx.on("agent/inbox/discarded", release);
 		this.ctx.on("agent/pre-step", ({ agent }, next) => {
 			const owner = this.owners.get(agent);
 			if (!owner || owner.tag !== browserTag()) throw browserMismatch();
 			return next();
+		});
+		this.ctx.on("worker/ready", async () => {
+			const presets = this.ctx.get("agentPresets");
+			if (presets) {
+				const rows = await presets.list();
+				if (
+					presets.defaultId !== undefined &&
+					!rows.some(({ id }) => id === presets.defaultId)
+				) {
+					throw new Error(`Unknown default agent preset: ${presets.defaultId}`);
+				}
+				for (const { id, broken } of rows) {
+					if (broken !== undefined) throw new Error(`${id}: ${broken}`);
+				}
+			}
+			await this.ctx.workspaceRegistry.initializeDefault(
+				async () => workspaceRoot,
+			);
 		});
 		return super[Service.init]();
 	}
