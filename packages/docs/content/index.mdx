@@ -1,19 +1,8 @@
 ---
 title: 开发者文档
-description: 从终端读取自己的钱包余额，或按接入任务查找凭据和接口。
+description: 在 DeepSeek Harness Web 中打开文档，查找站点公开提供的 API。
 ---
 
-## 接入指南
+在 DeepSeek Harness Web 的会话输入框键入 `/docs`，打开命令后按标题、操作名或请求路径搜索。选择结果会在新标签页打开。
 
-<Cards>
-  <Card title="用个人令牌读取钱包余额" href="/first-request" description="创建只读令牌，用 curl 查询积分，再验证撤销后的响应。" />
-  <Card title="上传和下载私有文件" href="/files" description="创建存储桶，上传示例文件，再下载并核对原文。" />
-  <Card title="接收 GitHub 事件" href="/harness-github-webhook" description="选择工作区目录，用 GitHub 的 ping 事件创建 Harness 会话。" />
-  <Card title="选择接入凭据" href="/credentials" description="根据调用方和操作的授权要求，选择个人令牌、登录会话或服务密钥。" />
-</Cards>
-
-## 查找 API
-
-无需登录即可阅读指南和 [API 参考](/api)。按业务浏览，或搜索 `createBucket` 这样的操作名。打开操作页可查看授权方式、请求字段和响应格式，也可以复制网址分享给同事。调用接口时，按操作页列出的要求准备凭据。
-
-生成客户端时，可下载<SiteLink href="/openapi.json" download="gomtmui-openapi.json">当前站点的 OpenAPI 3.1 契约</SiteLink>。
+如果当前站点提供公开的 `/openapi.json`，可以在 [API 参考](/docs/api/) 按标签浏览操作，或复制操作页链接。官方 DSH Web 默认没有这个端点；不影响文档阅读和搜索。

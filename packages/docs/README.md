@@ -1,15 +1,15 @@
 # mtmh-docs
 
-`mtmh-docs` serves public GoMTM developer guides at `/docs/`. In a DeepSeek Harness Web session, type `/docs` and select a guide or API operation to open it in a new tab. The popup searches titles, operation names and request paths.
+`mtmh-docs` adds public developer docs at `/docs/`. In a DeepSeek Harness Web session, type `/docs` and select a page to open it in a new tab.
 
-Share a search with `/docs/?q=walletBalanceGet` or link directly to `/docs/api/walletBalanceGet`. The API reference and search use the same origin's live `/openapi.json` contract. If that endpoint is unavailable, the guides remain readable and searchable.
+If the same origin serves a public OpenAPI 3.1 document at `/openapi.json`, you can also search operation names and request paths. Without it, the docs remain available, but API results are unavailable.
 
 ## Install
 
-With DSH `0.3.0-rc.4` and Node.js 26, install the plugin from npm into your Web profile:
+With DSH `0.4.0-alpha.1`, install the alpha plugin into your Web profile:
 
 ```sh
-dsh plugin --profile web add mtmh-docs
+dsh plugin --profile web add mtmh-docs@0.4.0-alpha.1
 ```
 
 Start or restart `dsh web`, then open `/docs/` on the same server.

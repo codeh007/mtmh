@@ -23,15 +23,18 @@ test("a proposal trims instructions, deduplicates tools and refuses unavailable 
 	const [persona, ...tools] = entry.config.plugins;
 	assert.equal(persona.config.prefix, "检查错别字");
 	assert.deepEqual(tools, [
-		{ name: "tasks", config: { allowParallelInProgress: true } },
-		{ name: "questions" },
+		{ id: "todo", name: "tasks", config: { allowParallelInProgress: true } },
+		{ id: "ask-user", name: "questions" },
 	]);
 	await assert.rejects(tool.execute({ ...proposal, tools: ["files"] }));
 	await assert.rejects(tool.execute({ ...proposal, id: "Bad ID" }));
 });
 
 test("a host can offer its file tool in a proposal", async () => {
-	const tool = register({ modules: { files: "cordis:tool-files" } });
+	const tool = register({ modules: { files: "@deepseek-ai/dsh-tool-fs" } });
 	const entry = await tool.execute({ ...proposal, tools: ["files"] });
-	assert.deepEqual(entry.config.plugins[1], { name: "cordis:tool-files" });
+	assert.deepEqual(entry.config.plugins[1], {
+		id: "files",
+		name: "@deepseek-ai/dsh-tool-fs",
+	});
 });

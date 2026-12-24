@@ -3,24 +3,23 @@
 	"private": true,
 	"type": "module",
 	"license": "MIT",
-	"packageManager": "pnpm@11.21.0",
+	"packageManager": "pnpm@11.28.5",
 	"engines": {
-		"node": "26.x"
+		"node": "26.13.1"
 	},
 	"scripts": {
 		"lint": "biome check .",
-		"build": "tsc && node scripts/build.ts && pnpm --filter mtmh-tool-propose-preset --filter mtmh-cloudflare run prepack",
+		"build": "tsc && pnpm -r run prepack",
 		"check": "pnpm run lint && pnpm run build && pnpm -r run test && node scripts/release/pack.mjs"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "2.6.10",
-		"@types/markdown-it": "14.1.2",
-		"@types/node": "26.6.11",
-		"@types/react": "19.3.3",
+		"@biomejs/biome": "2.6.12",
+		"@types/markdown-it": "14.2.0",
+		"@types/node": "26.6.12",
 		"esbuild": "0.28.2",
-		"markdown-it": "14.1.0",
-		"mtmh-platform": "workspace:*",
+		"markdown-it": "14.4.0",
+		"playwright": "1.66.1",
 		"publint": "0.3.25",
-		"typescript": "7.0.2"
+		"typescript": "7.1.2"
 	}
 }

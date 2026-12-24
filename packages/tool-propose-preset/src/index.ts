@@ -58,14 +58,19 @@ export function apply(ctx: Context, config: Config = {}): void {
 					id,
 					name,
 					plugins: [
-						{ name: modules.persona, config: { prefix: instructions } },
+						{
+							id: "persona",
+							name: modules.persona,
+							config: { prefix: instructions },
+						},
 						...Array.from(new Set(tools), (tool) =>
 							tool === "todo"
 								? {
+										id: tool,
 										name: modules.todo,
 										config: { allowParallelInProgress: true },
 									}
-								: { name: modules[tool] },
+								: { id: tool, name: modules[tool] },
 						),
 					],
 				},

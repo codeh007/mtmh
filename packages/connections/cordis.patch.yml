@@ -1,5 +1,0 @@
-- insert:
-    - id: harness-connections
-      name: mtmh-connections
-      config:
-        sidebar: true

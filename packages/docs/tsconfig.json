@@ -1,8 +1,15 @@
 {
-	"extends": "../../tsconfig.web.json",
+	"extends": "../../tsconfig.base.json",
 	"compilerOptions": {
 		"allowJs": true,
-		"noEmit": true,
+		"noEmit": false,
+		"declaration": true,
+		"declarationMap": true,
+		"emitDeclarationOnly": true,
+		"noEmitOnError": true,
+		"rootDir": "src",
+		"outDir": "dist/types",
 		"types": ["node"]
-	}
+	},
+	"include": ["src"]
 }

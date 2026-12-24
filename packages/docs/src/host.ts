@@ -21,9 +21,9 @@ const assets = new Map<string, [string, string]>([
 ]);
 const scripts = `<script type="application/json" data-guides>${SITE.index.replaceAll("<", "\\u003c")}</script><script>${SITE.search}</script></body></html>`;
 
-function operationId(page: string) {
+function operationId(page: string): string | undefined {
 	const match = /^\/docs\/api\/([^/]+)$/.exec(page);
-	if (!match) return;
+	if (!match) return undefined;
 	try {
 		const id = decodeURIComponent(match[1]);
 		if (
@@ -32,9 +32,8 @@ function operationId(page: string) {
 			/^[A-Za-z0-9_~-][A-Za-z0-9._~-]*$/.test(id)
 		)
 			return id;
-	} catch {
-		return;
-	}
+	} catch {}
+	return undefined;
 }
 
 export const route = {
