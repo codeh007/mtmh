@@ -184,7 +184,7 @@ function appendContent(parent, resolve, value) {
 
 function renderOperation(row) {
 	const fragment = document.createDocumentFragment();
-	const { entry, pathItem, spec, resolve, method, requestPath } = row;
+	const { entry, pathItem, spec, resolve } = row;
 	const security = Array.isArray(entry.security)
 		? entry.security
 		: Array.isArray(spec.security)
@@ -237,41 +237,6 @@ function renderOperation(row) {
 		if (body.required) fragment.append(element("p", "必填"));
 		appendContent(fragment, resolve, body.content);
 	}
-	const servers = entry.servers ?? pathItem.servers ?? spec.servers;
-	const server =
-		Array.isArray(servers) && isRecord(servers[0]) ? servers[0] : undefined;
-	const serverUrl = new URL(
-		typeof server?.url === "string" ? server.url : "/",
-		window.location.origin,
-	);
-	const basePath = serverUrl.pathname.endsWith("/")
-		? serverUrl.pathname
-		: `${serverUrl.pathname}/`;
-	const url = new URL(
-		`${basePath}${requestPath.replace(/^\/+/, "")}`,
-		window.location.origin,
-	);
-	let pathname = url.pathname;
-	const query = [];
-	for (const { in: location, name, required } of parameters.values()) {
-		if (location === "path")
-			pathname = pathname.replaceAll(encodeURI(`{${name}}`), `<${name}>`);
-		if (location === "query" && required)
-			query.push(`${encodeURIComponent(name)}=<${name}>`);
-	}
-	const href = `${url.origin}${pathname}${query.length ? `?${query.join("&")}` : ""}`;
-	if (
-		security.some((requirement) =>
-			Object.hasOwn(requirement, "personalTokenAuth"),
-		)
-	) {
-		appendHeading(fragment, 2, "示例请求");
-		appendHeading(fragment, 3, "cURL（个人令牌）");
-		appendPre(
-			fragment,
-			`curl --request ${method} ${shellQuote(href)} \\\n  --header "Authorization: Bearer \${GOMTM_TOKEN:?}"${curlBody(body)}`,
-		);
-	}
 	appendHeading(fragment, 2, "响应主体");
 	for (const [status, value] of Object.entries(entry.responses ?? {})) {
 		const response = resolve(value);
@@ -296,22 +261,6 @@ function renderOperation(row) {
 	}
 	if (entry.description) fragment.prepend(element("p", entry.description));
 	return fragment;
-}
-
-function shellQuote(value) {
-	return `'${value.replaceAll("'", "'\\''")}'`;
-}
-
-function curlBody(body) {
-	const media = body?.content?.["application/json"];
-	if (!media) {
-		return body?.content?.["application/octet-stream"]
-			? ` \\\n  --header 'Content-Type: application/octet-stream' \\\n  --data-binary ${shellQuote("@<file>")}`
-			: "";
-	}
-	const example =
-		media.example ?? Object.values(media.examples ?? {})[0]?.value;
-	return ` \\\n  --header 'Content-Type: application/json' \\\n  --data ${shellQuote(example === undefined ? "<JSON>" : JSON.stringify(example))}`;
 }
 
 function renderIndex(contract) {
@@ -386,7 +335,7 @@ export function renderApi(loadContract) {
 		}
 		if (heading) heading.textContent = `${row.method} ${row.requestPath}`;
 		if (description) description.textContent = row.title;
-		document.title = `${row.title} · GoMTM`;
+		document.title = `${row.title} · DeepSeek Harness`;
 		return renderOperation(row);
 	});
 }

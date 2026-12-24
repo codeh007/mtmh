@@ -2,12 +2,12 @@
 
 Use **Preset author** to draft a reusable conversation preset in DeepSeek Harness Web. Its `propose_preset` tool returns one native preset entry. It does not write files or activate the preset.
 
-With Node.js 26 and DSH `0.3.0-rc.4`, build the bundle from the root of an mtmh checkout:
+With DSH `0.4.0-alpha.1`, install a packed copy from the root of an mtmh checkout:
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm --filter mtmh-tool-propose-preset pack --pack-destination "$PWD/.tmp"
-dsh plugin --profile web add "$PWD/.tmp/mtmh-tool-propose-preset-0.1.0.tgz"
+dsh plugin --profile web add "$PWD/.tmp/mtmh-tool-propose-preset-0.1.0-alpha.1.tgz"
 ```
 
 Restart `dsh web`, choose **Preset author**, and ask, for example, “Draft a proofreading preset that tracks corrections with a todo list.” Review the instructions and tools. To enable the draft, choose an unused ID, append the entry to an `insert` list in your profile's `cordis.patch.yml`, and restart the profile.

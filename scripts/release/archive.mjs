@@ -20,7 +20,13 @@ export function publicationTarget(pkg, { name, version }) {
 		`Expected a public archive for ${name}@${version}`,
 	);
 	const registry = "https://registry.npmjs.org/";
-	const tag = version.includes("-") ? "next" : "latest";
+	const prerelease = version.split("-", 2)[1]?.split(".", 1)[0];
+	const tag =
+		prerelease === "alpha" || prerelease === "canary"
+			? prerelease
+			: prerelease
+				? "next"
+				: "latest";
 	for (const [key, value] of Object.entries(pkg.publishConfig ?? {})) {
 		const conflict = `Conflicting publishConfig.${key} for ${name}`;
 		if (/(^|:)registry$/i.test(key))

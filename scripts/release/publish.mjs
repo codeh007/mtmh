@@ -5,7 +5,7 @@ import { publicationTarget, readArchive } from "./archive.mjs";
 
 const { GITHUB_EVENT_NAME, GITHUB_REF, GITHUB_SHA, PACKAGE, RELEASE_DIR } =
 	process.env;
-assert.equal(GITHUB_EVENT_NAME, "push");
+assert.equal(GITHUB_EVENT_NAME, "workflow_dispatch");
 assert.equal(GITHUB_REF, "refs/heads/main");
 assert.match(GITHUB_SHA, /^[a-f0-9]{40}$/);
 assert.equal(

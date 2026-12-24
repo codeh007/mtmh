@@ -88,27 +88,6 @@ a {
 	padding: 0;
 	background: transparent;
 }
-.content blockquote {
-	margin-left: 0;
-	padding: 0.7rem 1rem;
-	border-left: 0.25rem solid #60a5fa;
-	background: #eff6ff;
-}
-.content table {
-	width: 100%;
-	border-collapse: collapse;
-	margin: 1rem 0;
-}
-.content th,
-.content td {
-	padding: 0.55rem;
-	border: 1px solid #cbd5e1;
-	text-align: left;
-	vertical-align: top;
-}
-.content th {
-	background: #e2e8f0;
-}
 .search li {
 	margin-block: 0.25rem;
 	overflow-wrap: anywhere;

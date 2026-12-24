@@ -78,10 +78,9 @@ async function start(t) {
 test("guides and runtime API assets serve their generated content", async (t) => {
 	const { get, activate } = await start(t);
 	await activate();
-	const guide = await get("/docs/first-request");
+	const guide = await get("/docs/");
 	assert.equal(guide.status, 200);
-	assert.match(guide.body, /href="\/docs\/api\/walletBalanceGet"/);
-	assert.match(guide.body, /href="\/harness\/\?settings=tokens&amp;create=1"/);
+	assert.match(guide.body, /href="\/docs\/api\/"/);
 	const api = await get("/docs/api/");
 	assert.equal(api.status, 200);
 	assert.match(api.body, /data-api-index/);
@@ -139,7 +138,6 @@ test("bookmarks retain queries when canonicalized", async (t) => {
 	const query = "?from=bookmark&q=a%2Bb";
 	for (const [path, target] of [
 		["/docs/index.html", "/docs/"],
-		["/docs/first-request/index.html", "/docs/first-request"],
 		["/docs/api/index.html", "/docs/api/"],
 		["/docs/api/createBucket/index.html", "/docs/api/createBucket"],
 		["/docs/api/createBucket/", "/docs/api/createBucket"],
@@ -252,7 +250,7 @@ test("the Web command finds live operations, opens a direct link and unregisters
 	await fiber;
 	assert.equal(command.name, "docs");
 	const options = await command.ui.options({}, new AbortController().signal);
-	assert.ok(options.some(({ id }) => id === "/docs/first-request"));
+	assert.ok(options.some(({ id }) => id === "/docs/"));
 	const selected = options.find(({ label }) =>
 		label.includes("fixtureExisting"),
 	);

@@ -1,13 +1,12 @@
 # mtmh
 
-First-party DeepSeek Harness plugins for GoMTM.
+Optional plugins for official DeepSeek Harness Web.
 
-[Connections](packages/connections/README.md) (`mtmh-connections`) provides a Cordis client plugin and server operations. Hosts import `mtmh-connections/client` and `mtmh-connections/server`.
+- [Developer docs](packages/docs/README.md) adds `/docs` and optional OpenAPI search.
+- [Preset author](packages/tool-propose-preset/README.md) drafts reusable presets without modifying your profile.
 
-[Developer docs](packages/docs/README.md) (`mtmh-docs`) adds the GoMTM guides and API reference to a DSH Web profile.
+Both target DSH `0.4.0-alpha.1`. Hosts that embed DSH must supply the same services and explicitly support the plugin's platform requirements.
 
-[Cloudflare](packages/cloudflare) (`mtmh-cloudflare`) supplies Fetch, DSH Web, and SQLite Durable Object plugins for Workers.
-
-[Preset author](packages/tool-propose-preset/README.md) (`mtmh-tool-propose-preset`) drafts reusable DSH presets for review without changing your profile.
+[`mtmh-cloudflare@0.2.4`](https://www.npmjs.com/package/mtmh-cloudflare/v/0.2.4) is a separate Cloudflare host pinned to DSH `0.3.0-rc.4`, not an extension for DSH Web.
 
 [MIT license](LICENSE) except where a package specifies otherwise.
