@@ -11,12 +11,17 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright";
 import { readArchive } from "./archive.mjs";
-import { presetModel, smokePreset } from "./preset-smoke.mjs";
+import {
+	rpcFor,
+	smokePreset,
+	smokeRunnerStatus,
+	toolModel,
+} from "./tool-smoke.mjs";
 
 const release = resolve(process.env.RELEASE_DIR ?? ".tmp/npm");
 const dshVersion = "0.4.0-rc.1";
 const checked = JSON.parse(readFileSync(join(release, "checked.json"), "utf8"));
-const packages = ["mtmh-docs", "mtmh-tool-propose-preset"];
+const packages = ["mtmh-docs", "mtmh-gh-runner", "mtmh-tool-propose-preset"];
 const archives = packages.map((name) => {
 	const row = checked.find((row) => row.name === name);
 	assert(row, `Missing checked archive: ${name}`);
@@ -27,15 +32,19 @@ const archives = packages.map((name) => {
 
 using consumer = mkdtempDisposableSync(join(tmpdir(), "mtmh-web-"));
 const home = consumer.path;
+const blocked = join(home, "blocked");
+mkdirSync(blocked);
+for (const name of ["gh", "docker"])
+	writeFileSync(join(blocked, name), "#!/bin/sh\nexit 123\n", { mode: 0o755 });
 const env = {
-	PATH: process.env.PATH,
+	PATH: `${blocked}:${process.env.PATH}`,
 	HOME: home,
 	TMPDIR: home,
 	DSH_HOME: join(home, ".dsh"),
 	DSH_AGENTS_HOME: join(home, ".agents"),
 	DSH_TELEMETRY_DISABLED: "1",
 };
-const processOptions = { cwd: home, env, timeout: 180_000 };
+const processOptions = { cwd: home, env, timeout: 420_000 };
 execFileSync(
 	"npm",
 	[
@@ -62,8 +71,8 @@ plugin("add", ...archives);
 const workspace = join(home, "workspace");
 mkdirSync(workspace);
 
-async function web(preset, callback) {
-	await using model = await presetModel(preset);
+async function web(scenario, callback) {
+	await using model = await toolModel(scenario);
 	const context = await browser.newContext({ locale: "en-US" });
 	const child = spawn(
 		process.execPath,
@@ -111,8 +120,7 @@ async function web(preset, callback) {
 		);
 		const page = await context.newPage();
 		assert((await page.goto(url, { waitUntil: "domcontentloaded" })).ok());
-		await callback(page, origin);
-		return await smokePreset(page, model);
+		return await callback(page, model, origin);
 	} catch (error) {
 		console.error(output.replace(/token=[^\s&]+/g, "token=[redacted]"));
 		throw error;
@@ -123,9 +131,43 @@ async function web(preset, callback) {
 	}
 }
 
+async function smokeRunners(page) {
+	const field = (role, name) => page.getByRole(role, { name, exact: true });
+	const click = (name) => field("button", name).click();
+	await click("Runners");
+	const repo = field("textbox", "GitHub repository");
+	const concurrency = field("spinbutton", "Concurrency");
+	const access = field("combobox", "Agent access");
+	assert.equal(await repo.inputValue(), "");
+	assert.equal(await concurrency.inputValue(), "1");
+	assert.equal(await access.inputValue(), "off");
+	await repo.fill("octo/demo");
+	await concurrency.fill("3");
+	await access.selectOption("read");
+	await click("Save settings");
+	await page.getByText("Settings saved", { exact: true }).waitFor();
+	await concurrency.fill("5");
+	await rpcFor(page)("ghRunners/save", {
+		patch: { concurrency: 2 },
+		revision: 1,
+	});
+	await page.getByText(/Settings changed elsewhere/).waitFor();
+	await click("Discard changes");
+	assert.equal(await concurrency.inputValue(), "2");
+	await click("Start pool");
+	const dialog = page.getByRole("dialog");
+	assert(await dialog.getByRole("button", { name: "Start pool" }).isDisabled());
+	await click("Cancel");
+	await click("Check access");
+	await page.getByText(/GitHub request failed/).waitFor();
+	await click("Plugins");
+	await page.getByText("mtmh-gh-runner").first().click();
+	assert.equal(await repo.inputValue(), "octo/demo");
+}
+
 const browser = await chromium.launch();
 try {
-	const draft = await web("proposal", async (page, origin) => {
+	const draft = await web("proposal", async (page, model, origin) => {
 		const context = page.context();
 		await page
 			.getByRole("dialog", { name: "Preview Notice" })
@@ -193,9 +235,19 @@ try {
 		console.log(
 			"Installed docs: same-origin synthetic OpenAPI operation opens directly",
 		);
+		const draft = await smokePreset(page, model);
+		console.log(
+			"Installed Preset author: native tool returned a draft without activating it",
+		);
+		await smokeRunners(page);
+		console.log(
+			"Installed Runners: panel, conflicting edits, start confirmation and plugin settings",
+		);
+		return draft;
 	});
+	await web("runner", smokeRunnerStatus);
 	console.log(
-		"Installed Preset author: native tool returned a draft without activating it",
+		"Restarted Runners: standard conversation can read the saved pool but cannot manage it",
 	);
 	plugin("remove", ...packages);
 	const [profile] = JSON.parse(plugin("list", "--depth", "0", "--json"));
@@ -206,7 +258,7 @@ try {
 		join(env.DSH_HOME, "profiles/web/cordis.patch.yml"),
 		JSON.stringify([{ insert: [draft] }]),
 	);
-	await web("proofreader", async (_page, origin) => {
+	await web("proofreader", async (page, model, origin) => {
 		const response = await fetch(`${origin}/docs/search.json`, {
 			redirect: "manual",
 		});
@@ -215,6 +267,7 @@ try {
 			"application/json",
 		);
 		console.log("Removed plugins: the public docs index is no longer served");
+		await smokePreset(page, model);
 	});
 	console.log(
 		"Restarted Web: reviewed preset ran todo_write without Preset author",

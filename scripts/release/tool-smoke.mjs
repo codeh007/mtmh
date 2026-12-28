@@ -18,14 +18,21 @@ const calls = {
 		name: "todo_write",
 		input: { todos: [{ content: "Correct typos", status: "completed" }] },
 	},
+	runner: { name: "gh_runner_status", input: {} },
 };
 
-export async function presetModel(preset) {
-	const call = { type: "tool_use", id: "preset-smoke", ...calls[preset] };
+export async function toolModel(scenario) {
+	const call = {
+		type: "tool_use",
+		id: `${scenario}-smoke`,
+		...calls[scenario],
+	};
 	const { promise: result, resolve, reject } = Promise.withResolvers();
+	const offered = Promise.withResolvers();
 	const server = createServer(async (request, response) => {
 		try {
 			const { messages, tools } = await json(request);
+			if (tools?.length) offered.resolve(tools.map((tool) => tool.name));
 			const output = messages
 				.flatMap((message) => message.content)
 				.find(
@@ -61,14 +68,15 @@ export async function presetModel(preset) {
 	await once(server, "listening");
 	return {
 		url: `http://127.0.0.1:${server.address().port}`,
-		preset,
+		scenario,
+		offered: offered.promise,
 		result,
 		[Symbol.asyncDispose]: () => server[Symbol.asyncDispose](),
 	};
 }
 
-export async function smokePreset(page, { preset, result }) {
-	async function rpc(method, args) {
+export function rpcFor(page) {
+	return async function rpc(method, args) {
 		const response = await page.request.post(
 			new URL(`/api/${method}`, page.url()).href,
 			{
@@ -84,19 +92,10 @@ export async function smokePreset(page, { preset, result }) {
 		const { result } = await response.json();
 		assert(result.ok, `${method}: ${result.error?.message}`);
 		return result.value;
-	}
-	const roster = await rpc("agentPresets/list", {});
-	assert(roster.presets.some(({ id, broken }) => id === preset && !broken));
-	if (preset === "proofreader")
-		assert(!roster.presets.some(({ id }) => id === "proposal"));
-	const { sessionId, agentPreset } = await rpc("session/create", {
-		request: { agentPreset: preset },
-	});
-	assert.equal(agentPreset, preset);
-	const text =
-		preset === "proposal"
-			? "Draft a proofreader with a todo list."
-			: "Mark the typo correction as complete.";
+	};
+}
+
+async function ask(rpc, sessionId, text, result) {
 	await rpc("session/prompt", {
 		request: {
 			sessionId,
@@ -109,11 +108,46 @@ export async function smokePreset(page, { preset, result }) {
 		result,
 		setTimeout(30_000, undefined, { ref: false }),
 	]);
-	assert(
-		output,
-		`${preset} did not return a ${calls[preset].name} tool result`,
-	);
+	assert(output, `No tool result for: ${text}`);
 	assert.equal(output.is_error, false, JSON.stringify(output.content));
+	return output;
+}
+
+export async function smokeRunnerStatus(page, model) {
+	const rpc = rpcFor(page);
+	const { sessionId } = await rpc("session/create", { request: {} });
+	const output = await ask(
+		rpc,
+		sessionId,
+		"Check runner status.",
+		model.result,
+	);
+	const status = JSON.parse(output.content[0].text);
+	assert.equal(status.repository, "octo/demo");
+	assert.equal(status.concurrency, 2);
+	assert.equal(status.enabled, false);
+	assert.equal(status.online, 0);
+	assert(!(await model.offered).includes("gh_runner_manage"));
+}
+
+export async function smokePreset(page, { scenario: preset, result }) {
+	const rpc = rpcFor(page);
+	const roster = await rpc("agentPresets/list", {});
+	assert(roster.presets.some(({ id, broken }) => id === preset && !broken));
+	if (preset === "proofreader")
+		assert(!roster.presets.some(({ id }) => id === "proposal"));
+	const { sessionId, agentPreset } = await rpc("session/create", {
+		request: { agentPreset: preset },
+	});
+	assert.equal(agentPreset, preset);
+	const output = await ask(
+		rpc,
+		sessionId,
+		preset === "proposal"
+			? "Draft a proofreader with a todo list."
+			: "Mark the typo correction as complete.",
+		result,
+	);
 	if (preset === "proofreader") {
 		const { values } = await rpc("session/projections", {
 			request: { sessionId },
