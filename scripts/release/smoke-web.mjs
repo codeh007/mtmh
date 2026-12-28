@@ -1,16 +1,26 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdirSync, mkdtempDisposableSync, readFileSync } from "node:fs";
+import {
+	mkdirSync,
+	mkdtempDisposableSync,
+	readFileSync,
+	writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright";
 import { readArchive } from "./archive.mjs";
-import { presetModel, smokePreset } from "./preset-smoke.mjs";
+import {
+	rpcFor,
+	smokePreset,
+	smokeRunnerStatus,
+	toolModel,
+} from "./tool-smoke.mjs";
 
 const release = resolve(process.env.RELEASE_DIR ?? ".tmp/npm");
 const checked = JSON.parse(readFileSync(join(release, "checked.json"), "utf8"));
-const packages = ["mtmh-docs", "mtmh-tool-propose-preset"];
+const packages = ["mtmh-docs", "mtmh-gh-runner", "mtmh-tool-propose-preset"];
 const archives = packages.map((name) => {
 	const row = checked.find((row) => row.name === name);
 	assert(row, `Missing checked archive: ${name}`);
@@ -21,14 +31,18 @@ const archives = packages.map((name) => {
 
 using consumer = mkdtempDisposableSync(join(tmpdir(), "mtmh-web-"));
 const home = consumer.path;
+const blocked = join(home, "blocked");
+mkdirSync(blocked);
+for (const name of ["gh", "docker"])
+	writeFileSync(join(blocked, name), "#!/bin/sh\nexit 123\n", { mode: 0o755 });
 const env = {
-	PATH: process.env.PATH,
+	PATH: `${blocked}:${process.env.PATH}`,
 	HOME: home,
 	DSH_HOME: join(home, ".dsh"),
 	DSH_AGENTS_HOME: join(home, ".agents"),
 	DSH_TELEMETRY_DISABLED: "1",
 };
-const processOptions = { cwd: home, env, timeout: 180_000 };
+const processOptions = { cwd: home, env, timeout: 420_000 };
 execFileSync(
 	"npm",
 	[
@@ -101,9 +115,43 @@ async function web(callback, model) {
 	}
 }
 
+async function smokeRunners(page) {
+	const field = (role, name) => page.getByRole(role, { name, exact: true });
+	const click = (name) => field("button", name).click();
+	await click("Runners");
+	const repo = field("textbox", "GitHub repository");
+	const concurrency = field("spinbutton", "Concurrency");
+	const access = field("combobox", "Agent access");
+	assert.equal(await repo.inputValue(), "");
+	assert.equal(await concurrency.inputValue(), "1");
+	assert.equal(await access.inputValue(), "off");
+	await repo.fill("octo/demo");
+	await concurrency.fill("3");
+	await access.selectOption("read");
+	await click("Save settings");
+	await page.getByText("Settings saved", { exact: true }).waitFor();
+	await concurrency.fill("5");
+	await rpcFor(page)("ghRunners/save", {
+		patch: { concurrency: 2 },
+		revision: 1,
+	});
+	await page.getByText(/Settings changed elsewhere/).waitFor();
+	await click("Discard changes");
+	assert.equal(await concurrency.inputValue(), "2");
+	await click("Start pool");
+	const dialog = page.getByRole("dialog");
+	assert(await dialog.getByRole("button", { name: "Start pool" }).isDisabled());
+	await click("Cancel");
+	await click("Check access");
+	await page.getByText(/GitHub request failed/).waitFor();
+	await click("Plugins");
+	await page.getByText("mtmh-gh-runner").first().click();
+	assert.equal(await repo.inputValue(), "octo/demo");
+}
+
 const browser = await chromium.launch();
 try {
-	await using model = await presetModel();
+	await using model = await toolModel();
 	await web(async (url) => {
 		const context = await browser.newContext({ locale: "en-US" });
 		try {
@@ -185,10 +233,32 @@ try {
 			console.log(
 				"Installed Preset author: native tool returned a draft in official Web",
 			);
+			await smokeRunners(page);
+			console.log(
+				"Installed Runners: panel, conflicting edits, start confirmation and plugin settings",
+			);
 		} finally {
 			await context.close();
 		}
 	}, model.url);
+	await using reader = await toolModel({
+		type: "tool_use",
+		id: "runner-smoke",
+		name: "gh_runner_status",
+		input: {},
+	});
+	await web(async (url) => {
+		const page = await browser.newPage({ locale: "en-US" });
+		try {
+			assert((await page.goto(url, { waitUntil: "domcontentloaded" })).ok());
+			await smokeRunnerStatus(page, reader);
+			console.log(
+				"Restarted Runners: standard conversation can read the saved pool but cannot manage it",
+			);
+		} finally {
+			await page.close();
+		}
+	}, reader.url);
 } finally {
 	await browser.close();
 }
