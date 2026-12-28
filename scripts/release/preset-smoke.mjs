@@ -4,19 +4,24 @@ import { createServer } from "node:http";
 import { json } from "node:stream/consumers";
 import { setTimeout } from "node:timers/promises";
 
-const call = {
-	type: "tool_use",
-	id: "preset-smoke",
-	name: "propose_preset",
-	input: {
-		id: "proofreader",
-		name: "Proofreader",
-		instructions: "Correct typos.",
-		tools: ["todo"],
+const calls = {
+	proposal: {
+		name: "propose_preset",
+		input: {
+			id: "proofreader",
+			name: "Proofreader",
+			instructions: "Correct typos.",
+			tools: ["todo"],
+		},
+	},
+	proofreader: {
+		name: "todo_write",
+		input: { todos: [{ content: "Correct typos", status: "completed" }] },
 	},
 };
 
-export async function presetModel() {
+export async function presetModel(preset) {
+	const call = { type: "tool_use", id: "preset-smoke", ...calls[preset] };
 	const { promise: result, resolve, reject } = Promise.withResolvers();
 	const server = createServer(async (request, response) => {
 		try {
@@ -56,12 +61,13 @@ export async function presetModel() {
 	await once(server, "listening");
 	return {
 		url: `http://127.0.0.1:${server.address().port}`,
+		preset,
 		result,
 		[Symbol.asyncDispose]: () => server[Symbol.asyncDispose](),
 	};
 }
 
-export async function smokePreset(page, result) {
+export async function smokePreset(page, { preset, result }) {
 	async function rpc(method, args) {
 		const response = await page.request.post(
 			new URL(`/api/${method}`, page.url()).href,
@@ -80,28 +86,43 @@ export async function smokePreset(page, result) {
 		return result.value;
 	}
 	const roster = await rpc("agentPresets/list", {});
-	assert(roster.presets.some(({ id, broken }) => id === "proposal" && !broken));
+	assert(roster.presets.some(({ id, broken }) => id === preset && !broken));
+	if (preset === "proofreader")
+		assert(!roster.presets.some(({ id }) => id === "proposal"));
 	const { sessionId, agentPreset } = await rpc("session/create", {
-		request: { agentPreset: "proposal" },
+		request: { agentPreset: preset },
 	});
-	assert.equal(agentPreset, "proposal");
+	assert.equal(agentPreset, preset);
+	const text =
+		preset === "proposal"
+			? "Draft a proofreader with a todo list."
+			: "Mark the typo correction as complete.";
 	await rpc("session/prompt", {
 		request: {
 			sessionId,
 			requestId: crypto.randomUUID(),
 			mode: "queue",
-			content: [
-				{ type: "text", text: "Draft a proofreader with a todo list." },
-			],
+			content: [{ type: "text", text }],
 		},
 	});
 	const output = await Promise.race([
 		result,
 		setTimeout(30_000, undefined, { ref: false }),
 	]);
-	assert(output, "Preset author did not return a propose_preset tool result");
+	assert(
+		output,
+		`${preset} did not return a ${calls[preset].name} tool result`,
+	);
 	assert.equal(output.is_error, false, JSON.stringify(output.content));
-	assert.deepEqual(JSON.parse(output.content[0].text), {
+	if (preset === "proofreader") {
+		const { values } = await rpc("session/projections", {
+			request: { sessionId },
+		});
+		assert.deepEqual(values.todos, calls.proofreader.input.todos);
+		return;
+	}
+	const draft = JSON.parse(output.content[0].text);
+	assert.deepEqual(draft, {
 		id: "preset-proofreader",
 		name: "@deepseek-ai/dsh-agent-preset",
 		config: {
@@ -122,4 +143,5 @@ export async function smokePreset(page, result) {
 		},
 	});
 	assert.deepEqual(await rpc("agentPresets/list", {}), roster);
+	return draft;
 }

@@ -1,5 +1,5 @@
 import type { Context } from "@deepseek-ai/cordis";
-import type {} from "@deepseek-ai/dsh-client-ui-commands/client";
+import type {} from "@deepseek-ai/dsh-client-commands/client";
 import { readContract, searchEntries } from "./api.js";
 
 export const inject = ["commandUi"];
