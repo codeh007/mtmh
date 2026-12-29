@@ -12,7 +12,7 @@ import z from "@deepseek-ai/schemastery";
 import { installTools } from "./agent.ts";
 import { control } from "./control.ts";
 import { checkRepository, createPool } from "./pool.ts";
-import { defaults, type RunnerConfig } from "./types.ts";
+import { defaults, type RunnerConfig } from "./types.js";
 
 declare module "@deepseek-ai/cordis" {
 	interface Context {
@@ -34,7 +34,7 @@ function owner(ctx: Context) {
 
 export default class Runners extends TypertRemoteService {
 	static inject = ["profileContext", "settings", "appReady"];
-	static Config = z.object({
+	static Config: z<Partial<RunnerConfig>, Config> = z.object({
 		repository: z.string().default(defaults.repository).volatile(),
 		enabled: z.boolean().default(defaults.enabled).volatile(),
 		concurrency: z.number().default(defaults.concurrency).volatile(),

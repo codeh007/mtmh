@@ -1,5 +1,4 @@
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { build } from "esbuild";
 import MarkdownIt from "markdown-it";
 
@@ -7,8 +6,8 @@ const guideNames = ["index", "api"];
 const markdown = new MarkdownIt({ html: false });
 const { escapeHtml } = markdown.utils;
 
-async function readGuide(dir: string, name: string) {
-	const source = await readFile(join(dir, `content/${name}.mdx`), "utf8");
+async function readGuide(name: string) {
+	const source = await readFile(`content/${name}.mdx`, "utf8");
 	const frontmatter = /^---\ntitle: (.+)\ndescription: (.+)\n---\n/.exec(
 		source,
 	);
@@ -29,13 +28,12 @@ async function readGuide(dir: string, name: string) {
 
 type Guide = Awaited<ReturnType<typeof readGuide>>;
 
-export async function docsSite(dir: string) {
+export async function docsSite() {
 	const [guides, style, api, reader] = await Promise.all([
-		Promise.all(guideNames.map((name) => readGuide(dir, name))),
-		readFile(join(dir, "src/site.css"), "utf8"),
-		readFile(join(dir, "src/api.js"), "utf8"),
+		Promise.all(guideNames.map(readGuide)),
+		readFile("src/site.css", "utf8"),
+		readFile("src/api.js", "utf8"),
 		build({
-			absWorkingDir: dir,
 			entryPoints: ["src/search.js"],
 			bundle: true,
 			target: "es2022",

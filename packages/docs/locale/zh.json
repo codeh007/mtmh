@@ -1,0 +1,7 @@
+{
+	"meta": {
+		"title": "开发者文档",
+		"description": "输入 /docs 搜索公开的中文指南。如果站点提供 OpenAPI 3.1 文档，还能按操作名和请求路径查找接口。",
+		"detail": "docs/DETAIL.zh.md"
+	}
+}

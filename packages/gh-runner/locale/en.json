@@ -1,0 +1,7 @@
+{
+	"meta": {
+		"title": "GitHub Actions runners",
+		"description": "Open Runners to manage single-job runners for one trusted repository. Jobs run with privileged Docker on a Linux x64 host.",
+		"detail": "docs/DETAIL.md"
+	}
+}

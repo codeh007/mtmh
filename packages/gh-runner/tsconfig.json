@@ -1,5 +1,4 @@
 {
-	"extends": "../../tsconfig.base.json",
-	"compilerOptions": { "types": ["node", "react"] },
-	"include": ["src"]
+	"extends": "../../tsconfig.bundle.json",
+	"compilerOptions": { "types": ["node", "react"] }
 }

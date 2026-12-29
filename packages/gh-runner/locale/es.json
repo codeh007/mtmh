@@ -1,0 +1,7 @@
+{
+	"meta": {
+		"title": "Ejecutores de GitHub Actions",
+		"description": "Abre Runners para gestionar ejecutores de un solo uso para un único repositorio de confianza. Los trabajos usan Docker en modo privilegiado en un host Linux x64.",
+		"detail": "docs/DETAIL.md"
+	}
+}

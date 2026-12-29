@@ -160,9 +160,62 @@ async function smokeRunners(page) {
 	await click("Cancel");
 	await click("Check access");
 	await page.getByText(/GitHub request failed/).waitFor();
-	await click("Plugins");
-	await page.getByText("mtmh-gh-runner").first().click();
-	assert.equal(await repo.inputValue(), "octo/demo");
+}
+
+async function smokePlugins(page) {
+	const rpc = rpcFor(page);
+	const bundles = await rpc("pluginManager/listBundles", {
+		options: { names: packages },
+	});
+	await page.getByRole("button", { name: "Plugins", exact: true }).click();
+	for (const name of packages) {
+		const bundle = bundles.find((item) => item.name === name);
+		assert(
+			bundle?.installed && bundle.enabled && !bundle.error,
+			`Unavailable plugin: ${name}`,
+		);
+		const { meta } = bundle;
+		assert(
+			meta?.icon && !meta.error,
+			`${name}: ${meta?.error ?? "missing icon"}`,
+		);
+		for (const lang of ["en", "zh", "de", "es", "fr", "ja", "pt", "ru"]) {
+			assert(
+				meta.title?.[lang] && meta.description?.[lang],
+				`${name}: missing ${lang} metadata`,
+			);
+		}
+		const [en, zh] = await Promise.all(
+			["en-US", "zh-CN"].map((language) =>
+				rpc("pluginManager/readBundleDetail", { name, language }),
+			),
+		);
+		assert.equal(en.origin, "locale", `${name}: missing English overview`);
+		assert.equal(zh.origin, "locale", `${name}: missing Chinese overview`);
+		assert.notEqual(zh.markdown, en.markdown, `${name}: untranslated overview`);
+		const title = { name: meta.title.en, exact: true };
+		const card = page.getByRole("button", title);
+		await card.locator("img").evaluate((image) => image.decode());
+		await card.click();
+		if (name === "mtmh-gh-runner") {
+			const repo = page.getByRole("textbox", { name: "GitHub repository" });
+			assert.equal(await repo.inputValue(), "octo/demo");
+		}
+		await page
+			.getByRole("tablist", title)
+			.getByRole("tab", { name: "Overview" })
+			.click();
+		const previews = page
+			.getByRole("tabpanel", { name: "Overview" })
+			.getByRole("img");
+		await previews.first().waitFor();
+		for (const preview of await previews.all()) {
+			await preview.evaluate((image) => image.decode());
+		}
+		console.log(
+			`Installed ${name}: localized metadata, icon and overview screenshot`,
+		);
+	}
 }
 
 const browser = await chromium.launch();
@@ -240,6 +293,7 @@ try {
 			"Installed Preset author: native tool returned a draft without activating it",
 		);
 		await smokeRunners(page);
+		await smokePlugins(page);
 		console.log(
 			"Installed Runners: panel, conflicting edits, start confirmation and plugin settings",
 		);

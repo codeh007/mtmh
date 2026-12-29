@@ -8,7 +8,7 @@ import type {
 } from "@deepseek-ai/dsh-typert-protocol";
 import { createTypertRemoteInfo } from "@deepseek-ai/dsh-typert-protocol/remote-info";
 import { z } from "zod";
-import type { RunnerConfig, Snapshot } from "./types.ts";
+import type { RunnerConfig, Snapshot } from "./types.js";
 
 declare module "@deepseek-ai/dsh-typert-protocol" {
 	interface TypertRemoteMap {

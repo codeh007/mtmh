@@ -1,0 +1,7 @@
+{
+	"meta": {
+		"title": "Exécuteurs GitHub Actions",
+		"description": "Ouvrez Runners pour gérer des exécuteurs à usage unique pour un seul dépôt de confiance. Les tâches utilisent Docker en mode privilégié sur un hôte Linux x64.",
+		"detail": "docs/DETAIL.md"
+	}
+}

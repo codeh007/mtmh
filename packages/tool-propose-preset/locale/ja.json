@@ -1,0 +1,7 @@
+{
+	"meta": {
+		"title": "プリセットの下書き",
+		"description": "新しいセッションで Preset author を選ぶと、再利用できるプリセットの下書きを作成できます。propose_preset は確認用の下書きを返すだけで、保存も有効化もしません。",
+		"detail": "docs/DETAIL.md"
+	}
+}

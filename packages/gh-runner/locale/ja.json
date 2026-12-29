@@ -1,0 +1,7 @@
+{
+	"meta": {
+		"title": "GitHub Actions ランナー",
+		"description": "Runners で、信頼できる 1 つのリポジトリ専用の使い捨てランナーを管理します。ジョブは Linux x64 ホストで特権モードの Docker を使って実行されます。",
+		"detail": "docs/DETAIL.md"
+	}
+}

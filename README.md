@@ -1,12 +1,16 @@
 # mtmh
 
-Optional plugins for official DeepSeek Harness Web.
+Optional plugins for DeepSeek Harness Web `0.4.0-rc.1` on Node.js 26. Install just the ones you need.
 
-- [Developer docs](packages/docs/README.md) adds `/docs` and optional OpenAPI search.
-- [GitHub Actions runners](packages/gh-runner/README.md) manages a pool of single-job runners on a trusted Linux host.
-- [Preset author](packages/tool-propose-preset/README.md) drafts reusable presets without modifying your profile.
+| Plugin                                                  | Where to start                                           | Requirements                                                                    |
+| ------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| [Developer docs](packages/docs/README.md)               | Type `/docs` to search public guides in Chinese.         | A public, same-origin OpenAPI 3.1 document adds API search.                     |
+| [GitHub Actions runners](packages/gh-runner/README.md)  | Open **Runners** to manage a pool of single-job runners. | Dedicated Linux x64 host, Docker, `flock`, GitHub CLI and a trusted repository. |
+| [Preset author](packages/tool-propose-preset/README.md) | Choose **Preset author** to draft a conversation preset. | Review and save the entry yourself to activate it.                              |
 
-These plugins target DSH `0.4.0-rc.1`. Hosts that embed DSH must supply the same services and explicitly support the plugin's platform requirements.
+Each guide includes a screenshot, installation from a local archive, and removal instructions. Run the packing commands from the root of this checkout with pnpm 11. The source subdirectories are not prebuilt plugins. Once published, release candidates use the npm `next` tag, not `latest`; use the exact version in the guide.
+
+Hosts that embed DSH must supply the same services and support the plugin's platform requirements.
 
 [`mtmh-cloudflare@0.2.4`](https://www.npmjs.com/package/mtmh-cloudflare/v/0.2.4) is a separate Cloudflare host pinned to DSH `0.3.0-rc.4`, not an extension for DSH Web.
 
