@@ -10,6 +10,10 @@ on:
         description: Exact package and version to publish (name@version)
         required: true
         type: string
+      stage:
+        description: Stage a new package for its first npm maintainer approval
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -22,7 +26,8 @@ jobs:
       package: ${{ steps.select.outputs.package }}
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - &checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
@@ -55,7 +60,7 @@ jobs:
 
   publish:
     needs: check
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.check.outputs.package != ''
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.check.outputs.package != '' && !inputs.stage
     name: Publish ${{ inputs.package }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -63,22 +68,43 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    concurrency:
+    concurrency: &npm-package
       group: npm-${{ fromJSON(needs.check.outputs.package).name }}
       queue: max
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-        with:
-          persist-credentials: false
+      - *checkout
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version-file: package.json
           package-manager-cache: false
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+      - &download
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
           artifact-ids: ${{ needs.check.outputs.artifact-id }}
           path: ${{ runner.temp }}/package-release
-      - run: node scripts/release/publish.mjs
+      - run: node scripts/release/publish.mjs publish
         env:
           PACKAGE: ${{ needs.check.outputs.package }}
           RELEASE_DIR: ${{ runner.temp }}/package-release
+
+  stage:
+    needs: check
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.check.outputs.package != '' && inputs.stage
+    name: Stage ${{ inputs.package }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm-stage
+    concurrency: *npm-package
+    steps:
+      - *checkout
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+          registry-url: https://registry.npmjs.org/
+      - *download
+      - run: node scripts/release/publish.mjs stage
+        env:
+          PACKAGE: ${{ needs.check.outputs.package }}
+          RELEASE_DIR: ${{ runner.temp }}/package-release
+          NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
