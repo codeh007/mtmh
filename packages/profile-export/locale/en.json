@@ -1,0 +1,17 @@
+{
+	"meta": {
+		"title": "Profile export for DSH Web",
+		"description": "Download a private JSON backup of your DSH Web plugin choices and controlled settings. Export only; this plugin does not restore data.",
+		"detail": "docs/DETAIL.md"
+	},
+	"ui": {
+		"title": "Customization export",
+		"description": "Download your plugin choices and settings changes as JSON. Some hosts report all editable switches, including unchanged ones.",
+		"privacy": "The file may contain private text from settings. Review and store it safely. Secrets and model provider settings are excluded.",
+		"export": "Download customization",
+		"working": "Preparing download…",
+		"success": "Customization downloaded.",
+		"denied": "Sign in as the Host owner to export customization.",
+		"failed": "Could not download customization. Check your connection and try again."
+	}
+}

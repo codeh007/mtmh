@@ -1,0 +1,17 @@
+{
+	"meta": {
+		"title": "Export du profil DSH Web",
+		"description": "Téléchargez vos choix de plugins et vos modifications de paramètres au format JSON. Certains hôtes indiquent tous les interrupteurs modifiables, même ceux qui n’ont pas changé.",
+		"detail": "docs/DETAIL.md"
+	},
+	"ui": {
+		"title": "Exporter la configuration",
+		"description": "Téléchargez vos choix de plugins et vos modifications de paramètres au format JSON. Certains hôtes indiquent tous les interrupteurs modifiables, même ceux qui n’ont pas changé.",
+		"privacy": "Le fichier peut contenir du texte privé provenant des paramètres. Vérifiez-le et conservez-le en lieu sûr. Les secrets et les paramètres des fournisseurs de modèles sont exclus.",
+		"export": "Télécharger la configuration",
+		"working": "Préparation du téléchargement…",
+		"success": "Configuration téléchargée.",
+		"denied": "Connectez-vous en tant que propriétaire de l’hôte pour exporter la configuration.",
+		"failed": "Impossible de télécharger la configuration. Vérifiez votre connexion et réessayez."
+	}
+}

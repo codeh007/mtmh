@@ -1,0 +1,5 @@
+{
+	"extends": "../../tsconfig.bundle.json",
+	"compilerOptions": { "types": ["react"] },
+	"include": ["src/client.tsx"]
+}

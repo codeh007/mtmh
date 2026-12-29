@@ -29,6 +29,7 @@ const packages = [
 	"mtmh-docs",
 	"mtmh-gh-runner",
 	"mtmh-plugin-index",
+	"mtmh-profile-export",
 	"mtmh-tool-propose-preset",
 ];
 const archives = packages.map((name) => {
@@ -207,7 +208,7 @@ async function smokeRunners(page) {
 	await page.getByText(/GitHub request failed/).waitFor();
 }
 
-async function smokeIndex(page, origin) {
+async function smokeSettings(page, origin) {
 	const url = `${origin}/indexes/team/index.json`;
 	const button = (name) => page.getByRole("button", { name, exact: true });
 	await button("Account menu").click();
@@ -228,11 +229,43 @@ async function smokeIndex(page, origin) {
 	const index = await fetch(url, { redirect: "error" });
 	assert.equal(index.status, 200);
 	assert.equal((await index.json()).title, "Reviewed releases");
+	console.log("Installed Plugin index: only the confirmed draft is public");
+
+	await button("Customization export").click();
+	await rpcFor(page)("settings/update", {
+		ns: "agent-loop",
+		patch: { maxParallelToolCalls: 1 },
+	});
+	const [download] = await Promise.all([
+		page.waitForEvent("download"),
+		button("Download customization").click(),
+	]);
+	assert.equal(
+		download.suggestedFilename(),
+		"mtmharness-customization-v1.json",
+	);
+	const bundle = JSON.parse(readFileSync(await download.path(), "utf8"));
+	assert.equal(bundle.kind, "mtmharness.customization");
+	assert.equal(bundle.schemaVersion, 1);
+	assert(bundle.bundleOrder.includes("mtmh-profile-export"));
+	assert(
+		bundle.settings.some(
+			({ entryId, fields }) =>
+				entryId === "agent-loop" &&
+				fields.some(
+					({ path, value }) =>
+						path.join(".") === "maxParallelToolCalls" && value === 1,
+				),
+		),
+	);
+	await page.getByText("Customization downloaded.", { exact: true }).waitFor();
 	await page
 		.getByRole("dialog", { name: "Settings" })
 		.getByRole("button", { name: "Close", exact: true })
 		.click();
-	console.log("Installed Plugin index: only the confirmed draft is public");
+	console.log(
+		"Installed Customization export: owner downloaded a versioned JSON snapshot",
+	);
 }
 
 async function smokePlugins(page) {
@@ -365,7 +398,7 @@ try {
 		console.log(
 			"Installed Preset author: native tool returned a draft without activating it",
 		);
-		await smokeIndex(page, origin);
+		await smokeSettings(page, origin);
 		await smokeRunners(page);
 		await smokePlugins(page);
 		console.log(
@@ -402,6 +435,10 @@ try {
 			"application/json",
 		);
 		console.log("Removed plugins: the public docs index is no longer served");
+		const snapshot = await page.request.get(
+			`${origin}/api/customization/export`,
+		);
+		assert.equal(snapshot.status(), 404);
 		await smokePreset(page, model);
 	});
 	console.log(
