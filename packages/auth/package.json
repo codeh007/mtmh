@@ -1,0 +1,98 @@
+{
+	"name": "mtmh-auth",
+	"version": "0.1.0-rc.1",
+	"description": "Password-protected access and account management for DeepSeek Harness Web.",
+	"keywords": [
+		"dsh-plugin",
+		"deepseek-harness",
+		"authentication",
+		"access-control"
+	],
+	"author": "mtmh contributors",
+	"license": "MIT",
+	"homepage": "https://github.com/codeh007/mtmh/tree/main/packages/auth#readme",
+	"bugs": "https://github.com/codeh007/mtmh/issues",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/codeh007/mtmh.git",
+		"directory": "packages/auth"
+	},
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./dist/host.d.ts",
+			"default": "./dist/host.js"
+		},
+		"./client": {
+			"types": "./dist/client.d.ts",
+			"default": "./dist/client.js"
+		},
+		"./package.json": "./package.json",
+		"./locale/*.json": "./locale/*.json",
+		"./icon": "./icon.png"
+	},
+	"files": [
+		"dist",
+		"cordis.patch.yml",
+		"locale/*.json",
+		"docs",
+		"icon.png",
+		"README.md",
+		"screenshots.json"
+	],
+	"scripts": {
+		"prepack": "node ../../scripts/build.ts && tsc",
+		"test": "node --test"
+	},
+	"engines": {
+		"node": "26.x",
+		"dsh": "0.4.0-rc.1"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"dsh": {
+		"bundle": {
+			"patch": "./cordis.patch.yml",
+			"workerd": true
+		},
+		"client": {
+			"platform": "web",
+			"inject": [
+				"@deepseek-ai/dsh-client-ui-settings",
+				"@deepseek-ai/dsh-client-ui-renderer",
+				"@deepseek-ai/dsh-client-ui-slots",
+				"@deepseek-ai/dsh-client-locale"
+			]
+		}
+	},
+	"peerDependencies": {
+		"@deepseek-ai/cordis": "4.3.0",
+		"@deepseek-ai/dsh-storage-domain": "0.4.0-rc.1"
+	},
+	"peerDependenciesMeta": {
+		"@deepseek-ai/cordis": {
+			"optional": true
+		},
+		"@deepseek-ai/dsh-storage-domain": {
+			"optional": true
+		}
+	},
+	"devDependencies": {
+		"@deepseek-ai/cordis": "4.3.0",
+		"@types/react": "19.3.4",
+		"@deepseek-ai/dsh-client-locale": "0.4.0-rc.1",
+		"@deepseek-ai/dsh-client-connection": "0.4.0-rc.1",
+		"@deepseek-ai/dsh-client-ui-renderer": "0.4.0-rc.1",
+		"@deepseek-ai/dsh-client-ui-settings": "0.4.0-rc.1",
+		"@deepseek-ai/dsh-client-ui-slots": "0.4.0-rc.1",
+		"@deepseek-ai/dsh-host-webserver": "0.4.0-rc.1",
+		"@deepseek-ai/dsh-storage-domain": "0.4.0-rc.1",
+		"@deepseek-ai/dsh-typert-protocol": "0.4.0-rc.1",
+		"@deepseek-ai/dsh-api-remote-access": "0.4.0-rc.1",
+		"react": "19.3.1"
+	},
+	"dependencies": {
+		"zod": "4.6.6"
+	}
+}
