@@ -212,8 +212,17 @@ test("public search opens a live operation without loading external page assets"
 	assert.deepEqual(requests, Array(4).fill("/openapi.json"));
 });
 
-test("the Web command finds live operations, opens a direct link and unregisters", async (t) => {
-	const { origin, activate } = await start(t);
+test("the Web command lists only routable operations, opens a direct link and unregisters", async (t) => {
+	const { origin, activate, setContract } = await start(t);
+	setContract({
+		...initialContract,
+		paths: {
+			...initialContract.paths,
+			"/api/anonymous": operation(undefined, "No operation ID"),
+			"/api/index": operation("index.html", "Reserved"),
+			"/api/search": operation("search.json", "Reserved"),
+		},
+	});
 	await activate();
 	const ctx = new Context();
 	t.after(() => ctx.fiber.dispose());
@@ -251,6 +260,12 @@ test("the Web command finds live operations, opens a direct link and unregisters
 	assert.equal(command.name, "docs");
 	const options = await command.ui.options({}, new AbortController().signal);
 	assert.ok(options.some(({ id }) => id === "/docs/"));
+	assert.deepEqual(
+		Array.from(options, ({ id }) => id).filter((id) =>
+			id.startsWith("/docs/api/"),
+		),
+		["/docs/api/fixtureExisting"],
+	);
 	const selected = options.find(({ label }) =>
 		label.includes("fixtureExisting"),
 	);

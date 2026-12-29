@@ -1,5 +1,6 @@
 import type { Context } from "@deepseek-ai/cordis";
 import type { WebResourceRoute } from "@deepseek-ai/dsh-host-webserver";
+import { isRoutableOperationId } from "./api.js";
 
 export const name = "mtmh-docs";
 export const inject = ["webServer"];
@@ -26,12 +27,7 @@ function operationId(page: string): string | undefined {
 	if (!match) return undefined;
 	try {
 		const id = decodeURIComponent(match[1]);
-		if (
-			id !== "index.html" &&
-			id !== "search.json" &&
-			/^[A-Za-z0-9_~-][A-Za-z0-9._~-]*$/.test(id)
-		)
-			return id;
+		if (isRoutableOperationId(id)) return id;
 	} catch {}
 	return undefined;
 }

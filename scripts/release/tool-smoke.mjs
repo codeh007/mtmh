@@ -4,19 +4,29 @@ import { createServer } from "node:http";
 import { json } from "node:stream/consumers";
 import { setTimeout } from "node:timers/promises";
 
-const proposal = {
-	type: "tool_use",
-	id: "preset-smoke",
-	name: "propose_preset",
-	input: {
-		id: "proofreader",
-		name: "Proofreader",
-		instructions: "Correct typos.",
-		tools: ["todo"],
+const calls = {
+	proposal: {
+		name: "propose_preset",
+		input: {
+			id: "proofreader",
+			name: "Proofreader",
+			instructions: "Correct typos.",
+			tools: ["todo"],
+		},
 	},
+	proofreader: {
+		name: "todo_write",
+		input: { todos: [{ content: "Correct typos", status: "completed" }] },
+	},
+	runner: { name: "gh_runner_status", input: {} },
 };
 
-export async function toolModel(call = proposal) {
+export async function toolModel(scenario) {
+	const call = {
+		type: "tool_use",
+		id: `${scenario}-smoke`,
+		...calls[scenario],
+	};
 	const { promise: result, resolve, reject } = Promise.withResolvers();
 	const offered = Promise.withResolvers();
 	const server = createServer(async (request, response) => {
@@ -58,6 +68,7 @@ export async function toolModel(call = proposal) {
 	await once(server, "listening");
 	return {
 		url: `http://127.0.0.1:${server.address().port}`,
+		scenario,
 		offered: offered.promise,
 		result,
 		[Symbol.asyncDispose]: () => server[Symbol.asyncDispose](),
@@ -99,18 +110,19 @@ async function ask(rpc, sessionId, text, result) {
 	]);
 	assert(output, `No tool result for: ${text}`);
 	assert.equal(output.is_error, false, JSON.stringify(output.content));
-	return JSON.parse(output.content[0].text);
+	return output;
 }
 
 export async function smokeRunnerStatus(page, model) {
 	const rpc = rpcFor(page);
 	const { sessionId } = await rpc("session/create", { request: {} });
-	const status = await ask(
+	const output = await ask(
 		rpc,
 		sessionId,
 		"Check runner status.",
 		model.result,
 	);
+	const status = JSON.parse(output.content[0].text);
 	assert.equal(status.repository, "octo/demo");
 	assert.equal(status.concurrency, 2);
 	assert.equal(status.enabled, false);
@@ -118,20 +130,32 @@ export async function smokeRunnerStatus(page, model) {
 	assert(!(await model.offered).includes("gh_runner_manage"));
 }
 
-export async function smokePreset(page, result) {
+export async function smokePreset(page, { scenario: preset, result }) {
 	const rpc = rpcFor(page);
 	const roster = await rpc("agentPresets/list", {});
-	assert(roster.presets.some(({ id, broken }) => id === "proposal" && !broken));
+	assert(roster.presets.some(({ id, broken }) => id === preset && !broken));
+	if (preset === "proofreader")
+		assert(!roster.presets.some(({ id }) => id === "proposal"));
 	const { sessionId, agentPreset } = await rpc("session/create", {
-		request: { agentPreset: "proposal" },
+		request: { agentPreset: preset },
 	});
-	assert.equal(agentPreset, "proposal");
-	const draft = await ask(
+	assert.equal(agentPreset, preset);
+	const output = await ask(
 		rpc,
 		sessionId,
-		"Draft a proofreader with a todo list.",
+		preset === "proposal"
+			? "Draft a proofreader with a todo list."
+			: "Mark the typo correction as complete.",
 		result,
 	);
+	if (preset === "proofreader") {
+		const { values } = await rpc("session/projections", {
+			request: { sessionId },
+		});
+		assert.deepEqual(values.todos, calls.proofreader.input.todos);
+		return;
+	}
+	const draft = JSON.parse(output.content[0].text);
 	assert.deepEqual(draft, {
 		id: "preset-proofreader",
 		name: "@deepseek-ai/dsh-agent-preset",
@@ -153,4 +177,5 @@ export async function smokePreset(page, result) {
 		},
 	});
 	assert.deepEqual(await rpc("agentPresets/list", {}), roster);
+	return draft;
 }

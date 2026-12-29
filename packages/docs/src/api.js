@@ -15,7 +15,15 @@ const pathFields = new Set([
 	"servers",
 	"parameters",
 ]);
-const operationIdPattern = /^[A-Za-z0-9_~-][A-Za-z0-9._~-]*$/;
+
+export function isRoutableOperationId(id) {
+	return (
+		typeof id === "string" &&
+		id !== "index.html" &&
+		id !== "search.json" &&
+		/^[A-Za-z0-9_~-][A-Za-z0-9._~-]*$/.test(id)
+	);
+}
 
 function isRecord(value) {
 	return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -53,13 +61,7 @@ function operationRows(spec) {
 				throw new Error(`契约操作无效：${verb.toUpperCase()} ${requestPath}`);
 			const entry = resolve(rawEntry);
 			const operationId = entry?.operationId;
-			if (
-				typeof operationId !== "string" ||
-				!operationIdPattern.test(operationId)
-			)
-				throw new Error(
-					`契约 operationId 无效：${verb.toUpperCase()} ${requestPath}`,
-				);
+			if (!isRoutableOperationId(operationId)) continue;
 			if (rows.has(operationId))
 				throw new Error(`契约 operationId 重复：${operationId}`);
 			const summary = typeof entry.summary === "string" ? entry.summary : "";
