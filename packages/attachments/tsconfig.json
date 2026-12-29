@@ -1,0 +1,11 @@
+{
+	"extends": "../../tsconfig.bundle.json",
+	"compilerOptions": {
+		"paths": {
+			"@deepseek-ai/dsh-typert-protocol": [
+				"./node_modules/@deepseek-ai/dsh-typert-protocol"
+			]
+		}
+	},
+	"include": ["src/host.ts"]
+}

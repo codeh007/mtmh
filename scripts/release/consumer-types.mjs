@@ -14,6 +14,7 @@ import { join, resolve } from "node:path";
 const root = resolve(import.meta.dirname, "../..");
 const release = resolve(process.env.RELEASE_DIR ?? ".tmp/npm");
 const packages = new Map([
+	["mtmh-attachments", "packages/attachments"],
 	["mtmh-docs", "packages/docs"],
 	["mtmh-gh-runner", "packages/gh-runner"],
 	["mtmh-tool-propose-preset", "packages/tool-propose-preset"],
@@ -43,7 +44,9 @@ try {
 
 	writeFileSync(
 		join(consumer, "index.mts"),
-		`import { route } from "mtmh-docs";
+		`import type * as Attachments from "mtmh-attachments";
+import type * as AttachmentClient from "mtmh-attachments/client";
+import { route } from "mtmh-docs";
 import type * as DocsClient from "mtmh-docs/client";
 import Runners from "mtmh-gh-runner";
 import type * as RunnerClient from "mtmh-gh-runner/client";
@@ -54,6 +57,8 @@ const routePath: string = route.path;
 const check: (repository: string, signal: AbortSignal) => Promise<string> =
 	Runners.prototype.check;
 const names: string[] = [...Runners.inject, TYPERT.package];
+type AttachmentArgs = Parameters<typeof Attachments.apply>;
+type AttachmentClientArgs = Parameters<typeof AttachmentClient.apply>;
 type DocsClientArgs = Parameters<typeof DocsClient.apply>;
 type RunnerClientArgs = Parameters<typeof RunnerClient.apply>;
 type PresetArgs = Parameters<typeof apply>;
