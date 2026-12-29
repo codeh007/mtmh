@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright";
 import { readArchive } from "./archive.mjs";
+import { smokeAuth } from "./smoke-auth.mjs";
 import {
 	rpcFor,
 	smokePreset,
@@ -22,6 +23,7 @@ const release = resolve(process.env.RELEASE_DIR ?? ".tmp/npm");
 const dshVersion = "0.4.0-rc.1";
 const checked = JSON.parse(readFileSync(join(release, "checked.json"), "utf8"));
 const packages = [
+	"mtmh-auth",
 	"mtmh-docs",
 	"mtmh-gh-runner",
 	"mtmh-plugin-index",
@@ -333,7 +335,10 @@ try {
 		);
 		return draft;
 	});
-	await web("runner", smokeRunnerStatus);
+	await web("runner", async (page, model, origin) => {
+		await smokeRunnerStatus(page, model);
+		await smokeAuth(page, origin);
+	});
 	console.log(
 		"Restarted Runners: standard conversation can read the saved pool but cannot manage it",
 	);
