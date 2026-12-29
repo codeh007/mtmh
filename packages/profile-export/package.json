@@ -1,0 +1,91 @@
+{
+	"name": "mtmh-profile-export",
+	"version": "0.1.0-rc.1",
+	"description": "Download plugin choices and editable settings from DeepSeek Harness Web as a JSON file.",
+	"keywords": [
+		"dsh-plugin",
+		"deepseek-harness",
+		"mtmh",
+		"profile",
+		"settings"
+	],
+	"author": "mtmh contributors",
+	"license": "MIT",
+	"homepage": "https://github.com/codeh007/mtmh/tree/main/packages/profile-export#readme",
+	"bugs": {
+		"url": "https://github.com/codeh007/mtmh/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/codeh007/mtmh.git",
+		"directory": "packages/profile-export"
+	},
+	"type": "module",
+	"exports": {
+		".": {
+			"types": "./dist/host.d.ts",
+			"default": "./dist/host.js"
+		},
+		"./client": {
+			"types": "./dist/client.d.ts",
+			"default": "./dist/client.js"
+		},
+		"./package.json": "./package.json",
+		"./locale/*.json": "./locale/*.json",
+		"./icon": "./icon.png"
+	},
+	"files": [
+		"dist",
+		"cordis.patch.yml",
+		"locale/*.json",
+		"docs",
+		"icon.png",
+		"README.md"
+	],
+	"scripts": {
+		"prepack": "node ../../scripts/build.ts && tsc && tsc -p tsconfig.client.json",
+		"test": "node --test"
+	},
+	"engines": {
+		"node": "26.x",
+		"dsh": "0.4.0-rc.1"
+	},
+	"publishConfig": {
+		"access": "public"
+	},
+	"dsh": {
+		"bundle": {
+			"patch": "./cordis.patch.yml",
+			"workerd": true
+		},
+		"client": {
+			"platform": "web",
+			"inject": [
+				"@deepseek-ai/dsh-client-ui-settings"
+			]
+		}
+	},
+	"peerDependencies": {
+		"@deepseek-ai/cordis": "4.3.0"
+	},
+	"peerDependenciesMeta": {
+		"@deepseek-ai/cordis": {
+			"optional": true
+		}
+	},
+	"devDependencies": {
+		"@deepseek-ai/cordis": "4.3.0",
+		"@deepseek-ai/dsh-client-connection": "0.4.0-rc.1",
+		"@deepseek-ai/dsh-client-locale": "0.4.0-rc.1",
+		"@deepseek-ai/dsh-client-ui-primitives": "0.4.0-rc.1",
+		"@deepseek-ai/dsh-client-ui-renderer": "0.4.0-rc.1",
+		"@deepseek-ai/dsh-client-ui-settings": "0.4.0-rc.1",
+		"@deepseek-ai/dsh-client-ui-slots": "0.4.0-rc.1",
+		"@deepseek-ai/dsh-config-editor": "0.4.0-rc.1",
+		"@deepseek-ai/dsh-llm": "0.4.0-rc.1",
+		"@deepseek-ai/dsh-plugin-manager": "0.4.0-rc.1",
+		"@deepseek-ai/dsh-settings": "0.4.0-rc.1",
+		"@types/react": "19.3.4",
+		"react": "19.3.1"
+	}
+}

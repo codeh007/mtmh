@@ -1,0 +1,17 @@
+{
+	"meta": {
+		"title": "Exportação do perfil do DSH Web",
+		"description": "Baixe suas escolhas de plugins e alterações de configurações em JSON. Alguns hosts informam todos os controles editáveis, inclusive os que não foram alterados.",
+		"detail": "docs/DETAIL.md"
+	},
+	"ui": {
+		"title": "Exportar personalização",
+		"description": "Baixe suas escolhas de plugins e alterações de configurações em JSON. Alguns hosts informam todos os controles editáveis, inclusive os que não foram alterados.",
+		"privacy": "O arquivo pode conter texto privado das configurações. Revise-o e guarde-o com segurança. Segredos e configurações de provedores de modelos são excluídos.",
+		"export": "Baixar personalização",
+		"working": "Preparando download…",
+		"success": "Personalização baixada.",
+		"denied": "Entre como proprietário do Host para exportar a personalização.",
+		"failed": "Não foi possível baixar a personalização. Verifique a conexão e tente novamente."
+	}
+}

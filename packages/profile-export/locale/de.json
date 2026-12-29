@@ -1,0 +1,17 @@
+{
+	"meta": {
+		"title": "Profilexport für DSH Web",
+		"description": "Lade deine Plugin-Auswahl und Einstellungsänderungen als JSON herunter. Manche Hosts melden alle bearbeitbaren Schalter, auch unveränderte.",
+		"detail": "docs/DETAIL.md"
+	},
+	"ui": {
+		"title": "Export der Anpassungen",
+		"description": "Lade deine Plugin-Auswahl und Einstellungsänderungen als JSON herunter. Manche Hosts melden alle bearbeitbaren Schalter, auch unveränderte.",
+		"privacy": "Die Datei kann private Texte aus Einstellungen enthalten. Prüfe sie und bewahre sie sicher auf. Geheimnisse und Modellanbieter-Einstellungen sind ausgeschlossen.",
+		"export": "Anpassungen herunterladen",
+		"working": "Download wird vorbereitet…",
+		"success": "Anpassungen heruntergeladen.",
+		"denied": "Melde dich als Host-Eigentümer an, um Anpassungen zu exportieren.",
+		"failed": "Anpassungen konnten nicht heruntergeladen werden. Prüfe die Verbindung und versuche es erneut."
+	}
+}
