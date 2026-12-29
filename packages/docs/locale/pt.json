@@ -1,0 +1,7 @@
+{
+	"meta": {
+		"title": "Documentação para desenvolvedores",
+		"description": "Digite /docs para pesquisar nos guias públicos em chinês. Se o site publicar um documento OpenAPI 3.1, você também poderá pesquisar operações da API.",
+		"detail": "docs/DETAIL.md"
+	}
+}

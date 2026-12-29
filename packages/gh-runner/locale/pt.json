@@ -1,0 +1,7 @@
+{
+	"meta": {
+		"title": "Executores do GitHub Actions",
+		"description": "Abra Runners para gerenciar executores de uso único para um único repositório confiável. Os trabalhos usam o Docker em modo privilegiado em um host Linux x64.",
+		"detail": "docs/DETAIL.md"
+	}
+}

@@ -7,13 +7,13 @@ import type {} from "@deepseek-ai/dsh-client-ui-plugin-manager/client";
 import type {} from "@deepseek-ai/dsh-client-ui-renderer/client";
 import type {} from "@deepseek-ai/dsh-client-ui-sidebar/client";
 import { en, zh } from "./locale.ts";
-import { mountRemote } from "./remote.ts";
 import {
 	RunnerBadge,
 	type RunnerFace,
 	RunnerIcon,
 	RunnerPanel,
 } from "./runner-panel.tsx";
+import { mountRemote } from "./typert.ts";
 import { defaults, type Snapshot } from "./types.ts";
 
 const panel = "gh-runners" as MainPanelId;

@@ -1,8 +1,18 @@
 {
 	"name": "mtmh-tool-propose-preset",
 	"version": "0.1.0-rc.1",
-	"description": "Draft reusable DeepSeek Harness agent presets for review",
+	"description": "Draft reusable DeepSeek Harness presets for review without saving or activating them.",
+	"keywords": [
+		"dsh-plugin",
+		"deepseek-harness",
+		"mtmh",
+		"agent-preset",
+		"propose-preset"
+	],
+	"author": "mtmh contributors",
 	"license": "MIT",
+	"homepage": "https://github.com/codeh007/mtmh/tree/main/packages/tool-propose-preset#readme",
+	"bugs": "https://github.com/codeh007/mtmh/issues",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/codeh007/mtmh.git",
@@ -11,17 +21,23 @@
 	"type": "module",
 	"exports": {
 		".": {
-			"types": "./dist/index.d.ts",
-			"default": "./dist/index.js"
+			"types": "./dist/host.d.ts",
+			"default": "./dist/host.js"
 		},
-		"./package.json": "./package.json"
+		"./package.json": "./package.json",
+		"./locale/*.json": "./locale/*.json",
+		"./icon": "./icon.png"
 	},
 	"files": [
 		"dist",
-		"cordis.patch.yml"
+		"cordis.patch.yml",
+		"locale/*.json",
+		"docs",
+		"icon.png",
+		"README.md"
 	],
 	"scripts": {
-		"prepack": "pnpm exec tsc -p tsconfig.json",
+		"prepack": "node ../../scripts/build.ts && tsc",
 		"test": "node --test"
 	},
 	"engines": {

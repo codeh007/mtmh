@@ -1,0 +1,7 @@
+{
+	"meta": {
+		"title": "GitHub Actions 运行器",
+		"description": "在侧栏 Runners 管理单个受信任仓库的运行器池。每个运行器只接一个任务，工作流在 Linux x64 主机上使用特权 Docker 执行。",
+		"detail": "docs/DETAIL.zh.md"
+	}
+}

@@ -1,0 +1,7 @@
+{
+	"meta": {
+		"title": "Entwicklerdokumentation",
+		"description": "Mit /docs durchsuchen Sie öffentliche Anleitungen auf Chinesisch. Bietet die Website eine OpenAPI-3.1-Spezifikation an, finden Sie auch API-Operationen.",
+		"detail": "docs/DETAIL.md"
+	}
+}

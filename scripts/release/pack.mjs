@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { basename, join, normalize, resolve } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, join, matchesGlob, normalize, resolve } from "node:path";
 import { publint } from "publint";
 import { formatMessage } from "publint/utils";
 import { publicationTarget, readArchive } from "./archive.mjs";
@@ -17,19 +17,40 @@ function exportTargets(value) {
 		: Object.values(value ?? {}).filter((target) => typeof target === "string");
 }
 
-function checkExports(pkg, files) {
-	const published = new Set(files.map(({ path }) => normalize(path)));
+function checkFiles(pkg, files) {
+	const published = files.map(({ path }) => normalize(path));
 	for (const [name, value] of Object.entries(pkg.exports ?? {})) {
 		for (const target of exportTargets(value)) {
-			if (target.includes("*")) continue;
+			const pattern = normalize(target);
 			assert(
-				published.has(normalize(target)),
+				published.some((path) => matchesGlob(path, pattern)),
 				`${pkg.name} export ${name} is missing ${target}`,
 			);
 		}
 	}
 	if (pkg.dsh?.client?.platform === "web") {
 		assert(pkg.exports?.["./client"], `${pkg.name} is missing ./client`);
+	}
+	if (!pkg.dsh?.bundle) return;
+	for (const patch of [pkg.dsh.bundle.patch].flat()) {
+		assert(
+			published.includes(normalize(patch)),
+			`${pkg.name} is missing ${patch}`,
+		);
+	}
+	const list = join(pkg.repository.directory, "screenshots.json");
+	const screenshots = JSON.parse(readFileSync(list, "utf8"));
+	assert(
+		Array.isArray(screenshots) &&
+			screenshots.length > 0 &&
+			screenshots.length <= 8,
+		`Expected 1–8 screenshots in ${list}`,
+	);
+	for (const image of screenshots) {
+		assert(
+			published.includes(image),
+			`${pkg.name} is missing ${image} from ${list}`,
+		);
 	}
 }
 if (versions.size) {
@@ -63,13 +84,7 @@ if (versions.size) {
 			strict: true,
 		});
 		publicationTarget(pkg, record);
-		checkExports(pkg, files);
-		for (const patch of [pkg.dsh?.bundle?.patch ?? []].flat()) {
-			assert(
-				files.some(({ path }) => path === normalize(patch)),
-				`${name} is missing ${patch}`,
-			);
-		}
+		checkFiles(pkg, files);
 		for (const message of messages) console.error(formatMessage(message, pkg));
 		assert(
 			!messages.some((message) => message.type === "error"),
@@ -81,3 +96,8 @@ if (versions.size) {
 }
 checked.sort((a, b) => a.name.localeCompare(b.name, "en"));
 writeFileSync(join(directory, "checked.json"), JSON.stringify(checked));
+if (checked.some(({ name }) => name !== "mtmh-cloudflare"))
+	execFileSync(process.execPath, ["scripts/release/consumer-types.mjs"], {
+		stdio: "inherit",
+		env: { ...process.env, RELEASE_DIR: directory },
+	});

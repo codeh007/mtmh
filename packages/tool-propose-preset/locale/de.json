@@ -1,0 +1,7 @@
+{
+	"meta": {
+		"title": "Voreinstellungen entwerfen",
+		"description": "Wählen Sie in einer neuen Sitzung Preset author, um eine Voreinstellung zu entwerfen. Das Werkzeug propose_preset gibt den Entwurf zur Prüfung zurück, ohne ihn zu speichern oder zu aktivieren.",
+		"detail": "docs/DETAIL.md"
+	}
+}

@@ -4,6 +4,8 @@ Use **Runners** in the Web sidebar to run one pool of single-job, self-hosted ru
 
 **Use a dedicated Linux x64 machine and a trusted repository.** Jobs run code on this machine and can control a privileged Docker-in-Docker daemon. Do not run untrusted pull requests or fork workflows here. Labels route work; they do not restrict who can run it.
 
+![Paused octo/demo pool with concurrency set to three and read-only Agent access](docs/preview.png)
+
 ## Install
 
 Use official DSH Web `0.4.0-rc.1` on Node.js 26. The Host user needs `flock` (util-linux), a local Docker daemon, and GitHub CLI (`gh`) signed in to GitHub.com with repository admin access and permission to manage runners. Use `gh auth login --hostname github.com` on the Host, not in the Web form.
@@ -24,7 +26,7 @@ If migrating from `mtm-gh-runner`, let existing jobs finish and retire the old l
 
 ## Configure and monitor
 
-1. Open **Runners** or **Plugins → mtmh-gh-runner** as the Host owner. Enter `owner/repo`. Choose **Check access** to verify the login, repository, runner list and Docker without registering anything. Write access is exercised only when creating a runner.
+1. Open **Runners** or **Plugins → GitHub Actions runners → Settings** as the Host owner. Enter `owner/repo`. Choose **Check access** to verify the login, repository, runner list and Docker without registering anything. Write access is exercised only when creating a runner.
 2. Set **Concurrency** (1–32, default 1), **Runner group ID** (default 1) and any comma-separated labels. **Save settings** persists these in the Web profile. Each slot uses a runner (`ghcr.io/codeh007/mtm-gh-runner:0.3.5`, 6 GiB memory limit) and its own Docker 29 DinD daemon (2 GiB limit). Leave capacity for the Host.
 3. Choose **Start pool** and confirm the trust warning. New registrations get `self-hosted`, `linux`, `x64`, the repository name and your extra labels. For `octo/demo`, a workflow can use `runs-on: [self-hosted, linux, x64, demo]`. Registration is per repository, not account-wide.
 4. Compare **Target** with **Online** and **Busy**. Check **Last sync** and any errors before relying on counts. A job link appears when the Host can match a running job. Changes to labels or group apply to new runners. A fresh Docker data volume is used per job; the named `/opt/cache` volume persists per profile, repository and slot, even after uninstall.

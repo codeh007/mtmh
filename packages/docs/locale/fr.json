@@ -1,0 +1,7 @@
+{
+	"meta": {
+		"title": "Documentation pour les développeurs",
+		"description": "Saisissez /docs pour rechercher des guides publics en chinois. Si le site publie un document OpenAPI 3.1, vous pouvez aussi rechercher des opérations de l’API.",
+		"detail": "docs/DETAIL.md"
+	}
+}

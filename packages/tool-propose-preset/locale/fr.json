@@ -1,0 +1,7 @@
+{
+	"meta": {
+		"title": "Création de préréglages",
+		"description": "Choisissez Preset author dans une nouvelle session pour préparer un préréglage réutilisable. L’outil propose_preset vous soumet un brouillon sans l’enregistrer ni l’activer.",
+		"detail": "docs/DETAIL.md"
+	}
+}

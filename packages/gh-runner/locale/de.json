@@ -1,0 +1,7 @@
+{
+	"meta": {
+		"title": "GitHub Actions-Runner",
+		"description": "Verwalten Sie unter Runners Einmal-Runner für ein einzelnes vertrauenswürdiges Repository. Jobs laufen mit privilegiertem Docker auf einem Linux-x64-Host.",
+		"detail": "docs/DETAIL.md"
+	}
+}
