@@ -553,7 +553,6 @@ export async function apply(ctx: Context) {
 								: req.headers["x-mtm-login"];
 						if (
 							(table.size && !current) ||
-							(action === "manage" && table.size && !loginId) ||
 							(loginId != null && loginId !== current?.loginId)
 						)
 							return send(res, 401, "Sign in again.");
