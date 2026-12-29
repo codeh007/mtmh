@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright";
 import { readArchive } from "./archive.mjs";
+import { smokeAuth } from "./smoke-auth.mjs";
 import {
 	rpcFor,
 	smokePreset,
@@ -24,6 +25,7 @@ const dshVersion = "0.4.0-rc.1";
 const checked = JSON.parse(readFileSync(join(release, "checked.json"), "utf8"));
 const packages = [
 	"mtmh-attachments",
+	"mtmh-auth",
 	"mtmh-docs",
 	"mtmh-gh-runner",
 	"mtmh-tool-propose-preset",
@@ -341,13 +343,16 @@ try {
 		);
 		return draft;
 	});
-	await web("runner", smokeRunnerStatus);
-	console.log(
-		"Restarted Runners: standard conversation can read the saved pool but cannot manage it",
-	);
 	await web("attachment", smokeAttachment);
 	console.log(
 		"Installed Attachment history: uploaded file matches browser download and tool output",
+	);
+	await web("runner", async (page, model, origin) => {
+		await smokeRunnerStatus(page, model);
+		await smokeAuth(page, origin);
+	});
+	console.log(
+		"Restarted Runners: standard conversation can read the saved pool but cannot manage it",
 	);
 	plugin("remove", ...packages);
 	const [profile] = JSON.parse(plugin("list", "--depth", "0", "--json"));
