@@ -7,6 +7,7 @@ Optional plugins for DeepSeek Harness Web `0.4.0-rc.1` on Node.js 26. Install ju
 | [Developer docs](packages/docs/README.md)               | Type `/docs` to search public guides in Chinese.         | A public, same-origin OpenAPI 3.1 document adds API search.                     |
 | [GitHub Actions runners](packages/gh-runner/README.md)  | Open **Runners** to manage a pool of single-job runners. | Dedicated Linux x64 host, Docker, `flock`, GitHub CLI and a trusted repository. |
 | [Preset author](packages/tool-propose-preset/README.md) | Choose **Preset author** to draft a conversation preset. | Review and save the entry yourself to activate it.                              |
+| [Team plugin index](packages/plugin-index/README.md)    | Open **Settings → Plugin index** to publish a shortlist. | Only the publisher needs this plugin. The published index is public.            |
 
 Each guide includes a screenshot, installation from a local archive, and removal instructions. Run the packing commands from the root of this checkout with pnpm 11. The source subdirectories are not prebuilt plugins. Once published, release candidates use the npm `next` tag, not `latest`; use the exact version in the guide.
 

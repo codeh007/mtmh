@@ -1,0 +1,36 @@
+{
+	"meta": {
+		"title": "Índice de plugins del equipo",
+		"description": "Guarda un borrador privado en Ajustes y publica un índice que tu equipo pueda añadir a Descubrir. Cualquiera con el enlace podrá leerlo.",
+		"detail": "docs/DETAIL.md"
+	},
+	"ui": {
+		"title": "Índice de plugins",
+		"help": "Edita o pega un índice de formato 1. Guardar el borrador no cambia lo que ven los suscriptores.",
+		"draft": "Borrador privado (JSON)",
+		"sample": "Plugins del equipo",
+		"example": "Ejemplo de entrada de la lista plugins",
+		"unsaved": "Cambios sin guardar",
+		"saved": "Guardado · revisión {revision}",
+		"saveDraft": "Guardar borrador",
+		"publish": "Publicar índice",
+		"confirmPublish": "Revisa el borrador guardado y comprueba que no incluya datos privados. Cualquiera podrá leer el índice publicado sin iniciar sesión.",
+		"published": "Público · revisión {revision}",
+		"unpublished": "Sin publicar",
+		"copyURL": "Copiar URL del índice",
+		"withdraw": "Retirar índice",
+		"confirmWithdraw": "Los suscriptores ya no podrán consultar el índice. Se conservarán el borrador y los plugins instalados.",
+		"lock": "Bloquear edición",
+		"unlock": "Desbloquear edición",
+		"lockHint": "Bloquea la edición para impedir cambios sin interrumpir el acceso al índice. Desactivar el plugin suspende el acceso.",
+		"locked": "Edición bloqueada. El acceso público no cambia. Desbloquea la edición para editar, publicar o retirar el índice.",
+		"conflict": "El índice ha cambiado en otra ventana. Carga la última versión para compararla. Tus cambios seguirán en el editor.",
+		"reload": "Cargar última versión",
+		"compare": "Ver borrador guardado",
+		"useSaved": "Usar borrador guardado",
+		"limit": "El borrador y el índice publicado no pueden superar los {size} KiB cada uno.",
+		"invalid": "No se pudo publicar. Comprueba el formato del índice.",
+		"denied": "Inicia sesión como propietario para gestionar el índice.",
+		"failed": "No se pudo actualizar el índice. Comprueba la conexión e inténtalo de nuevo."
+	}
+}

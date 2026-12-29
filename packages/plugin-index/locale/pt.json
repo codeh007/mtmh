@@ -1,0 +1,36 @@
+{
+	"meta": {
+		"title": "Índice de plugins da equipe",
+		"description": "Salve um rascunho privado nas configurações e publique um índice para sua equipe adicionar em Descobrir. Qualquer pessoa com o link pode ler o índice publicado.",
+		"detail": "docs/DETAIL.md"
+	},
+	"ui": {
+		"title": "Índice de plugins",
+		"help": "Edite ou cole um índice no formato 1. Salvar o rascunho não altera o que os assinantes veem.",
+		"draft": "Rascunho privado (JSON)",
+		"sample": "Plugins da equipe",
+		"example": "Exemplo de item da lista plugins",
+		"unsaved": "Alterações não salvas",
+		"saved": "Salvo · revisão {revision}",
+		"saveDraft": "Salvar rascunho",
+		"publish": "Publicar índice",
+		"confirmPublish": "Revise o rascunho salvo abaixo e verifique se não há dados privados. Qualquer pessoa poderá ler o índice publicado sem fazer login.",
+		"published": "Público · revisão {revision}",
+		"unpublished": "Não publicado",
+		"copyURL": "Copiar URL do índice",
+		"withdraw": "Retirar índice",
+		"confirmWithdraw": "Os assinantes não poderão mais consultar o índice. O rascunho e os plugins instalados serão mantidos.",
+		"lock": "Bloquear edição",
+		"unlock": "Desbloquear edição",
+		"lockHint": "Bloqueie a edição para impedir alterações e manter o índice disponível. Desativar o plugin suspende o acesso.",
+		"locked": "Edição bloqueada. O acesso público não mudou. Desbloqueie para editar, publicar ou retirar o índice.",
+		"conflict": "O índice foi alterado em outra janela. Carregue a versão mais recente para comparar. Suas alterações continuarão no editor.",
+		"reload": "Carregar versão atual",
+		"compare": "Ver rascunho salvo",
+		"useSaved": "Usar rascunho salvo",
+		"limit": "O rascunho e o índice publicado não podem exceder {size} KiB cada.",
+		"invalid": "Não foi possível publicar. Verifique o formato do índice.",
+		"denied": "Entre como proprietário para gerenciar este índice.",
+		"failed": "Não foi possível atualizar o índice. Verifique a conexão e tente novamente."
+	}
+}

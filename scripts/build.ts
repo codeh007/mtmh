@@ -7,6 +7,7 @@ const client = pkg.dsh.client;
 const shared = { bundle: true, outdir: "dist", target: "es2022" };
 const entryPoints = ["src/host.ts"];
 if (pkg.exports["./typert"]) entryPoints.push("src/typert.ts");
+if (pkg.bin) entryPoints.push("src/cli.ts");
 
 await rm(shared.outdir, { recursive: true, force: true });
 const define: Record<string, string> = {};
@@ -19,7 +20,7 @@ await Promise.all([
 	build({
 		...shared,
 		entryPoints,
-		packages: "external",
+		external: Object.keys({ ...pkg.dependencies, ...pkg.peerDependencies }),
 		format: "esm",
 		platform: "node",
 		define,
@@ -27,7 +28,7 @@ await Promise.all([
 	client?.platform === "web" &&
 		build({
 			...shared,
-			entryPoints: ["src/client.ts"],
+			entryPoints: ["./src/client"],
 			format: "iife",
 			globalName: "client",
 			platform: "browser",
