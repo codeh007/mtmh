@@ -88,6 +88,16 @@ const link = {
 	textDecoration: "underline",
 };
 
+const loginId = (globalThis as { __MTM_LOGIN__?: string }).__MTM_LOGIN__;
+
+export function fileUrl(search: string) {
+	const path = `api/session/file${search}`;
+	if (!loginId) return path;
+	const url = new URL(path, location.origin);
+	url.searchParams.set("loginId", loginId);
+	return url.href;
+}
+
 function Attachment({
 	query,
 	name,
@@ -108,7 +118,7 @@ function Attachment({
 			</div>
 		);
 	}
-	const url = `api/session/file?${query}`;
+	const url = fileUrl(`?${query}`);
 	const Media = kind === "audio" || kind === "video" ? kind : null;
 	return (
 		<div>

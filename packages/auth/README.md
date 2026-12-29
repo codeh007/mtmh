@@ -1,8 +1,8 @@
 # Account access for DeepSeek Harness Web
 
-`mtmh-auth` adds password sign-in, first administrator setup, and account management to a DSH Web Host. Administrators can add members, disable or re-enable accounts, and reset passwords. Members currently have no per-session role and cannot create or use DSH sessions; their granted capabilities are limited to browsing the model and provider catalog, following workspaces, and listing commands.
+`mtmh-auth` adds password sign-in and invitation-only registration to a DSH Web Host. Members set their own passwords. The administrator can invite members, revoke invitations, and disable or re-enable accounts.
 
-![Account management and the form for adding a member](docs/preview.png)
+![Account management and the invitation form](docs/preview.png)
 
 ## Install
 
@@ -16,7 +16,15 @@ dsh plugin --profile web add "$PWD/.tmp/mtmh-auth-0.1.0-rc.1.tgz"
 
 Restart `dsh web` and open the normal DSH launch URL as the Host owner. While accounts are inactive, open **Settings → Access control** (or `/auth/manage`) to create the first administrator. Once activated, `/auth/login` is the sign-in page.
 
-Use a unique password of 12–128 characters. Account changes and password resets take effect immediately; resetting a password ends all sessions for that account.
+## Invite members and manage access
+
+1. Open `/auth/manage` as the administrator, enter the member’s email and choose **Create invitation**. Copy the code now; it is shown only once. Send it privately to the intended recipient. The code works once for 24 hours. It does not verify email ownership or recover an existing account.
+2. The recipient opens `/auth/login`, chooses **Use an invitation**, and enters the code and a unique password of 12–128 characters. On subsequent visits, sign in with the invited email and password.
+3. In `/auth/manage`, **Sign out** ends this login only. **Change password** requires your current password and signs you out on every device. There is no forgotten-password recovery. Disabling an account ends all its logins without deleting data; re-enabling requires a fresh sign-in.
+
+On upgrade, existing administrator accounts keep their identity. Members whose initial passwords were set by an administrator are locked; neither their passwords nor their old sessions grant access. Their emails remain reserved.
+
+On stock DSH, members can browse model and provider catalogs, follow workspaces and list commands. They cannot create or use DSH sessions or approve actions. Private workspaces require a host that provides them; the plugin alone does not create isolation.
 
 ## Remove
 

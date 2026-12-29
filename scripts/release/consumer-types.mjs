@@ -15,6 +15,7 @@ const root = resolve(import.meta.dirname, "../..");
 const release = resolve(process.env.RELEASE_DIR ?? ".tmp/npm");
 const packages = new Map([
 	["mtmh-attachments", "packages/attachments"],
+	["mtmh-auth", "packages/auth"],
 	["mtmh-docs", "packages/docs"],
 	["mtmh-gh-runner", "packages/gh-runner"],
 	["mtmh-plugin-index", "packages/plugin-index"],
@@ -48,6 +49,8 @@ try {
 		join(consumer, "index.mts"),
 		`import type * as Attachments from "mtmh-attachments";
 import type * as AttachmentClient from "mtmh-attachments/client";
+import type * as Auth from "mtmh-auth";
+import type * as AuthClient from "mtmh-auth/client";
 import { route } from "mtmh-docs";
 import type * as DocsClient from "mtmh-docs/client";
 import Runners from "mtmh-gh-runner";
@@ -65,6 +68,8 @@ const check: (repository: string, signal: AbortSignal) => Promise<string> =
 const names: string[] = [...Runners.inject, TYPERT.package];
 type AttachmentArgs = Parameters<typeof Attachments.apply>;
 type AttachmentClientArgs = Parameters<typeof AttachmentClient.apply>;
+type AuthArgs = Parameters<typeof Auth.apply>;
+type AuthClientArgs = Parameters<typeof AuthClient.apply>;
 type DocsClientArgs = Parameters<typeof DocsClient.apply>;
 type RunnerClientArgs = Parameters<typeof RunnerClient.apply>;
 type IndexHostArgs = Parameters<typeof IndexHost.apply>;

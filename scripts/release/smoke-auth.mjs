@@ -10,17 +10,18 @@ export async function smokeAuth(admin, origin) {
 		.getByRole("button", { name: "Create administrator", exact: true })
 		.click();
 	await admin.waitForURL(`${origin}/`);
-	await admin.goto(`${origin}/auth/manage`);
+	const ownerStatus = await admin.request.get(`${origin}/auth/status`);
+	assert.equal(ownerStatus.status(), 200);
+	const ownerLoginId = (await ownerStatus.json()).user.loginId;
+	await admin.goto(`${origin}/auth/manage?loginId=${ownerLoginId}`);
 	await admin.getByRole("heading", { name: "People", exact: true }).waitFor();
 	await admin.getByLabel("Email", { exact: true }).fill("member@example.test");
 	await admin
-		.getByLabel("Temporary password", { exact: true })
-		.fill("Member-password-2026");
-	await admin.getByRole("button", { name: "Add account", exact: true }).click();
-	await admin
-		.locator(".user")
-		.filter({ hasText: "member@example.test" })
-		.waitFor();
+		.getByRole("button", { name: "Create invitation", exact: true })
+		.click();
+	const issued = admin.locator("code");
+	await issued.waitFor();
+	const code = await issued.textContent();
 	const memberContext = await admin
 		.context()
 		.browser()
@@ -33,19 +34,22 @@ export async function smokeAuth(admin, origin) {
 		);
 		const member = await memberContext.newPage();
 		await member.goto(`${origin}/auth/login`);
+		await member.getByText("Use an invitation", { exact: true }).click();
+		await member.getByLabel("Invitation code").fill(code);
 		await member
-			.getByLabel("Email", { exact: true })
-			.fill("member@example.test");
-		await member
+			.locator("details")
 			.getByLabel("Password", { exact: true })
 			.fill("Member-password-2026");
-		await member.getByRole("button", { name: "Sign in", exact: true }).click();
+		await member
+			.getByRole("button", { name: "Create account", exact: true })
+			.click();
 		await member.waitForURL(`${origin}/`);
 		const status = await member.request.get(`${origin}/auth/status`);
 		assert.equal(status.status(), 200);
 		const memberInfo = await status.json();
 		assert.equal(memberInfo.user.admin, false);
 		assert.equal(memberInfo.users, undefined);
+		assert.equal(memberInfo.invites, undefined);
 		assert.equal(
 			(await member.request.get(`${origin}/indexes/team/manage`)).status(),
 			403,
@@ -55,7 +59,34 @@ export async function smokeAuth(admin, origin) {
 		});
 		assert.equal(published.status, 200);
 		assert.equal((await published.json()).title, "Reviewed releases");
-		await admin.goto(`${origin}/auth/manage`);
+		await member.goto(
+			`${origin}/auth/manage?loginId=${memberInfo.user.loginId}`,
+		);
+		await member.getByText("Change password", { exact: true }).click();
+		await member.getByLabel("Current password").fill("Member-password-2026");
+		await member.getByLabel("New password").fill("Member-password-2027");
+		await member.getByRole("button", { name: "Save password" }).click();
+		await member.waitForURL(`${origin}/auth/login`);
+		assert.equal(
+			(await member.request.get(`${origin}/auth/status`)).status(),
+			401,
+		);
+		async function signIn() {
+			await member
+				.getByLabel("Email", { exact: true })
+				.fill("member@example.test");
+			await member
+				.locator("form")
+				.filter({ hasText: "Sign in" })
+				.getByLabel("Password", { exact: true })
+				.fill("Member-password-2027");
+			await member
+				.getByRole("button", { name: "Sign in", exact: true })
+				.click();
+			await member.waitForURL(`${origin}/`);
+		}
+		await signIn();
+		await admin.goto(`${origin}/auth/manage?loginId=${ownerLoginId}`);
 		const memberRow = admin
 			.locator(".user")
 			.filter({ hasText: "member@example.test" });
@@ -76,28 +107,7 @@ export async function smokeAuth(admin, origin) {
 			.getByRole("button", { name: "Enable", exact: true })
 			.click();
 		await admin.getByRole("button", { name: "Disable", exact: true }).waitFor();
-		await admin
-			.locator(".user")
-			.filter({ hasText: "member@example.test" })
-			.getByRole("button", { name: "Reset password", exact: true })
-			.click();
-		await admin
-			.getByLabel("New password for member@example.test")
-			.fill("Member-password-2027");
-		await admin
-			.getByRole("button", { name: "Reset password", exact: true })
-			.last()
-			.click();
-		await admin.getByRole("heading", { name: "People", exact: true }).waitFor();
-		await member.goto(`${origin}/auth/login`);
-		await member
-			.getByLabel("Email", { exact: true })
-			.fill("member@example.test");
-		await member
-			.getByLabel("Password", { exact: true })
-			.fill("Member-password-2027");
-		await member.getByRole("button", { name: "Sign in", exact: true }).click();
-		await member.waitForURL(`${origin}/`);
+		await signIn();
 		await member.goto(`${origin}/auth/manage`);
 		await member.getByRole("button", { name: "Sign out", exact: true }).click();
 		await member.waitForURL(`${origin}/auth/login`);
@@ -106,7 +116,7 @@ export async function smokeAuth(admin, origin) {
 			401,
 		);
 		console.log(
-			"Auth smoke passed: install, owner setup, member login, disable, reset, re-login and logout",
+			"Auth smoke passed: owner setup, invitation, registration, password change, disable, re-login and logout",
 		);
 	} finally {
 		await memberContext.close();
