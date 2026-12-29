@@ -1,0 +1,7 @@
+{
+	"meta": {
+		"title": "Historial de adjuntos",
+		"description": "Descarga archivos y reproduce audio o vídeo desde el historial. Pide al asistente que lea pequeños archivos de texto de la conversación actual.",
+		"detail": "docs/DETAIL.md"
+	}
+}

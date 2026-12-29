@@ -16,12 +16,18 @@ import {
 	smokePreset,
 	smokeRunnerStatus,
 	toolModel,
+	toolOutput,
 } from "./tool-smoke.mjs";
 
 const release = resolve(process.env.RELEASE_DIR ?? ".tmp/npm");
 const dshVersion = "0.4.0-rc.1";
 const checked = JSON.parse(readFileSync(join(release, "checked.json"), "utf8"));
-const packages = ["mtmh-docs", "mtmh-gh-runner", "mtmh-tool-propose-preset"];
+const packages = [
+	"mtmh-attachments",
+	"mtmh-docs",
+	"mtmh-gh-runner",
+	"mtmh-tool-propose-preset",
+];
 const archives = packages.map((name) => {
 	const row = checked.find((row) => row.name === name);
 	assert(row, `Missing checked archive: ${name}`);
@@ -129,6 +135,42 @@ async function web(scenario, callback) {
 		if (child.exitCode === null) child.kill();
 		await Promise.all([close, context.close()]);
 	}
+}
+
+async function smokeAttachment(page, model) {
+	const notice = page.getByRole("dialog", { name: "Preview Notice" });
+	await page.addLocatorHandler(notice, () =>
+		notice.getByRole("button", { name: "Continue", exact: true }).click(),
+	);
+	await page
+		.getByRole("button", { name: "New session", exact: true })
+		.last()
+		.click();
+	const editor = page
+		.locator('[data-composer-input][contenteditable="true"]')
+		.first();
+	await editor.waitFor();
+	const name = "notes.txt";
+	const text = `Project notes: ${crypto.randomUUID()}`;
+	const buffer = Buffer.from(text);
+	await page.locator('input[type="file"]').first().setInputFiles({
+		name,
+		mimeType: "text/plain",
+		buffer,
+	});
+	await page.getByTitle(name).first().waitFor();
+	await editor.fill("Read my notes.");
+	await page.getByRole("button", { name: "Send message", exact: true }).click();
+	const link = page.getByRole("link", { name: `Download ${name}` });
+	const [download] = await Promise.all([
+		page.waitForEvent("download"),
+		link.click(),
+	]);
+	assert.equal(download.suggestedFilename(), name);
+	assert.deepEqual(readFileSync(await download.path()), buffer);
+	const output = await toolOutput(model.result, "read_attachment");
+	assert.equal(output.content[0].text, text);
+	await page.getByText("Done", { exact: true }).last().waitFor();
 }
 
 async function smokeRunners(page) {
@@ -302,6 +344,10 @@ try {
 	await web("runner", smokeRunnerStatus);
 	console.log(
 		"Restarted Runners: standard conversation can read the saved pool but cannot manage it",
+	);
+	await web("attachment", smokeAttachment);
+	console.log(
+		"Installed Attachment history: uploaded file matches browser download and tool output",
 	);
 	plugin("remove", ...packages);
 	const [profile] = JSON.parse(plugin("list", "--depth", "0", "--json"));

@@ -7,7 +7,15 @@
 		"rewriteRelativeImportExtensions": true,
 		"declaration": true,
 		"rootDir": "src",
-		"outDir": "dist"
+		"outDir": "dist",
+		"paths": {
+			"@deepseek-ai/dsh-typert-protocol": [
+				"./node_modules/@deepseek-ai/dsh-typert-protocol"
+			],
+			"@deepseek-ai/dsh-host-webserver": [
+				"./node_modules/@deepseek-ai/dsh-host-webserver"
+			]
+		}
 	},
 	"include": ["src"]
 }

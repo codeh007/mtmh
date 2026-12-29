@@ -19,6 +19,7 @@ const calls = {
 		input: { todos: [{ content: "Correct typos", status: "completed" }] },
 	},
 	runner: { name: "gh_runner_status", input: {} },
+	attachment: { name: "read_attachment", input: { name: "notes.txt" } },
 };
 
 export async function toolModel(scenario) {
@@ -104,6 +105,10 @@ async function ask(rpc, sessionId, text, result) {
 			content: [{ type: "text", text }],
 		},
 	});
+	return toolOutput(result, text);
+}
+
+export async function toolOutput(result, text) {
 	const output = await Promise.race([
 		result,
 		setTimeout(30_000, undefined, { ref: false }),

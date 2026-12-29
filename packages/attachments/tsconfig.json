@@ -1,0 +1,4 @@
+{
+	"extends": "../../tsconfig.bundle.json",
+	"include": ["src/host.ts"]
+}

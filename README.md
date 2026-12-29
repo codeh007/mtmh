@@ -4,6 +4,7 @@ Optional plugins for DeepSeek Harness Web `0.4.0-rc.1` on Node.js 26. Install ju
 
 | Plugin                                                  | Where to start                                           | Requirements                                                                    |
 | ------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| [Attachment history](packages/attachments/README.md)    | Download a file or play media below a message.           | Use the owner session and keep the original attachment storage available.       |
 | [Developer docs](packages/docs/README.md)               | Type `/docs` to search public guides in Chinese.         | A public, same-origin OpenAPI 3.1 document adds API search.                     |
 | [GitHub Actions runners](packages/gh-runner/README.md)  | Open **Runners** to manage a pool of single-job runners. | Dedicated Linux x64 host, Docker, `flock`, GitHub CLI and a trusted repository. |
 | [Preset author](packages/tool-propose-preset/README.md) | Choose **Preset author** to draft a conversation preset. | Review and save the entry yourself to activate it.                              |
