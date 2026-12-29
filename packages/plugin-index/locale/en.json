@@ -1,0 +1,36 @@
+{
+	"meta": {
+		"title": "Team plugin index",
+		"description": "Save a private draft in Settings, then publish a plugin index your team can add to Discover. Anyone with the URL can read the published index.",
+		"detail": "docs/DETAIL.md"
+	},
+	"ui": {
+		"title": "Plugin index",
+		"help": "Edit or paste a format 1 index. Saving the draft does not change what subscribers see.",
+		"draft": "Private draft (JSON)",
+		"sample": "Team plugins",
+		"example": "Example entry for the plugins array",
+		"unsaved": "Unsaved changes",
+		"saved": "Saved · revision {revision}",
+		"saveDraft": "Save draft",
+		"publish": "Publish index",
+		"confirmPublish": "Review the saved draft below. Anyone can read the published index without signing in. Check for private data before publishing.",
+		"published": "Public · revision {revision}",
+		"unpublished": "Not published",
+		"copyURL": "Copy index URL",
+		"withdraw": "Withdraw index",
+		"confirmWithdraw": "Subscribers will no longer be able to fetch the index. The draft and installed plugins will be kept.",
+		"lock": "Lock editing",
+		"unlock": "Unlock editing",
+		"lockHint": "Lock editing to keep the published index online without allowing changes. Disabling the plugin takes it offline.",
+		"locked": "Editing is locked. Public access is unchanged. Unlock to edit, publish or withdraw.",
+		"conflict": "The index changed elsewhere. Load the latest version to compare it with your edits. Your changes will stay in the editor.",
+		"reload": "Load latest",
+		"compare": "View saved draft",
+		"useSaved": "Use saved draft",
+		"limit": "The draft and the published index must each fit within {size} KiB.",
+		"invalid": "Could not publish. Check the index format.",
+		"denied": "Sign in as the owner to manage this index.",
+		"failed": "Could not update the index. Check your connection and try again."
+	}
+}

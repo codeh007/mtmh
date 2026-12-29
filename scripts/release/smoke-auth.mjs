@@ -46,6 +46,15 @@ export async function smokeAuth(admin, origin) {
 		const memberInfo = await status.json();
 		assert.equal(memberInfo.user.admin, false);
 		assert.equal(memberInfo.users, undefined);
+		assert.equal(
+			(await member.request.get(`${origin}/indexes/team/manage`)).status(),
+			403,
+		);
+		const published = await fetch(`${origin}/indexes/team/index.json`, {
+			redirect: "error",
+		});
+		assert.equal(published.status, 200);
+		assert.equal((await published.json()).title, "Reviewed releases");
 		await admin.goto(`${origin}/auth/manage`);
 		const memberRow = admin
 			.locator(".user")

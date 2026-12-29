@@ -28,6 +28,7 @@ const packages = [
 	"mtmh-auth",
 	"mtmh-docs",
 	"mtmh-gh-runner",
+	"mtmh-plugin-index",
 	"mtmh-tool-propose-preset",
 ];
 const archives = packages.map((name) => {
@@ -206,6 +207,34 @@ async function smokeRunners(page) {
 	await page.getByText(/GitHub request failed/).waitFor();
 }
 
+async function smokeIndex(page, origin) {
+	const url = `${origin}/indexes/team/index.json`;
+	const button = (name) => page.getByRole("button", { name, exact: true });
+	await button("Account menu").click();
+	await page.getByRole("menuitem", { name: "Settings", exact: true }).click();
+	await button("Plugin index").click();
+	await page
+		.getByRole("textbox", { name: "Private draft (JSON)" })
+		.fill(
+			JSON.stringify({ format: 1, title: "Reviewed releases", plugins: [] }),
+		);
+	await button("Save draft").click();
+	await button("Publish index").click();
+	const dialog = page.getByRole("dialog", { name: "Publish index" });
+	await dialog.waitFor();
+	assert.equal((await fetch(url, { redirect: "error" })).status, 404);
+	await dialog.getByRole("button", { name: "Publish index" }).click();
+	await page.getByRole("link", { name: url }).waitFor();
+	const index = await fetch(url, { redirect: "error" });
+	assert.equal(index.status, 200);
+	assert.equal((await index.json()).title, "Reviewed releases");
+	await page
+		.getByRole("dialog", { name: "Settings" })
+		.getByRole("button", { name: "Close", exact: true })
+		.click();
+	console.log("Installed Plugin index: only the confirmed draft is public");
+}
+
 async function smokePlugins(page) {
 	const rpc = rpcFor(page);
 	const bundles = await rpc("pluginManager/listBundles", {
@@ -336,6 +365,7 @@ try {
 		console.log(
 			"Installed Preset author: native tool returned a draft without activating it",
 		);
+		await smokeIndex(page, origin);
 		await smokeRunners(page);
 		await smokePlugins(page);
 		console.log(

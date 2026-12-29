@@ -1,0 +1,36 @@
+{
+	"meta": {
+		"title": "Index de plugins de l’équipe",
+		"description": "Enregistrez un brouillon privé dans les paramètres, puis publiez un index à ajouter dans Découvrir. Toute personne disposant du lien peut le consulter.",
+		"detail": "docs/DETAIL.md"
+	},
+	"ui": {
+		"title": "Index de plugins",
+		"help": "Modifiez ou collez un index au format 1. Enregistrer le brouillon ne change pas ce que voient les abonnés.",
+		"draft": "Brouillon privé (JSON)",
+		"sample": "Plugins de l’équipe",
+		"example": "Exemple d’entrée du tableau plugins",
+		"unsaved": "Modifications non enregistrées",
+		"saved": "Enregistré · version {revision}",
+		"saveDraft": "Enregistrer le brouillon",
+		"publish": "Publier l’index",
+		"confirmPublish": "Relisez le brouillon enregistré ci-dessous et vérifiez qu’il ne contient aucune donnée privée. L’index publié sera accessible sans connexion.",
+		"published": "Public · version {revision}",
+		"unpublished": "Non publié",
+		"copyURL": "Copier l’URL de l’index",
+		"withdraw": "Retirer l’index",
+		"confirmWithdraw": "Les abonnés ne pourront plus consulter l’index. Le brouillon et les plugins installés seront conservés.",
+		"lock": "Verrouiller",
+		"unlock": "Déverrouiller",
+		"lockHint": "Le verrouillage empêche les modifications sans interrompre l’accès à l’index. Désactiver le plugin suspend cet accès.",
+		"locked": "Modifications verrouillées. L’accès public reste inchangé. Déverrouillez pour modifier, publier ou retirer l’index.",
+		"conflict": "L’index a été modifié ailleurs. Chargez la dernière version pour la comparer. Vos modifications resteront dans l’éditeur.",
+		"reload": "Charger la dernière version",
+		"compare": "Voir le brouillon enregistré",
+		"useSaved": "Utiliser le brouillon enregistré",
+		"limit": "Le brouillon et l’index publié ne doivent pas dépasser {size} Kio chacun.",
+		"invalid": "Publication impossible. Vérifiez le format de l’index.",
+		"denied": "Connectez-vous en tant que propriétaire pour gérer l’index.",
+		"failed": "Impossible de mettre à jour l’index. Vérifiez votre connexion et réessayez."
+	}
+}

@@ -17,6 +17,7 @@ const packages = new Map([
 	["mtmh-attachments", "packages/attachments"],
 	["mtmh-docs", "packages/docs"],
 	["mtmh-gh-runner", "packages/gh-runner"],
+	["mtmh-plugin-index", "packages/plugin-index"],
 	["mtmh-tool-propose-preset", "packages/tool-propose-preset"],
 ]);
 const records = JSON.parse(readFileSync(join(release, "checked.json"), "utf8"));
@@ -51,6 +52,8 @@ import type * as DocsClient from "mtmh-docs/client";
 import Runners from "mtmh-gh-runner";
 import type * as RunnerClient from "mtmh-gh-runner/client";
 import { TYPERT } from "mtmh-gh-runner/typert";
+import type * as IndexHost from "mtmh-plugin-index";
+import type * as IndexClient from "mtmh-plugin-index/client";
 import { apply } from "mtmh-tool-propose-preset";
 
 const routePath: string = route.path;
@@ -61,6 +64,8 @@ type AttachmentArgs = Parameters<typeof Attachments.apply>;
 type AttachmentClientArgs = Parameters<typeof AttachmentClient.apply>;
 type DocsClientArgs = Parameters<typeof DocsClient.apply>;
 type RunnerClientArgs = Parameters<typeof RunnerClient.apply>;
+type IndexHostArgs = Parameters<typeof IndexHost.apply>;
+type IndexClientArgs = Parameters<typeof IndexClient.apply>;
 type PresetArgs = Parameters<typeof apply>;
 type RunnerSnapshot = Awaited<ReturnType<Runners["save"]>>;
 function describe(snapshot: RunnerSnapshot) {

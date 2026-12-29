@@ -1,0 +1,36 @@
+{
+	"meta": {
+		"title": "Plugin-Index fürs Team",
+		"description": "Speichern Sie in den Einstellungen einen privaten Entwurf und veröffentlichen Sie einen Index für „Entdecken“. Alle mit dem Link können den veröffentlichten Index lesen.",
+		"detail": "docs/DETAIL.md"
+	},
+	"ui": {
+		"title": "Plugin-Index",
+		"help": "Bearbeiten Sie einen Index im Format 1 oder fügen Sie ihn ein. Das Speichern ändert die abonnierte Version nicht.",
+		"draft": "Privater Entwurf (JSON)",
+		"sample": "Team-Plugins",
+		"example": "Beispieleintrag für das Array plugins",
+		"unsaved": "Ungespeicherte Änderungen",
+		"saved": "Gespeichert · Version {revision}",
+		"saveDraft": "Entwurf speichern",
+		"publish": "Index veröffentlichen",
+		"confirmPublish": "Prüfen Sie den gespeicherten Entwurf unten auf vertrauliche Daten. Nach der Veröffentlichung ist der Index ohne Anmeldung lesbar.",
+		"published": "Öffentlich · Version {revision}",
+		"unpublished": "Nicht veröffentlicht",
+		"copyURL": "Index-URL kopieren",
+		"withdraw": "Index zurückziehen",
+		"confirmWithdraw": "Abonnenten können den Index nicht mehr abrufen. Der Entwurf und installierte Plugins bleiben erhalten.",
+		"lock": "Bearbeitung sperren",
+		"unlock": "Bearbeitung freigeben",
+		"lockHint": "Die Sperre verhindert Änderungen. Der Index bleibt online, bis Sie das Plugin deaktivieren.",
+		"locked": "Bearbeitung gesperrt. Der öffentliche Zugriff bleibt unverändert. Zum Ändern, Veröffentlichen oder Zurückziehen die Sperre aufheben.",
+		"conflict": "Der Index wurde in einem anderen Fenster geändert. Laden Sie die aktuelle Version zum Vergleich. Ihre Änderungen bleiben im Editor.",
+		"reload": "Aktuelle Version laden",
+		"compare": "Gespeicherten Entwurf anzeigen",
+		"useSaved": "Gespeicherten Entwurf übernehmen",
+		"limit": "Entwurf und veröffentlichter Index dürfen jeweils höchstens {size} KiB groß sein.",
+		"invalid": "Veröffentlichung fehlgeschlagen. Prüfen Sie das Indexformat.",
+		"denied": "Melden Sie sich als Eigentümer an, um den Index zu verwalten.",
+		"failed": "Der Index konnte nicht aktualisiert werden. Prüfen Sie die Verbindung und versuchen Sie es erneut."
+	}
+}
