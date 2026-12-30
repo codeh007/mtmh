@@ -16,6 +16,6 @@ Each guide includes a screenshot, installation from a local archive, and removal
 
 Hosts that embed DSH must supply the same services and support the plugin's platform requirements.
 
-[`mtmh-cloudflare@0.2.4`](https://www.npmjs.com/package/mtmh-cloudflare/v/0.2.4) is a separate Cloudflare host pinned to DSH `0.3.0-rc.4`, not an extension for DSH Web.
+[`@mtmh/cloudflare@0.2.4`](https://www.npmjs.com/package/@mtmh/cloudflare/v/0.2.4) is a separate Cloudflare host pinned to DSH `0.3.0-rc.4`, not an extension for DSH Web.
 
 [MIT license](LICENSE) except where a package specifies otherwise.

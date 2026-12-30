@@ -10,11 +10,11 @@ Use DSH Web `0.4.0-rc.1` on Node.js 26. From the root of this checkout:
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm --filter mtmh-attachments pack --pack-destination "$PWD/.tmp"
+pnpm --filter @mtmh/attachments pack --pack-destination "$PWD/.tmp"
 dsh plugin --profile web add "$PWD/.tmp/mtmh-attachments-0.4.0-rc.1.tgz"
 ```
 
-Start or restart `dsh web`. Once published, the npm alternative is `dsh plugin --profile web add mtmh-attachments@0.4.0-rc.1`. On mtmharness, install the same version in the plugin manager and approve the installation as the owner.
+Start or restart `dsh web`. Once published, the npm alternative is `dsh plugin --profile web add @mtmh/attachments@0.4.0-rc.1`. On mtmharness, install the same version in the plugin manager and approve the installation as the owner.
 
 ## Use
 
@@ -22,4 +22,4 @@ Start or restart `dsh web`. Once published, the npm alternative is `dsh plugin -
 - To work with text, try “Use `read_attachment` to summarize notes.txt.” The tool reads UTF-8 text up to 16 KiB from files you sent in the current conversation’s last 128 message nodes. For different files with the same name, specify the eight hex digits following `sha256:` in the file handle. The model receives the text when it uses this tool.
 - Uploads and storage stay with the host. The plugin does not turn attachments into workspace paths, send media to the model or provide storage credentials.
 
-To remove the controls and tool, run `dsh plugin --profile web remove mtmh-attachments` and restart the profile, or remove the plugin in the host’s plugin manager. Removing it does not delete conversations or files.
+To remove the controls and tool, run `dsh plugin --profile web remove @mtmh/attachments` and restart the profile, or remove the plugin in the host’s plugin manager. Removing it does not delete conversations or files.

@@ -1,5 +1,5 @@
 {
-	"name": "mtmh-profile-export",
+	"name": "@mtmh/profile-export",
 	"version": "0.1.0-rc.1",
 	"description": "Download plugin choices and editable settings from DeepSeek Harness Web as a JSON file.",
 	"keywords": [

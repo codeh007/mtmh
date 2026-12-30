@@ -12,8 +12,8 @@ const dsh = "@deepseek-ai/dsh-";
 const session = `${dsh}api-session-controller`;
 const settings = `${dsh}api-settings-controller`;
 const replacements = new Map([
-	["mtmh-cloudflare/session-controller", session],
-	["mtmh-cloudflare/settings-controller", settings],
+	["@mtmh/cloudflare/session-controller", session],
+	["@mtmh/cloudflare/settings-controller", settings],
 ]);
 const workbench = "virtual:mtmh-cloudflare/web";
 const workspace = "virtual:mtmh-cloudflare/workspace";
@@ -83,18 +83,18 @@ export async function build(
 	const registry = pkg("agent-preset-registry");
 	const sessionPath =
 		pkg("api-session-controller") ??
-		(files.has("mtmh-cloudflare/session-controller")
+		(files.has("@mtmh/cloudflare/session-controller")
 			? require.resolve(session)
 			: undefined);
 	const workspacePath = pkg("workspace");
 	if (
-		files.has("mtmh-cloudflare/dispatch") !== files.has("mtmh-cloudflare/web")
+		files.has("@mtmh/cloudflare/dispatch") !== files.has("@mtmh/cloudflare/web")
 	) {
 		throw new Error(
 			"The Worker composition must select both dispatch and workbench Web, or neither",
 		);
 	}
-	const web = files.has("mtmh-cloudflare/web")
+	const web = files.has("@mtmh/cloudflare/web")
 		? await buildWeb(files, manifests, hostNames)
 		: undefined;
 	if (
@@ -132,7 +132,7 @@ export const builtinProviders = () => [], getBuiltinModels = builtinProviders, g
 	const llmVersion = (manifests.get(`${dsh}llm`) as Manifest | undefined)
 		?.version;
 	return {
-		name: "mtmh-cloudflare",
+		name: "@mtmh/cloudflare",
 		enforce: "pre",
 		applyToEnvironment: (env) => env.name === environment,
 		config: () => web && { publicDir: web.publicDir },

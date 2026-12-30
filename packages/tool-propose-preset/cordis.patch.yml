@@ -6,4 +6,4 @@
         name: Preset author
         plugins:
           - id: tool-propose-preset
-            name: mtmh-tool-propose-preset
+            name: "@mtmh/tool-propose-preset"

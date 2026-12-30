@@ -24,13 +24,13 @@ const release = resolve(process.env.RELEASE_DIR ?? ".tmp/npm");
 const dshVersion = "0.4.0-rc.1";
 const checked = JSON.parse(readFileSync(join(release, "checked.json"), "utf8"));
 const packages = [
-	"mtmh-attachments",
-	"mtmh-auth",
-	"mtmh-docs",
-	"mtmh-gh-runner",
-	"mtmh-plugin-index",
-	"mtmh-profile-export",
-	"mtmh-tool-propose-preset",
+	"@mtmh/attachments",
+	"@mtmh/auth",
+	"@mtmh/docs",
+	"@mtmh/gh-runner",
+	"@mtmh/plugin-index",
+	"@mtmh/profile-export",
+	"@mtmh/tool-propose-preset",
 ];
 const archives = packages.map((name) => {
 	const row = checked.find((row) => row.name === name);
@@ -247,7 +247,7 @@ async function smokeSettings(page, origin) {
 	const bundle = JSON.parse(readFileSync(await download.path(), "utf8"));
 	assert.equal(bundle.kind, "mtmharness.customization");
 	assert.equal(bundle.schemaVersion, 1);
-	assert(bundle.bundleOrder.includes("mtmh-profile-export"));
+	assert(bundle.bundleOrder.includes("@mtmh/profile-export"));
 	assert(
 		bundle.settings.some(
 			({ entryId, fields }) =>
@@ -303,7 +303,7 @@ async function smokePlugins(page) {
 		const card = page.getByRole("button", title);
 		await card.locator("img").evaluate((image) => image.decode());
 		await card.click();
-		if (name === "mtmh-gh-runner") {
+		if (name === "@mtmh/gh-runner") {
 			const repo = page.getByRole("textbox", { name: "GitHub repository" });
 			assert.equal(await repo.inputValue(), "octo/demo");
 		}

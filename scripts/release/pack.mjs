@@ -96,7 +96,7 @@ if (versions.size) {
 }
 checked.sort((a, b) => a.name.localeCompare(b.name, "en"));
 writeFileSync(join(directory, "checked.json"), JSON.stringify(checked));
-if (checked.some(({ name }) => name !== "mtmh-cloudflare"))
+if (checked.some(({ name }) => name !== "@mtmh/cloudflare"))
 	execFileSync(process.execPath, ["scripts/release/consumer-types.mjs"], {
 		stdio: "inherit",
 		env: { ...process.env, RELEASE_DIR: directory },

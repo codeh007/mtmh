@@ -14,12 +14,12 @@ import { join, resolve } from "node:path";
 const root = resolve(import.meta.dirname, "../..");
 const release = resolve(process.env.RELEASE_DIR ?? ".tmp/npm");
 const packages = new Map([
-	["mtmh-attachments", "packages/attachments"],
-	["mtmh-docs", "packages/docs"],
-	["mtmh-gh-runner", "packages/gh-runner"],
-	["mtmh-plugin-index", "packages/plugin-index"],
-	["mtmh-profile-export", "packages/profile-export"],
-	["mtmh-tool-propose-preset", "packages/tool-propose-preset"],
+	["@mtmh/attachments", "packages/attachments"],
+	["@mtmh/docs", "packages/docs"],
+	["@mtmh/gh-runner", "packages/gh-runner"],
+	["@mtmh/plugin-index", "packages/plugin-index"],
+	["@mtmh/profile-export", "packages/profile-export"],
+	["@mtmh/tool-propose-preset", "packages/tool-propose-preset"],
 ]);
 const records = JSON.parse(readFileSync(join(release, "checked.json"), "utf8"));
 const consumer = mkdtempSync(join(tmpdir(), "mtmh-type-consumer-"));
@@ -46,18 +46,18 @@ try {
 
 	writeFileSync(
 		join(consumer, "index.mts"),
-		`import type * as Attachments from "mtmh-attachments";
-import type * as AttachmentClient from "mtmh-attachments/client";
-import { route } from "mtmh-docs";
-import type * as DocsClient from "mtmh-docs/client";
-import Runners from "mtmh-gh-runner";
-import type * as RunnerClient from "mtmh-gh-runner/client";
-import { TYPERT } from "mtmh-gh-runner/typert";
-import type * as IndexHost from "mtmh-plugin-index";
-import type * as IndexClient from "mtmh-plugin-index/client";
-import type * as ProfileHost from "mtmh-profile-export";
-import type * as ProfileClient from "mtmh-profile-export/client";
-import { apply } from "mtmh-tool-propose-preset";
+		`import type * as Attachments from "@mtmh/attachments";
+import type * as AttachmentClient from "@mtmh/attachments/client";
+import { route } from "@mtmh/docs";
+import type * as DocsClient from "@mtmh/docs/client";
+import Runners from "@mtmh/gh-runner";
+import type * as RunnerClient from "@mtmh/gh-runner/client";
+import { TYPERT } from "@mtmh/gh-runner/typert";
+import type * as IndexHost from "@mtmh/plugin-index";
+import type * as IndexClient from "@mtmh/plugin-index/client";
+import type * as ProfileHost from "@mtmh/profile-export";
+import type * as ProfileClient from "@mtmh/profile-export/client";
+import { apply } from "@mtmh/tool-propose-preset";
 
 const routePath: string = route.path;
 const check: (repository: string, signal: AbortSignal) => Promise<string> =
