@@ -1,7 +1,0 @@
-{
-	"meta": {
-		"title": "Attachment history",
-		"description": "Download files and play audio or video in chat history. Ask the agent to read small text attachments in the current conversation.",
-		"detail": "docs/DETAIL.md"
-	}
-}
