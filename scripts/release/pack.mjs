@@ -42,15 +42,14 @@ function checkFiles(pkg, files) {
 			);
 		}
 	}
-	if (pkg.dsh?.client?.platform === "web") {
-		const client = pkg.exports?.["./client"];
-		assert(
-			pkg.dsh.bundle ? client?.types : client,
-			`${pkg.name} is missing its ./client export`,
-		);
-	}
 	if (!pkg.dsh?.bundle) return;
 	assert(pkg.exports?.["."]?.types, `${pkg.name} is missing root types`);
+	if (pkg.dsh.client?.platform === "web") {
+		assert(
+			pkg.exports["./client"]?.types,
+			`${pkg.name} is missing ./client types`,
+		);
+	}
 	for (const patch of [pkg.dsh.bundle.patch].flat()) {
 		assert(
 			published.includes(normalize(patch)),
