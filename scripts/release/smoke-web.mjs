@@ -7,7 +7,7 @@ import {
 	readFileSync,
 	writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright";
 import { readArchive } from "./archive.mjs";
@@ -41,8 +41,10 @@ const archives = packages.map((name) => {
 	return path;
 });
 
-using consumer = mkdtempDisposableSync(join(tmpdir(), "mtmh-web-"));
+using consumer = mkdtempDisposableSync(join(homedir(), ".mtmh-web-"));
 const home = consumer.path;
+const temp = join(home, "tmp");
+mkdirSync(temp);
 const blocked = join(home, "blocked");
 mkdirSync(blocked);
 for (const name of ["gh", "docker"])
@@ -50,7 +52,7 @@ for (const name of ["gh", "docker"])
 const env = {
 	PATH: `${blocked}:${process.env.PATH}`,
 	HOME: home,
-	TMPDIR: home,
+	TMPDIR: temp,
 	DSH_HOME: join(home, ".dsh"),
 	DSH_AGENTS_HOME: join(home, ".agents"),
 	DSH_TELEMETRY_DISABLED: "1",
