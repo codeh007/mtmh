@@ -25,7 +25,6 @@ declare module "@deepseek-ai/cordis" {
 	}
 }
 
-const digestId = /^sha256:[0-9a-f]{64}$/u;
 const textLimit = 16 * 1024;
 const validName = (name: string) =>
 	name && !/[\\/:]|(?=\p{ASCII})\p{Cc}|[. ]$/u.test(name);
@@ -43,7 +42,7 @@ function files(seq: number, event: SessionEvent | undefined, name: string) {
 		const ref = block.attachment;
 		return ref?.name === name &&
 			typeof ref.attachmentId === "string" &&
-			digestId.test(ref.attachmentId) &&
+			ref.attachmentId &&
 			Number.isSafeInteger(ref.bytes) &&
 			ref.bytes >= 0
 			? [ref]
@@ -54,7 +53,7 @@ function files(seq: number, event: SessionEvent | undefined, name: string) {
 async function recentFile(
 	session: Session,
 	name: string,
-	prefix: string,
+	digest: string | undefined,
 	signal: AbortSignal,
 ) {
 	signal.throwIfAborted();
@@ -71,13 +70,17 @@ async function recentFile(
 	signal.throwIfAborted();
 	let selected: FileAttachmentRef | undefined;
 	for (const ref of matches.flat()) {
-		if (!ref.attachmentId.startsWith(prefix)) continue;
+		if (digest && !ref.attachmentId.startsWith(`sha256:${digest}`)) continue;
 		if (selected && selected.attachmentId !== ref.attachmentId)
 			throw new ToolArgsError([
 				"Multiple attachments match; specify the eight-digit digest",
 			]);
 		selected = ref;
 	}
+	if (!selected)
+		throw new ToolArgsError([
+			"No matching attachment in this conversation's recent messages",
+		]);
 	return selected;
 }
 
@@ -103,7 +106,7 @@ async function sessionFile(ctx: Context, request: Request) {
 	const params = url.searchParams;
 	const id = params.get("sessionId") as SessionId | null;
 	const name = params.get("name") ?? "";
-	const attachmentId = params.get("attachmentId") ?? "";
+	const attachmentId = params.get("attachmentId");
 	const sequence = params.get("seq") ?? "";
 	const seq = Number(sequence);
 	const missing = () =>
@@ -111,7 +114,7 @@ async function sessionFile(ctx: Context, request: Request) {
 	if (
 		!id ||
 		!validName(name) ||
-		!digestId.test(attachmentId) ||
+		!attachmentId ||
 		!/^\d{1,16}$/u.test(sequence) ||
 		!Number.isSafeInteger(seq) ||
 		ctx.remoteAccess.decide({
@@ -159,11 +162,11 @@ async function sessionFile(ctx: Context, request: Request) {
 		);
 	} catch (error) {
 		if (
-			error instanceof Error &&
-			(error.name === "SessionPersistenceNotFoundError" ||
-				("code" in error &&
-					(error.code === "ATTACHMENT_NOT_FOUND" ||
-						error.code === "INVALID_ATTACHMENT_REF")))
+			(error instanceof Error &&
+				error.name === "SessionPersistenceNotFoundError") ||
+			(ctx.attachments.isAttachmentError(error) &&
+				(error.code === "ATTACHMENT_NOT_FOUND" ||
+					error.code === "INVALID_ATTACHMENT_REF"))
 		)
 			return missing();
 		throw error;
@@ -217,16 +220,7 @@ export function apply(ctx: Context) {
 					throw new ToolArgsError([
 						"Expected an attachment name and optionally its eight-digit digest",
 					]);
-				const ref = await recentFile(
-					agent.session,
-					name,
-					`sha256:${digest ?? ""}`,
-					signal,
-				);
-				if (!ref)
-					throw new ToolArgsError([
-						"No matching attachment in this conversation's recent messages",
-					]);
+				const ref = await recentFile(agent.session, name, digest, signal);
 				if (ref.bytes > textLimit)
 					throw new ToolArgsError([
 						"Attachment exceeds 16 KiB; use the history download",
