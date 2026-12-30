@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { isAttachmentError } from "@deepseek-ai/dsh-attachment";
 import { apply } from "../src/host.ts";
 
 const id = "团队/讨论 + 1";
-const attachmentId = `sha256:${"a".repeat(64)}`;
-const file = { name: "笔记.txt", bytes: 3, attachmentId };
+const file = { name: "笔记.txt", bytes: 3, attachmentId: "file:目录/1 + &?#" };
 const encode = (text) => new TextEncoder().encode(text);
 
 function message(ref = file, seq = 0) {
@@ -51,7 +51,7 @@ function plugin({
 		},
 		remoteAccess: { decide },
 		sessionPersistence: { open },
-		attachments: { readFileStream: read },
+		attachments: { readFileStream: read, isAttachmentError },
 		bail,
 	});
 	return {
@@ -119,7 +119,7 @@ test("unflushed messages are visible without scanning gaps in the live surface",
 	assert.equal(await run(), "abc");
 });
 
-test("an exact name can repeat, but different files require a lowercase digest", async () => {
+test("a digest hint can disambiguate same-name files with distinct opaque IDs", async () => {
 	const other = { ...file, attachmentId: `sha256:${"b".repeat(64)}` };
 	const { run } = plugin({
 		events: [message(), message(other, 1), message(other, 2)],
@@ -187,7 +187,7 @@ test("only the named file of the exact persisted user append can be served or re
 		{ seq: "0e0" },
 		{ seq: "9007199254740992" },
 		{ name: "other" },
-		{ attachmentId: `sha256:${"f".repeat(64)}` },
+		{ attachmentId: file.attachmentId.slice(0, -1) },
 	])
 		assert.equal((await plugin(denied).fetch(params)).status, 404);
 	for (const event of [
@@ -200,7 +200,8 @@ test("only the named file of the exact persisted user append can be served or re
 			404,
 		);
 	for (const change of [
-		{ attachmentId: "sha256:abcd" },
+		{ attachmentId: "" },
+		{ attachmentId: 42 },
 		{ bytes: -1 },
 		{ name: "../x" },
 	]) {
