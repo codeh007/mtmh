@@ -32,6 +32,7 @@ const packages = [
 	"@mtmh/plugin-index",
 	"@mtmh/profile-export",
 	"@mtmh/tool-propose-preset",
+	"@mtmh/tunnel",
 ];
 const archives = packages.map((name) => {
 	const row = checked.find((row) => row.name === name);
@@ -262,6 +263,22 @@ async function smokeSettings(page, origin) {
 		),
 	);
 	await page.getByText("Customization downloaded.", { exact: true }).waitFor();
+	await button("Remote tunnel").click();
+	const code = page.getByLabel("One-time pairing code", { exact: true });
+	assert.equal(await code.getAttribute("type"), "password");
+	await code.fill("invalid-test-code");
+	await button("Pair device").click();
+	const confirm = page.getByRole("dialog", { name: "Pair device" });
+	assert(
+		await confirm.getByRole("button", { name: "Pair device" }).isDisabled(),
+	);
+	await confirm.getByRole("checkbox").click();
+	await confirm.getByRole("button", { name: "Pair device" }).click();
+	await page.getByText(/Check the code or generate/).waitFor();
+	assert.equal(await code.inputValue(), "");
+	console.log(
+		"Installed Remote tunnel: confirmed invalid code cleared, not paired",
+	);
 	await page
 		.getByRole("dialog", { name: "Settings" })
 		.getByRole("button", { name: "Close", exact: true })
@@ -442,6 +459,10 @@ try {
 			`${origin}/api/customization/export`,
 		);
 		assert.equal(snapshot.status(), 404);
+		assert.equal(
+			(await page.request.get(`${origin}/api/mtmh/tunnel`)).status(),
+			404,
+		);
 		await smokePreset(page, model);
 	});
 	console.log(

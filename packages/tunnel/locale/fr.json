@@ -1,0 +1,34 @@
+{
+	"meta": {
+		"title": "DSH · Tunnel distant",
+		"description": "Connectez-vous à yuepa8.com et créez vous-même un code à usage unique pour cet ordinateur. Le tunnel restera désactivé.",
+		"detail": "docs/DETAIL.md"
+	},
+	"ui": {
+		"title": "Tunnel distant",
+		"manage": "Gérer les appareils",
+		"instructions": "Connectez-vous à yuepa8.com et créez vous-même un code à usage unique pour cet ordinateur. Le tunnel restera désactivé.",
+		"code": "Code d’association à usage unique",
+		"pair": "Associer l’appareil",
+		"enable": "Activer le tunnel",
+		"disable": "Désactiver le tunnel",
+		"unpair": "Dissocier l’appareil",
+		"restart": "Redémarrez DSH avec ces options puis revenez sur cette page locale dans le même navigateur pour activer le tunnel.",
+		"privacy": "La plateforme peut lire le trafic, y compris les données privées. L’accès distant nécessite une connexion à DSH. La reconnexion est automatique après redémarrage.",
+		"confirmPair": "L’ordinateur sera associé au compte qui a généré le code. Refusez tout code reçu d’un tiers.",
+		"confirmRemove": "Le tunnel sera arrêté et les identifiants locaux supprimés. Révoquez aussi l’appareil sur yuepa8.com.",
+		"acknowledge": "Je comprends et souhaite continuer",
+		"cancel": "Annuler",
+		"denied": "Ouvrez l’adresse locale de DSH en tant que propriétaire.",
+		"failed": "Échec de la mise à jour. Rouvrez les paramètres.",
+		"invalid": "Vérifiez le code ou créez-en un autre sur yuepa8.com.",
+		"unpaired": "Non associé",
+		"disabled": "Tunnel désactivé",
+		"revoked": "Révoqué. Dissociez d’abord l’appareil.",
+		"conflict": "Déjà connecté ailleurs",
+		"connecting": "Connexion…",
+		"online": "En ligne",
+		"retrying": "Reconnexion…",
+		"storage": "Vérifiez les droits du dossier privé du profil."
+	}
+}

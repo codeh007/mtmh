@@ -1,0 +1,34 @@
+{
+	"meta": {
+		"title": "DSH · Remote tunnel",
+		"description": "Sign in to yuepa8.com and create a one-time code for this computer. Paste only a code you generated yourself. Pairing leaves the tunnel off.",
+		"detail": "docs/DETAIL.md"
+	},
+	"ui": {
+		"title": "Remote tunnel",
+		"manage": "Manage devices",
+		"instructions": "Sign in to yuepa8.com and create a one-time code for this computer. Paste only a code you generated yourself. Pairing leaves the tunnel off.",
+		"code": "One-time pairing code",
+		"pair": "Pair device",
+		"enable": "Enable tunnel",
+		"disable": "Disable tunnel",
+		"unpair": "Unpair device",
+		"restart": "Restart DSH with these options. Return to this local page in the same browser to enable the tunnel.",
+		"privacy": "The platform can read traffic to this DSH, including private data. Remote browsers still need DSH sign-in. Enabling reconnects automatically after a restart.",
+		"confirmPair": "Pair this computer with the account that generated the code. Never accept a code from someone else.",
+		"confirmRemove": "This stops the tunnel and removes the local credential. Revoke the device separately on yuepa8.com.",
+		"acknowledge": "I understand and want to continue",
+		"cancel": "Cancel",
+		"denied": "Open the local DSH address as the Host owner.",
+		"failed": "Could not update the tunnel. Reopen settings and try again.",
+		"invalid": "Check the code or generate a new one on yuepa8.com.",
+		"unpaired": "Not paired",
+		"disabled": "Tunnel off",
+		"revoked": "Revoked. Unpair to start again.",
+		"conflict": "Already connected elsewhere",
+		"connecting": "Connecting…",
+		"online": "Online",
+		"retrying": "Reconnecting…",
+		"storage": "Check the private profile directory and permissions."
+	}
+}
