@@ -43,10 +43,10 @@ async function serve(t) {
 		await ctx.fiber.dispose();
 		root.remove();
 	});
-	await ctx.plugin(Storage);
-	await ctx.plugin(Json, { root: root.path });
-	await ctx.plugin(Domain, { backend: "json" });
-	await ctx.plugin(WebServer, { host: "127.0.0.1", port: 0 });
+	await ctx.use(Storage);
+	await ctx.use(Json, { root: root.path });
+	await ctx.use(Domain, { backend: "json" });
+	await ctx.use(WebServer, { host: "127.0.0.1", port: 0 });
 	ctx.on("webserver/authorize", ({ headers, signal }, policy) => {
 		if (policy === "anonymous") return;
 		const kind = headers["x-test-role"];
@@ -54,7 +54,7 @@ async function serve(t) {
 			? { kind: "allow", peer: { principal: { kind }, signal } }
 			: { kind: "deny", status: 401 };
 	});
-	const plugin = await ctx.plugin(publisher);
+	const plugin = await ctx.use(publisher);
 	const origin = ctx.webServer.getOrigin();
 	const url = `${origin}/indexes/team/index.json`;
 	function request(body, role = "owner") {
@@ -75,7 +75,7 @@ async function serve(t) {
 		async restart() {
 			await plugin.dispose();
 			assert.equal((await fetch(url)).status, 404);
-			await ctx.plugin(publisher);
+			await ctx.use(publisher);
 		},
 	};
 }

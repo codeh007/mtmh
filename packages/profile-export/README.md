@@ -6,18 +6,18 @@ Download your plugin choices and settings changes as JSON. Some hosts report all
 
 ## Install
 
-Use DSH Web `0.4.0-rc.1` on Node.js 26. From the root of an mtmh checkout:
+Use DSH Web `0.4.1-alpha.1` on Node.js 26. From the root of an mtmh checkout:
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm --filter @mtmh/profile-export pack --pack-destination "$PWD/.tmp"
-dsh plugin --profile web add "$PWD/.tmp/mtmh-profile-export-0.1.0-rc.1.tgz"
+dsh plugin --profile web add "$PWD/.tmp/mtmh-profile-export-0.1.0-rc.2.tgz"
 ```
 
 Once published, install the exact release candidate with:
 
 ```sh
-dsh plugin --profile web add @mtmh/profile-export@0.1.0-rc.1
+dsh plugin --profile web add @mtmh/profile-export@0.1.0-rc.2
 ```
 
 Restart `dsh web`, then open **Settings → Customization export** and choose **Download customization**. The download is named `mtmharness-customization-v1.json`.

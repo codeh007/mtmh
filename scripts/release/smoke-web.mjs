@@ -7,12 +7,13 @@ import {
 	readFileSync,
 	writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright";
 import { readArchive } from "./archive.mjs";
 import { smokeAuth } from "./smoke-auth.mjs";
 import {
+	programResult,
 	rpcFor,
 	smokePreset,
 	smokeRunnerStatus,
@@ -21,7 +22,7 @@ import {
 } from "./tool-smoke.mjs";
 
 const release = resolve(process.env.RELEASE_DIR ?? ".tmp/npm");
-const dshVersion = "0.4.0-rc.1";
+const dshVersion = "0.4.1-alpha.1";
 const checked = JSON.parse(readFileSync(join(release, "checked.json"), "utf8"));
 const packages = [
 	"@mtmh/attachments",
@@ -40,8 +41,10 @@ const archives = packages.map((name) => {
 	return path;
 });
 
-using consumer = mkdtempDisposableSync(join(tmpdir(), "mtmh-web-"));
+using consumer = mkdtempDisposableSync(join(homedir(), ".mtmh-web-"));
 const home = consumer.path;
+const temp = join(home, "tmp");
+mkdirSync(temp);
 const blocked = join(home, "blocked");
 mkdirSync(blocked);
 for (const name of ["gh", "docker"])
@@ -49,7 +52,7 @@ for (const name of ["gh", "docker"])
 const env = {
 	PATH: `${blocked}:${process.env.PATH}`,
 	HOME: home,
-	TMPDIR: home,
+	TMPDIR: temp,
 	DSH_HOME: join(home, ".dsh"),
 	DSH_AGENTS_HOME: join(home, ".agents"),
 	DSH_TELEMETRY_DISABLED: "1",
@@ -173,7 +176,7 @@ async function smokeAttachment(page, model) {
 	assert.equal(download.suggestedFilename(), name);
 	assert.deepEqual(readFileSync(await download.path()), buffer);
 	const output = await toolOutput(model.result, "read_attachment");
-	assert.equal(output.content[0].text, text);
+	assert.equal(programResult(output), text);
 	await page.getByText("Done", { exact: true }).last().waitFor();
 }
 
@@ -415,7 +418,7 @@ try {
 		await smokeAuth(page, origin);
 	});
 	console.log(
-		"Restarted Runners: standard conversation can read the saved pool but cannot manage it",
+		"Restarted Runners: Agent mode can read the saved pool but cannot manage it",
 	);
 	plugin("remove", ...packages);
 	const [profile] = JSON.parse(plugin("list", "--depth", "0", "--json"));

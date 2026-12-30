@@ -1,6 +1,6 @@
 {
 	"name": "@mtmh/plugin-index",
-	"version": "0.1.0-rc.1",
+	"version": "0.1.0-rc.2",
 	"description": "Curate a private draft and publish a team plugin index for DeepSeek Harness Web.",
 	"keywords": [
 		"dsh-plugin",
@@ -51,7 +51,7 @@
 	},
 	"engines": {
 		"node": "26.x",
-		"dsh": "0.4.0-rc.1"
+		"dsh": "0.4.1-alpha.1"
 	},
 	"publishConfig": {
 		"access": "public"
@@ -69,8 +69,8 @@
 		}
 	},
 	"peerDependencies": {
-		"@deepseek-ai/cordis": "4.3.0",
-		"@deepseek-ai/dsh-storage-domain": "0.4.0-rc.1"
+		"@deepseek-ai/cordis": "4.3.1-alpha.1",
+		"@deepseek-ai/dsh-storage-domain": "0.4.1-alpha.1"
 	},
 	"peerDependenciesMeta": {
 		"@deepseek-ai/cordis": {
@@ -84,18 +84,18 @@
 		"zod": "4.6.6"
 	},
 	"devDependencies": {
-		"@deepseek-ai/cordis": "4.3.0",
-		"@deepseek-ai/dsh-client-locale": "0.4.0-rc.1",
-		"@deepseek-ai/dsh-client-ui-primitives": "0.4.0-rc.1",
-		"@deepseek-ai/dsh-client-ui-renderer": "0.4.0-rc.1",
-		"@deepseek-ai/dsh-client-ui-settings": "0.4.0-rc.1",
-		"@deepseek-ai/dsh-client-ui-slots": "0.4.0-rc.1",
-		"@deepseek-ai/dsh-host-webserver": "0.4.0-rc.1",
-		"@deepseek-ai/dsh-plugin-manager": "0.4.0-rc.1",
-		"@deepseek-ai/dsh-plugin-market-index": "0.4.0-rc.1",
-		"@deepseek-ai/dsh-storage": "0.4.0-rc.1",
-		"@deepseek-ai/dsh-storage-domain": "0.4.0-rc.1",
-		"@deepseek-ai/dsh-storage-json": "0.4.0-rc.1",
+		"@deepseek-ai/cordis": "4.3.1-alpha.1",
+		"@deepseek-ai/dsh-client-locale": "0.4.1-alpha.1",
+		"@deepseek-ai/dsh-client-ui-primitives": "0.4.1-alpha.1",
+		"@deepseek-ai/dsh-client-ui-renderer": "0.4.1-alpha.1",
+		"@deepseek-ai/dsh-client-ui-settings": "0.4.1-alpha.1",
+		"@deepseek-ai/dsh-client-ui-slots": "0.4.1-alpha.1",
+		"@deepseek-ai/dsh-host-webserver": "0.4.1-alpha.1",
+		"@deepseek-ai/dsh-plugin-manager": "0.4.1-alpha.1",
+		"@deepseek-ai/dsh-plugin-market-index": "0.4.1-alpha.1",
+		"@deepseek-ai/dsh-storage": "0.4.1-alpha.1",
+		"@deepseek-ai/dsh-storage-domain": "0.4.1-alpha.1",
+		"@deepseek-ai/dsh-storage-json": "0.4.1-alpha.1",
 		"@types/react": "19.3.4",
 		"react": "19.3.1"
 	}

@@ -203,7 +203,7 @@ export function apply(ctx: Context) {
 			async execute({ name, digest }, { agent, parent, host, signal }) {
 				if (
 					!agent ||
-					parent ||
+					parent?.host ||
 					host ||
 					agent.session.header.origin === "subagent"
 				)

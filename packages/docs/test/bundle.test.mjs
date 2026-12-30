@@ -29,7 +29,7 @@ async function start(t) {
 	const ctx = new Context();
 	let contract = initialContract;
 	t.after(() => ctx.fiber.dispose());
-	await ctx.plugin(WebServer, { host: "127.0.0.1", port: 0 });
+	await ctx.use(WebServer, { host: "127.0.0.1", port: 0 });
 	ctx.webServer.registerFallback({
 		auth: "anonymous",
 		resource: async (request) => {
@@ -63,7 +63,7 @@ async function start(t) {
 			req.end();
 		});
 	const activate = async () => {
-		const fiber = ctx.plugin(docs);
+		const fiber = ctx.use(docs);
 		await fiber;
 		return () => fiber.dispose();
 	};
@@ -255,7 +255,7 @@ test("the Web command lists only routable operations, opens a direct link and un
 			fetch: (path, options) => fetch(new URL(path, origin), options),
 		},
 	);
-	const fiber = ctx.plugin(plugin);
+	const fiber = ctx.use(plugin);
 	await fiber;
 	assert.equal(command.name, "docs");
 	const options = await command.ui.options({}, new AbortController().signal);

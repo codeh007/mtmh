@@ -6,15 +6,15 @@ Publish a list of plugin versions you’ve reviewed. Only the site owner who mai
 
 ## Install on the publishing site
 
-Use DSH Web `0.4.0-rc.1` on Node.js 26. From the root of an mtmh checkout:
+Use DSH Web `0.4.1-alpha.1` on Node.js 26. From the root of an mtmh checkout:
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm --filter @mtmh/plugin-index pack --pack-destination "$PWD/.tmp"
-dsh plugin --profile web add "$PWD/.tmp/mtmh-plugin-index-0.1.0-rc.1.tgz"
+dsh plugin --profile web add "$PWD/.tmp/mtmh-plugin-index-0.1.0-rc.2.tgz"
 ```
 
-Once published, the npm alternative is `dsh plugin --profile web add @mtmh/plugin-index@0.1.0-rc.1`.
+Once published, the npm alternative is `dsh plugin --profile web add @mtmh/plugin-index@0.1.0-rc.2`.
 
 Start or restart `dsh web`. To remove the plugin, run `dsh plugin --profile web remove @mtmh/plugin-index` and restart the profile. Withdraw first if you don’t want the last publication to return when you reinstall with the same storage.
 
