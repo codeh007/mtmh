@@ -1,0 +1,34 @@
+{
+	"meta": {
+		"title": "DSH · Remote-Tunnel",
+		"description": "Erzeuge auf yuepa8.com selbst einen Einmalcode für diesen Rechner. Der Tunnel bleibt nach der Kopplung aus.",
+		"detail": "docs/DETAIL.md"
+	},
+	"ui": {
+		"title": "Remote-Tunnel",
+		"manage": "Geräte verwalten",
+		"instructions": "Erzeuge auf yuepa8.com selbst einen Einmalcode für diesen Rechner. Der Tunnel bleibt nach der Kopplung aus.",
+		"code": "Einmaliger Kopplungscode",
+		"pair": "Gerät koppeln",
+		"enable": "Tunnel aktivieren",
+		"disable": "Tunnel deaktivieren",
+		"unpair": "Kopplung aufheben",
+		"restart": "Starte DSH mit diesen Optionen neu. Öffne diese lokale Seite im selben Browser, um den Tunnel zu aktivieren.",
+		"privacy": "Die Plattform kann den Datenverkehr einschließlich privater Daten lesen. Auch remote ist die DSH-Anmeldung nötig. Nach Neustarts wird die Verbindung wiederhergestellt.",
+		"confirmPair": "Dieser Rechner wird mit dem Konto verbunden, das den Code erstellt hat. Keine fremden Codes verwenden.",
+		"confirmRemove": "Der Tunnel wird gestoppt und die lokalen Zugangsdaten werden gelöscht. Widerrufe das Gerät zusätzlich auf yuepa8.com.",
+		"acknowledge": "Ich verstehe und möchte fortfahren",
+		"cancel": "Abbrechen",
+		"denied": "Öffne die lokale DSH-Adresse als Eigentümer.",
+		"failed": "Aktualisierung fehlgeschlagen. Öffne die Einstellungen erneut.",
+		"invalid": "Prüfe den Code oder erzeuge auf yuepa8.com einen neuen.",
+		"unpaired": "Nicht gekoppelt",
+		"disabled": "Tunnel aus",
+		"revoked": "Widerrufen. Kopplung zuerst aufheben.",
+		"conflict": "Bereits anderswo verbunden",
+		"connecting": "Verbindung wird hergestellt…",
+		"online": "Online",
+		"retrying": "Verbindung wird erneuert…",
+		"storage": "Prüfe die Berechtigungen des privaten Profilordners."
+	}
+}

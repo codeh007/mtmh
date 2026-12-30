@@ -21,6 +21,7 @@ const packages = new Map([
 	["@mtmh/plugin-index", "packages/plugin-index"],
 	["@mtmh/profile-export", "packages/profile-export"],
 	["@mtmh/tool-propose-preset", "packages/tool-propose-preset"],
+	["@mtmh/tunnel", "packages/tunnel"],
 ]);
 const records = JSON.parse(readFileSync(join(release, "checked.json"), "utf8"));
 const consumer = mkdtempSync(join(tmpdir(), "mtmh-type-consumer-"));
@@ -61,6 +62,8 @@ import type * as IndexClient from "@mtmh/plugin-index/client";
 import type * as ProfileHost from "@mtmh/profile-export";
 import type * as ProfileClient from "@mtmh/profile-export/client";
 import { apply } from "@mtmh/tool-propose-preset";
+import type * as Tunnel from "@mtmh/tunnel";
+import type * as TunnelClient from "@mtmh/tunnel/client";
 
 const routePath: string = route.path;
 const check: (repository: string, signal: AbortSignal) => Promise<string> =
@@ -77,6 +80,8 @@ type IndexClientArgs = Parameters<typeof IndexClient.apply>;
 type ProfileHostArgs = Parameters<typeof ProfileHost.apply>;
 type ProfileClientArgs = Parameters<typeof ProfileClient.apply>;
 type PresetArgs = Parameters<typeof apply>;
+type TunnelArgs = Parameters<typeof Tunnel.apply>;
+type TunnelClientArgs = Parameters<typeof TunnelClient.apply>;
 type RunnerSnapshot = Awaited<ReturnType<Runners["save"]>>;
 function describe(snapshot: RunnerSnapshot) {
 	return snapshot.config.repository + " @ " + snapshot.revision.toFixed();

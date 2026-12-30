@@ -1,0 +1,34 @@
+{
+	"meta": {
+		"title": "DSH · 远程隧道",
+		"description": "登录 yuepa8.com，为这台电脑生成一次性配对码。只粘贴自己生成的码。配对后隧道仍然关闭。",
+		"detail": "docs/DETAIL.zh.md"
+	},
+	"ui": {
+		"title": "远程隧道",
+		"manage": "管理设备",
+		"instructions": "登录 yuepa8.com，为这台电脑生成一次性配对码。只粘贴自己生成的码。配对后隧道仍然关闭。",
+		"code": "一次性配对码",
+		"pair": "配对设备",
+		"enable": "启用隧道",
+		"disable": "停用隧道",
+		"unpair": "解除本机绑定",
+		"restart": "使用以下参数重启 DSH，然后用同一浏览器返回本机页面启用隧道。",
+		"privacy": "平台可读取这台 DSH 的通信内容，包括隐私数据。远程浏览器仍需通过 DSH 登录。启用后重启将自动重连。",
+		"confirmPair": "将本机绑定到生成配对码的账号。切勿使用他人提供的配对码。",
+		"confirmRemove": "将停止隧道并删除本机凭据。请另行在 yuepa8.com 撤销设备。",
+		"acknowledge": "我已了解并确认继续",
+		"cancel": "取消",
+		"denied": "请使用主机所有者身份打开本机 DSH 地址。",
+		"failed": "未能更新隧道。请重新打开设置后再试。",
+		"invalid": "请检查配对码，或前往 yuepa8.com 重新生成。",
+		"unpaired": "未配对",
+		"disabled": "隧道已关闭",
+		"revoked": "设备已撤销，请解除本机绑定后重新配对。",
+		"conflict": "设备已在别处连接",
+		"connecting": "连接中…",
+		"online": "在线",
+		"retrying": "正在重连…",
+		"storage": "请检查本机配置目录及其私有权限。"
+	}
+}

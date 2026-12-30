@@ -1,0 +1,34 @@
+{
+	"meta": {
+		"title": "DSH · Túnel remoto",
+		"description": "Inicia sesión en yuepa8.com y genera tu propio código de un solo uso para este equipo. El túnel seguirá desactivado.",
+		"detail": "docs/DETAIL.md"
+	},
+	"ui": {
+		"title": "Túnel remoto",
+		"manage": "Gestionar dispositivos",
+		"instructions": "Inicia sesión en yuepa8.com y genera tu propio código de un solo uso para este equipo. El túnel seguirá desactivado.",
+		"code": "Código de vinculación de un solo uso",
+		"pair": "Vincular dispositivo",
+		"enable": "Activar túnel",
+		"disable": "Desactivar túnel",
+		"unpair": "Desvincular dispositivo",
+		"restart": "Reinicia DSH con estas opciones y vuelve a esta página local en el mismo navegador para activar el túnel.",
+		"privacy": "La plataforma puede leer el tráfico, incluidos los datos privados. Se requiere iniciar sesión en DSH para el acceso remoto. Se reconecta tras reiniciar.",
+		"confirmPair": "Se vinculará el equipo a la cuenta que generó el código. No aceptes códigos de terceros.",
+		"confirmRemove": "Se detendrá el túnel y se eliminará la credencial local. Revoca el dispositivo también en yuepa8.com.",
+		"acknowledge": "Entiendo y quiero continuar",
+		"cancel": "Cancelar",
+		"denied": "Abre la dirección local de DSH como propietario.",
+		"failed": "Error al actualizar. Vuelve a abrir la configuración.",
+		"invalid": "Verifica el código o crea otro en yuepa8.com.",
+		"unpaired": "Sin vincular",
+		"disabled": "Túnel desactivado",
+		"revoked": "Revocado. Desvincula antes de volver a empezar.",
+		"conflict": "Ya conectado en otro lugar",
+		"connecting": "Conectando…",
+		"online": "En línea",
+		"retrying": "Reconectando…",
+		"storage": "Comprueba los permisos del directorio privado del perfil."
+	}
+}
