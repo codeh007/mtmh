@@ -43,6 +43,7 @@ const head = execFileSync(
 ).split("\t")[0];
 if (published) {
 	assert.equal(published.dist?.integrity, integrity, `${spec} differs on npm`);
+	assert.equal(current["dist-tags"][tag], version, `Verify ${tag} for ${spec}`);
 	report(`Already published: ${spec}`);
 } else if (head !== GITHUB_SHA) {
 	report(`Skipped ${spec}: main has advanced`);
@@ -103,8 +104,8 @@ if (published) {
 					`${spec} differs on npm`,
 				);
 			if (remote && pkg["dist-tags"][tag] === version) break;
-			assert(i < 12, `Cannot verify ${spec} (${tag}) on npm`);
-			await delay(10_000);
+			assert(i < 8, `npm accepted ${spec}; cannot verify ${tag} yet`);
+			await delay(Math.min(10_000 * 2 ** i, 60_000));
 		}
 		report(`Verified ${spec} (${tag}) — ${integrity}`);
 	}
