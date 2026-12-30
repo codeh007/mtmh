@@ -1,7 +1,0 @@
-{
-	"meta": {
-		"title": "Borradores de preajustes",
-		"description": "Elige Preset author en una sesión nueva para crear un preajuste reutilizable. La herramienta propose_preset devuelve un borrador para que lo revises, sin guardarlo ni activarlo.",
-		"detail": "docs/DETAIL.md"
-	}
-}

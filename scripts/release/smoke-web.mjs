@@ -12,12 +12,7 @@ import { join, resolve } from "node:path";
 import { chromium } from "playwright";
 import { readArchive } from "./archive.mjs";
 import { smokeAuth } from "./smoke-auth.mjs";
-import {
-	rpcFor,
-	smokePreset,
-	smokeRunnerStatus,
-	toolModel,
-} from "./tool-smoke.mjs";
+import { rpcFor, smokeRunnerStatus, toolModel } from "./tool-smoke.mjs";
 
 const release = resolve(process.env.RELEASE_DIR ?? ".tmp/npm");
 const dshVersion = "0.4.1-alpha.1";
@@ -28,7 +23,6 @@ const packages = [
 	"@mtmh/gh-runner",
 	"@mtmh/plugin-index",
 	"@mtmh/profile-export",
-	"@mtmh/tool-propose-preset",
 	"@mtmh/tunnel",
 ];
 const archives = packages.map((name) => {
@@ -82,8 +76,8 @@ plugin("add", ...archives);
 const workspace = join(home, "workspace");
 mkdirSync(workspace);
 
-async function web(scenario, callback) {
-	await using model = await toolModel(scenario);
+async function web(callback) {
+	await using model = await toolModel();
 	const context = await browser.newContext({ locale: "en-US" });
 	const child = spawn(
 		process.execPath,
@@ -307,7 +301,7 @@ async function smokePlugins(page) {
 
 const browser = await chromium.launch();
 try {
-	const draft = await web("proposal", async (page, model, origin) => {
+	await web(async (page, _model, origin) => {
 		const context = page.context();
 		await page
 			.getByRole("dialog", { name: "Preview Notice" })
@@ -375,19 +369,14 @@ try {
 		console.log(
 			"Installed docs: same-origin synthetic OpenAPI operation opens directly",
 		);
-		const draft = await smokePreset(page, model);
-		console.log(
-			"Installed Preset author: native tool returned a draft without activating it",
-		);
 		await smokeSettings(page, origin);
 		await smokeRunners(page);
 		await smokePlugins(page);
 		console.log(
 			"Installed Runners: panel, conflicting edits, start confirmation and plugin settings",
 		);
-		return draft;
 	});
-	await web("runner", async (page, model, origin) => {
+	await web(async (page, model, origin) => {
 		await smokeRunnerStatus(page, model);
 		await smokeAuth(page, origin);
 	});
@@ -399,11 +388,7 @@ try {
 	assert(profile);
 	for (const name of packages)
 		assert(!Object.hasOwn(profile.dependencies ?? {}, name));
-	writeFileSync(
-		join(env.DSH_HOME, "profiles/web/cordis.patch.yml"),
-		JSON.stringify([{ insert: [draft] }]),
-	);
-	await web("proofreader", async (page, model, origin) => {
+	await web(async (page, _model, origin) => {
 		const response = await fetch(`${origin}/docs/search.json`, {
 			redirect: "manual",
 		});
@@ -420,11 +405,7 @@ try {
 			(await page.request.get(`${origin}/api/mtmh/tunnel`)).status(),
 			404,
 		);
-		await smokePreset(page, model);
 	});
-	console.log(
-		"Restarted Web: reviewed preset ran todo_write without Preset author",
-	);
 } finally {
 	await browser.close();
 }

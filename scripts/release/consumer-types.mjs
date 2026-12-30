@@ -19,7 +19,6 @@ const packages = new Map([
 	["@mtmh/gh-runner", "packages/gh-runner"],
 	["@mtmh/plugin-index", "packages/plugin-index"],
 	["@mtmh/profile-export", "packages/profile-export"],
-	["@mtmh/tool-propose-preset", "packages/tool-propose-preset"],
 	["@mtmh/tunnel", "packages/tunnel"],
 ]);
 const records = JSON.parse(readFileSync(join(release, "checked.json"), "utf8"));
@@ -58,7 +57,6 @@ import type * as IndexHost from "@mtmh/plugin-index";
 import type * as IndexClient from "@mtmh/plugin-index/client";
 import type * as ProfileHost from "@mtmh/profile-export";
 import type * as ProfileClient from "@mtmh/profile-export/client";
-import { apply } from "@mtmh/tool-propose-preset";
 import type * as Tunnel from "@mtmh/tunnel";
 import type * as TunnelClient from "@mtmh/tunnel/client";
 
@@ -74,7 +72,6 @@ type IndexHostArgs = Parameters<typeof IndexHost.apply>;
 type IndexClientArgs = Parameters<typeof IndexClient.apply>;
 type ProfileHostArgs = Parameters<typeof ProfileHost.apply>;
 type ProfileClientArgs = Parameters<typeof ProfileClient.apply>;
-type PresetArgs = Parameters<typeof apply>;
 type TunnelArgs = Parameters<typeof Tunnel.apply>;
 type TunnelClientArgs = Parameters<typeof TunnelClient.apply>;
 type RunnerSnapshot = Awaited<ReturnType<Runners["save"]>>;
