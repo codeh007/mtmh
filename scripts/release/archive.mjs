@@ -1,7 +1,33 @@
 import assert from "node:assert/strict";
 import { hash } from "node:crypto";
-import { lstatSync, readFileSync } from "node:fs";
+import { appendFileSync, lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+
+const registry = "https://registry.npmjs.org/";
+
+export async function lookup(name) {
+	const response = await fetch(registry + name.replace("/", "%2f"), {
+		redirect: "error",
+		signal: AbortSignal.timeout(30_000),
+	});
+	if (response.status === 404) return null;
+	assert(response.ok, `npm lookup for ${name} returned ${response.status}`);
+	const pkg = await response.json();
+	assert(
+		pkg.name === name &&
+			pkg.versions &&
+			Object.keys(pkg.versions).length &&
+			pkg["dist-tags"],
+		`Invalid registry entry for ${name}`,
+	);
+	return pkg;
+}
+
+export function report(message) {
+	console.log(message);
+	if (process.env.GITHUB_STEP_SUMMARY)
+		appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${message}\n\n`);
+}
 
 export function readArchive(directory, file) {
 	assert.match(file, /^[a-z0-9][a-zA-Z0-9_.-]*\.tgz$/);
@@ -16,10 +42,12 @@ export function publicationTarget(pkg, { name, version }) {
 	assert.match(name, /^@mtmh\/[a-z0-9][a-z0-9_.-]*$/);
 	assert.match(version, /^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/);
 	assert(
-		pkg.name === name && pkg.version === version && !pkg.private,
+		pkg.name === name &&
+			pkg.version === version &&
+			!pkg.private &&
+			pkg.publishConfig?.access === "public",
 		`Expected a public archive for ${name}@${version}`,
 	);
-	const registry = "https://registry.npmjs.org/";
 	const prerelease = version.split("-", 2)[1]?.split(".", 1)[0];
 	const tag =
 		prerelease === "alpha" || prerelease === "canary"
@@ -27,9 +55,10 @@ export function publicationTarget(pkg, { name, version }) {
 			: prerelease
 				? "next"
 				: "latest";
-	for (const [key, value] of Object.entries(pkg.publishConfig ?? {})) {
+	for (const [key, value] of Object.entries(pkg.publishConfig)) {
 		const conflict = `Conflicting publishConfig.${key} for ${name}`;
-		if (/(^|:)registry$/i.test(key))
+		assert(["access", "registry", "tag"].includes(key), conflict);
+		if (key === "registry")
 			assert.equal(new URL(value).href, registry, conflict);
 		if (key === "tag") assert.equal(value, tag, conflict);
 	}
