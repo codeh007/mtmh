@@ -4,16 +4,14 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "17 */4 * * *"
   workflow_dispatch:
     inputs:
       package:
         description: Exact name@version or all public packages (all)
-        required: true
+        default: all
         type: string
-      stage:
-        description: Stage a new package for its first npm maintainer approval
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -23,7 +21,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
-      packages: ${{ steps.select.outputs.packages }}
+      stage: ${{ steps.select.outputs.stage }}
+      publish: ${{ steps.select.outputs.publish }}
+      blocked: ${{ steps.select.outputs.blocked }}
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - &checkout
@@ -39,13 +39,19 @@ jobs:
         env:
           RELEASE_DIR: ${{ runner.temp }}/package-release
       - id: select
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         run: node scripts/release/select.mjs
         env:
           RELEASE_DIR: ${{ runner.temp }}/package-release
-          RELEASE_PACKAGE: ${{ inputs.package }}
+          RELEASE_PACKAGE: ${{ inputs.package || 'all' }}
+      - if: github.repository == 'codeh007/mtmh' && github.ref == 'refs/heads/main' && !github.ref_protected
+        run: |
+          echo '::error::Protect main before enabling npm releases.'
+          exit 1
       - id: upload
-        if: steps.select.outputs.packages != ''
+        if: >-
+          github.repository == 'codeh007/mtmh' && github.ref == 'refs/heads/main' &&
+          github.ref_protected && github.event_name != 'pull_request' &&
+          (steps.select.outputs.publish != '' || steps.select.outputs.stage != '')
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: npm-packages-${{ github.run_attempt }}
@@ -54,14 +60,23 @@ jobs:
           compression-level: 0
           retention-days: 7
 
+  blocked:
+    needs: check
+    if: needs.check.outputs.blocked == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo '::error::Some packages could not be released. See the check summary.'
+          exit 1
+
   publish:
     needs: check
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.check.outputs.packages != '' && !inputs.stage
-    strategy: &release
+    if: github.ref == 'refs/heads/main' && needs.check.outputs.artifact-id != '' && needs.check.outputs.publish != ''
+    strategy:
       fail-fast: false
       max-parallel: 3
       matrix:
-        package: ${{ fromJSON(needs.check.outputs.packages) }}
+        package: ${{ fromJSON(needs.check.outputs.publish) }}
     name: Publish ${{ matrix.package.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -90,9 +105,13 @@ jobs:
 
   stage:
     needs: check
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.check.outputs.packages != '' && inputs.stage
-    strategy: *release
-    name: Stage ${{ matrix.package.name }}
+    if: github.ref == 'refs/heads/main' && needs.check.outputs.artifact-id != '' && needs.check.outputs.stage != ''
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        package: ${{ fromJSON(needs.check.outputs.stage) }}
+    name: Reserve ${{ matrix.package.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: npm-stage

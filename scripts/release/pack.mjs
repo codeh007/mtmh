@@ -146,7 +146,7 @@ if (packages.size) {
 			pack: { tarball },
 			strict: true,
 		});
-		publicationTarget(pkg, record);
+		const { tag } = publicationTarget(pkg, record);
 		checkFiles(pkg, files);
 		for (const message of messages) console.error(formatMessage(message, pkg));
 		assert(
@@ -155,7 +155,14 @@ if (packages.size) {
 		);
 		const project = typeProject(consumers.path, pkg, path, workspace.path);
 		if (project) typeProjects.push(project);
-		checked.push({ name, version, file, integrity });
+		checked.push({
+			name,
+			version,
+			file,
+			integrity,
+			tag,
+			directory: workspace.path,
+		});
 	}
 	assert.equal(packages.size, 0, `Missing packages: ${[...packages.keys()]}`);
 	if (typeProjects.length) {
