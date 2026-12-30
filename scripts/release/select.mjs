@@ -4,11 +4,9 @@ import { join } from "node:path";
 
 const { GITHUB_OUTPUT, RELEASE_DIR, RELEASE_PACKAGE } = process.env;
 const checked = JSON.parse(readFileSync(join(RELEASE_DIR, "checked.json")));
-const selected = checked.find(
-	({ name, version }) => `${name}@${version}` === RELEASE_PACKAGE,
+const selected = checked.filter(
+	({ name, version }) =>
+		RELEASE_PACKAGE === "all" || `${name}@${version}` === RELEASE_PACKAGE,
 );
-assert(selected, `No checked archive for ${RELEASE_PACKAGE}`);
-appendFileSync(
-	GITHUB_OUTPUT,
-	`package=${JSON.stringify(selected)}\narchive=${join(RELEASE_DIR, selected.file)}\n`,
-);
+assert(selected.length, `No checked archive for ${RELEASE_PACKAGE}`);
+appendFileSync(GITHUB_OUTPUT, `packages=${JSON.stringify(selected)}\n`);

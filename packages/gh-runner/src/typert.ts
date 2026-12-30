@@ -51,7 +51,7 @@ const config = z.strictObject({
 function codec(symbol: string, schema: z.ZodType): TypertRemoteCodecSpec {
 	return {
 		mode: "strict",
-		typeSymbol: `mtmh-gh-runner#${symbol}`,
+		typeSymbol: `@mtmh/gh-runner#${symbol}`,
 		create: () => schema,
 	};
 }
@@ -87,7 +87,7 @@ const direct = {
 } as const;
 const contribution = createTypertRemoteInfo(
 	{
-		package: "mtmh-gh-runner",
+		package: "@mtmh/gh-runner",
 		methods: {
 			"ghRunners/watch": {
 				...direct,

@@ -44,7 +44,7 @@ export async function readWorkerManifest(file: URL | string) {
 		| undefined;
 	function project(entries: EntryOptions[], ingress: boolean): EntryOptions[] {
 		return entries.map((row) => {
-			if (row.name === "mtmh-cloudflare/identity") {
+			if (row.name === "@mtmh/cloudflare/identity") {
 				const { publicOrigin, sessionSecretBinding } = row.config ?? {};
 				const config = { publicOrigin, sessionSecretBinding };
 				if (!row.disabled) {

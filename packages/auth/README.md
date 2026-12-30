@@ -1,17 +1,17 @@
 # Account access for DeepSeek Harness Web
 
-`mtmh-auth` adds password sign-in and invitation-only registration to a DSH Web Host. Members set their own passwords. The administrator can invite members, revoke invitations, and disable or re-enable accounts.
+`@mtmh/auth` adds password sign-in and invitation-only registration to a DSH Web Host. Members set their own passwords. The administrator can invite members, revoke invitations, and disable or re-enable accounts.
 
 ![Account management and the invitation form](docs/preview.png)
 
 ## Install
 
-Use DSH Web `0.4.0-rc.1` on Node.js 26. From an mtmh checkout, build and install the packed plugin:
+Use DSH Web `0.4.0-rc.1` on Node.js 26. After publication, run `dsh plugin --profile web add @mtmh/auth@0.1.0-rc.2`. Alternatively, from an mtmh checkout, build and install the packed plugin:
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm --filter mtmh-auth pack --pack-destination "$PWD/.tmp"
-dsh plugin --profile web add "$PWD/.tmp/mtmh-auth-0.1.0-rc.1.tgz"
+pnpm --filter @mtmh/auth pack --pack-destination "$PWD/.tmp"
+dsh plugin --profile web add "$PWD/.tmp/mtmh-auth-0.1.0-rc.2.tgz"
 ```
 
 Restart `dsh web` and open the normal DSH launch URL as the Host owner. While accounts are inactive, open **Settings → Access control** (or `/auth/manage`) to create the first administrator. Once activated, `/auth/login` is the sign-in page.
@@ -31,7 +31,7 @@ On stock DSH, members can browse model and provider catalogs, follow workspaces 
 Remove the plugin with:
 
 ```sh
-dsh plugin --profile web remove mtmh-auth
+dsh plugin --profile web remove @mtmh/auth
 ```
 
 On stock DSH, removal restores native access and keeps the account records in the profile. Embedded hosts may prevent removal of the only active authentication provider.

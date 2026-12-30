@@ -1,3 +1,3 @@
 - insert:
     - id: mtmh-plugin-index
-      name: mtmh-plugin-index
+      name: "@mtmh/plugin-index"

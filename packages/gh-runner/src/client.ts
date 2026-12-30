@@ -79,7 +79,7 @@ function register(ctx: Context) {
 				ctx.slots.register(
 					{
 						name: "plugins.bundle.config",
-						key: "mtmh-gh-runner",
+						key: "@mtmh/gh-runner",
 						locale,
 						inject,
 					},

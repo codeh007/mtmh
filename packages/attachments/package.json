@@ -1,6 +1,6 @@
 {
-	"name": "mtmh-attachments",
-	"version": "0.4.0-rc.1",
+	"name": "@mtmh/attachments",
+	"version": "0.4.0-rc.2",
 	"description": "Download files and play media from DeepSeek Harness chat history. Let the agent read small text attachments in the current conversation.",
 	"keywords": [
 		"dsh-plugin",

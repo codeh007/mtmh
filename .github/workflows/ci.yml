@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       package:
-        description: Exact package and version to publish (name@version)
+        description: Exact name@version or all public packages (all)
         required: true
         type: string
       stage:
@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
-      package: ${{ steps.select.outputs.package }}
+      packages: ${{ steps.select.outputs.packages }}
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - &checkout
@@ -49,19 +49,24 @@ jobs:
           RELEASE_DIR: ${{ runner.temp }}/package-release
           RELEASE_PACKAGE: ${{ inputs.package }}
       - id: upload
-        if: steps.select.outputs.package != ''
+        if: steps.select.outputs.packages != ''
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         with:
           name: npm-packages-${{ github.run_attempt }}
-          path: ${{ steps.select.outputs.archive }}
+          path: ${{ runner.temp }}/package-release/*.tgz
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
 
   publish:
     needs: check
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.check.outputs.package != '' && !inputs.stage
-    name: Publish ${{ inputs.package }}
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.check.outputs.packages != '' && !inputs.stage
+    strategy: &release
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        package: ${{ fromJSON(needs.check.outputs.packages) }}
+    name: Publish ${{ matrix.package.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: npm-publish
@@ -69,7 +74,7 @@ jobs:
       contents: read
       id-token: write
     concurrency: &npm-package
-      group: npm-${{ fromJSON(needs.check.outputs.package).name }}
+      group: npm-${{ matrix.package.name }}
       queue: max
     steps:
       - *checkout
@@ -84,13 +89,14 @@ jobs:
           path: ${{ runner.temp }}/package-release
       - run: node scripts/release/publish.mjs publish
         env:
-          PACKAGE: ${{ needs.check.outputs.package }}
+          PACKAGE: ${{ toJSON(matrix.package) }}
           RELEASE_DIR: ${{ runner.temp }}/package-release
 
   stage:
     needs: check
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.check.outputs.package != '' && inputs.stage
-    name: Stage ${{ inputs.package }}
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.check.outputs.packages != '' && inputs.stage
+    strategy: *release
+    name: Stage ${{ matrix.package.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: npm-stage
@@ -105,6 +111,6 @@ jobs:
       - *download
       - run: node scripts/release/publish.mjs stage
         env:
-          PACKAGE: ${{ needs.check.outputs.package }}
+          PACKAGE: ${{ toJSON(matrix.package) }}
           RELEASE_DIR: ${{ runner.temp }}/package-release
           NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}

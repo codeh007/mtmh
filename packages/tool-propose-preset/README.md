@@ -10,11 +10,11 @@ Use DSH Web `0.4.0-rc.1` on Node.js 26. From the root of an mtmh checkout:
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm --filter mtmh-tool-propose-preset pack --pack-destination "$PWD/.tmp"
+pnpm --filter @mtmh/tool-propose-preset pack --pack-destination "$PWD/.tmp"
 dsh plugin --profile web add "$PWD/.tmp/mtmh-tool-propose-preset-0.1.0-rc.1.tgz"
 ```
 
-Once published, the npm alternative is `dsh plugin --profile web add mtmh-tool-propose-preset@0.1.0-rc.1`.
+Once published, the npm alternative is `dsh plugin --profile web add @mtmh/tool-propose-preset@0.1.0-rc.1`.
 
 ## Review a draft
 
@@ -22,4 +22,4 @@ Start or restart `dsh web`, choose **Preset author**, and ask, for example, “D
 
 Drafts can include `ask-user` and `todo`. To offer `files`, the host must supply a file tool via `config.modules.files` on the proposal tool's plugin row. Tools registered globally by the host remain available.
 
-To remove **Preset author**, run `dsh plugin --profile web remove mtmh-tool-propose-preset` and restart the profile. This does not remove entries you saved yourself.
+To remove **Preset author**, run `dsh plugin --profile web remove @mtmh/tool-propose-preset` and restart the profile. This does not remove entries you saved yourself.
