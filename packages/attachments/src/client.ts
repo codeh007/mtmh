@@ -1,7 +1,7 @@
 import type { Context } from "@deepseek-ai/cordis";
 import type {} from "@deepseek-ai/dsh-client-locale/client";
 import type {} from "@deepseek-ai/dsh-client-resources/client";
-import { History, history, labels, locale } from "./history.tsx";
+import { fileUrl, History, history, labels, locale } from "./history.tsx";
 
 export const inject = ["slots", "uiConversation", "locale", "resources"];
 
@@ -12,7 +12,7 @@ export function apply(ctx: Context) {
 			protocol: locale,
 			async *open(address, { signal }) {
 				const { search } = new URL(address);
-				const response = await fetch(`api/session/file${search}`, {
+				const response = await fetch(fileUrl(search), {
 					method: "HEAD",
 					mode: "same-origin",
 					cache: "no-store",

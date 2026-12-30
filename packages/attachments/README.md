@@ -11,10 +11,10 @@ Use DSH Web `0.4.0-rc.1` on Node.js 26. From the root of this checkout:
 ```sh
 pnpm install --frozen-lockfile
 pnpm --filter @mtmh/attachments pack --pack-destination "$PWD/.tmp"
-dsh plugin --profile web add "$PWD/.tmp/mtmh-attachments-0.4.0-rc.1.tgz"
+dsh plugin --profile web add "$PWD/.tmp/mtmh-attachments-0.4.0-rc.2.tgz"
 ```
 
-Start or restart `dsh web`. Once published, the npm alternative is `dsh plugin --profile web add @mtmh/attachments@0.4.0-rc.1`. On mtmharness, install the same version in the plugin manager and approve the installation as the owner.
+Start or restart `dsh web`. Once published, the npm alternative is `dsh plugin --profile web add @mtmh/attachments@0.4.0-rc.2`. On mtmharness, install the same version in the plugin manager and approve the installation as the owner.
 
 ## Use
 

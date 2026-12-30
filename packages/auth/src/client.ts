@@ -27,7 +27,12 @@ function AuthSection({
 				type: "button",
 				onClick: () => {
 					close();
-					window.location.assign("/auth/manage");
+					const id = (globalThis as { __MTM_LOGIN__?: string }).__MTM_LOGIN__;
+					window.location.assign(
+						id
+							? `/auth/manage?loginId=${encodeURIComponent(id)}`
+							: "/auth/manage",
+					);
 				},
 			},
 			t("open"),

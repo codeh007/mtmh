@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Context } from "@deepseek-ai/cordis";
 import type {} from "@deepseek-ai/dsh-api-remote-access";
@@ -8,26 +9,53 @@ import type {
 import type { WebRoute } from "@deepseek-ai/dsh-host-webserver";
 import type { KvTable } from "@deepseek-ai/dsh-storage-domain";
 import type { PeerScope } from "@deepseek-ai/dsh-typert-protocol";
-import { page } from "./page.js";
+import { page } from "./page.ts";
 import {
 	type Account,
 	accounts,
 	disableForm,
+	type Entry,
+	inviteForm,
+	isAccount,
 	issue,
 	lifetime,
 	loginForm,
 	matches,
+	passwordForm,
 	passwordRecord,
 	profile,
-	resetForm,
+	registerForm,
+	revokeForm,
 	sessionKey,
-} from "./state.js";
+} from "./state.ts";
 
 declare module "@deepseek-ai/dsh-typert-protocol" {
 	interface PrincipalMap {
 		"mtmh-member": { readonly kind: "mtmh-member"; readonly id: string };
 	}
 }
+
+type Identity = {
+	accountId: string;
+	loginId: string;
+	expiresAt: number;
+	admin: boolean;
+};
+declare module "@deepseek-ai/cordis" {
+	interface Events {
+		"webserver/accounts"(
+			lookup?: PeerScope | string,
+		):
+			| { state: "unavailable" | "inactive" }
+			| { state: "active"; ownerId: string; identity?: Identity };
+		"webserver/accounts-revoked"(event: {
+			accountId: string;
+			loginIds: string[];
+			disabled: boolean;
+		}): Promise<void>;
+	}
+}
+
 export const inject = [
 	"webServer",
 	"connection",
@@ -35,7 +63,7 @@ export const inject = [
 	"storageDomain",
 	"remoteAccess",
 ];
-const cookie = "mtmh-session";
+
 function readKey({ headers }: ConnectionTrustRequest) {
 	const value =
 		headers instanceof Headers ? headers.get("cookie") : headers.cookie;
@@ -60,25 +88,95 @@ async function input(req: IncomingMessage) {
 	}
 	return JSON.parse(text + decoder.decode()) as unknown;
 }
+
+async function prepare(table: KvTable<string, Entry>) {
+	const emails = new Set<string>();
+	const keys = new Set<string>();
+	const logins = new Set<string>();
+	let owner: Account | undefined;
+	for (const [id, entry] of table.entries()) {
+		if (entry.id !== id || emails.has(entry.email)) return false;
+		emails.add(entry.email);
+		if ("invitation" in entry) {
+			if (keys.has(entry.invitation)) return false;
+			keys.add(entry.invitation);
+			continue;
+		}
+		if (entry.admin) {
+			if (owner || entry.disabled) return false;
+			owner = entry;
+		}
+		for (const { key, loginId } of entry.sessions) {
+			if (keys.has(key) || (loginId ? logins.has(loginId) : entry.registered))
+				return false;
+			keys.add(key);
+			if (loginId) logins.add(loginId);
+		}
+	}
+	if (!owner) return !table.size;
+	if (owner.sessions.some((s) => !s.loginId)) {
+		const sessions = owner.sessions.map((s) => ({
+			...s,
+			loginId: s.loginId ?? crypto.randomUUID(),
+		}));
+		await table.put(owner.id, { ...owner, sessions });
+	}
+	return true;
+}
+
 export async function apply(ctx: Context) {
-	let users: KvTable<string, Account> | undefined;
+	let users: KvTable<string, Entry> | undefined;
 	const peers = new Map<string, PeerScope>();
 	const connection = ctx.connection as unknown as HostConnectionHandle;
-	function resolve(request: ConnectionTrustRequest) {
-		const key = readKey(request);
-		if (!key || !users) return;
+	function resolve(lookup: { key: string } | { login: string | PeerScope }) {
+		if (!users) return;
 		for (const [, user] of users.entries()) {
-			const session = user.sessions.find((item) => item.key === key);
-			if (!user.disabled && session && session.expires > Date.now())
-				return { user, key, expires: session.expires };
+			if (!isAccount(user) || user.disabled) continue;
+			for (const { key, expires, loginId } of user.sessions) {
+				if (!loginId || expires <= Date.now()) continue;
+				if (
+					"key" in lookup
+						? key === lookup.key
+						: typeof lookup.login === "string"
+							? loginId === lookup.login
+							: !lookup.login.signal.aborted &&
+								peers.get(loginId) === lookup.login
+				)
+					return { user, loginId, expiresAt: expires };
+			}
 		}
 		return;
 	}
+	function session(request: ConnectionTrustRequest) {
+		const key = readKey(request);
+		return key ? resolve({ key }) : undefined;
+	}
+	ctx.on("webserver/accounts", (lookup) => {
+		try {
+			if (!users) return { state: "unavailable" };
+			if (!users.size) return { state: "inactive" };
+			const owner = Array.from(users.entries()).find(
+				([, user]) => "admin" in user && user.admin && !user.disabled,
+			);
+			if (!owner) return { state: "unavailable" };
+			const ownerId = owner[0];
+			const current = lookup && resolve({ login: lookup });
+			if (!current) return { state: "active", ownerId };
+			const { user, loginId, expiresAt } = current;
+			return {
+				state: "active",
+				ownerId,
+				identity: { accountId: user.id, loginId, expiresAt, admin: user.admin },
+			};
+		} catch {
+			return { state: "unavailable" };
+		}
+	});
 	function authenticate(request: ConnectionTrustRequest) {
-		const current = resolve(request);
+		const current = session(request);
 		if (!current) return;
-		const { user, key, expires } = current;
-		const cached = peers.get(key);
+		const { user, loginId, expiresAt } = current;
+		const cached = peers.get(loginId);
 		if (cached && !cached.signal.aborted) return cached;
 		const peer = connection.createPeer({
 			principal: user.admin
@@ -86,18 +184,18 @@ export async function apply(ctx: Context) {
 				: { kind: "mtmh-member", id: user.id },
 			interactions: "answer",
 		});
-		peers.set(key, peer);
+		peers.set(loginId, peer);
 		const timer = setTimeout(
 			() => {
 				void peer.dispose();
 			},
-			Math.max(0, expires - Date.now()),
+			Math.max(0, expiresAt - Date.now()),
 		);
 		peer.signal.addEventListener(
 			"abort",
 			() => {
 				clearTimeout(timer);
-				if (peers.get(key) === peer) peers.delete(key);
+				if (peers.get(loginId) === peer) peers.delete(loginId);
 			},
 			{ once: true },
 		);
@@ -147,12 +245,11 @@ export async function apply(ctx: Context) {
 	ctx.on(
 		"webserver/request",
 		async (req, res, next) => {
-			const path = req.url?.split("?", 1)[0];
 			if (
 				(req.method === "GET" || req.method === "HEAD") &&
+				req.url?.split("?", 1)[0] === "/" &&
 				users?.size &&
-				path === "/" &&
-				!resolve(req)
+				!session(req)
 			) {
 				res.writeHead(303, {
 					location: "/auth/login",
@@ -168,7 +265,7 @@ export async function apply(ctx: Context) {
 	ctx.remoteAccess.registerPolicy("mtmh-member", {
 		bindings(principal) {
 			const user = users?.get(principal.id);
-			if (!user || user.disabled || user.admin) return [];
+			if (!isAccount(user) || user.disabled || user.admin) return [];
 			return [
 				{
 					resource: { kind: "global" },
@@ -199,28 +296,49 @@ export async function apply(ctx: Context) {
 		await domain.close();
 	});
 	const table = domain.table("users");
-	const all = () => Array.from(table.entries(), ([, user]) => user);
-	if (
-		table.size &&
-		(all().filter((user) => user?.admin && !user.disabled).length !== 1 ||
-			Array.from(table.entries()).some(
-				([key, user]) => !user || key !== user.id,
-			))
-	) {
+	if (!(await prepare(table).catch(() => false))) {
 		ctx.logger.error("Invalid account store. Access remains blocked.");
 		return;
 	}
 	users = table;
+	const all = () => Array.from(table.entries(), ([, user]) => user);
 	let queue = Promise.resolve();
 	const attempts = new Map<string, { count: number; until: number }>();
 	async function save(user: Account) {
 		const previous = table.get(user.id);
 		await table.put(user.id, user);
-		const revoked = previous?.sessions.filter(
-			({ key }) => !user.sessions.some((item) => item.key === key),
+		if (!isAccount(previous)) return;
+		const loginIds = previous.sessions.flatMap(({ loginId }) =>
+			loginId && !user.sessions.some((s) => s.loginId === loginId)
+				? [loginId]
+				: [],
 		);
-		if (revoked?.length)
-			await Promise.all(revoked.map(({ key }) => peers.get(key)?.dispose()));
+		if (loginIds.length || user.disabled)
+			await Promise.all([
+				...loginIds.map((id) => peers.get(id)?.dispose()),
+				ctx.serial("webserver/accounts-revoked", {
+					accountId: user.id,
+					loginIds,
+					disabled: user.disabled,
+				}),
+			]);
+	}
+	async function verify(password: string, user?: Account) {
+		const id = user?.id ?? "unknown";
+		const attempt = attempts.get(id);
+		const now = Date.now();
+		if (attempt && attempt.until > now && attempt.count >= 8) return 429;
+		if (!(await matches(password, user))) {
+			attempts.set(
+				id,
+				attempt && attempt.until > now
+					? { ...attempt, count: attempt.count + 1 }
+					: { count: 1, until: now + 60000 },
+			);
+			return 401;
+		}
+		attempts.delete(id);
+		return;
 	}
 	async function change(
 		action: string,
@@ -230,103 +348,171 @@ export async function apply(ctx: Context) {
 		body: unknown,
 		secure: boolean,
 	) {
-		const current = resolve(req);
-		const active = table.size > 0;
 		const fail = (status: number, error: string) => send(res, status, error);
-		if (action === "activate" && active)
-			return fail(409, "Accounts are already enabled.");
-		if (
-			action !== "login" &&
-			(!peer || peer.signal.aborted || (active && !current))
-		)
-			return fail(401, "Sign in again.");
 		const setCookie = (value: string, age: number) =>
 			res.setHeader(
 				"set-cookie",
-				`${cookie}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${secure ? "; Secure" : ""}`,
+				`mtmh-session=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${secure ? "; Secure" : ""}`,
 			);
-		if (action === "logout") {
-			if (!current) return fail(401, "Sign in first.");
-			await save({
-				...current.user,
-				sessions: current.user.sessions.filter(
-					(item) => item.key !== current.key,
-				),
-			});
-			setCookie("", 0);
-		} else {
-			if (
-				action !== "login" &&
-				(peer?.principal.kind !== "owner" || (active && !current?.user.admin))
-			)
-				return fail(403, "An administrator is required.");
-			if (!active && action !== "activate")
-				return fail(403, "The owner must enable accounts first.");
-			if (action === "disable" || action === "reset") {
-				const form = (action === "disable" ? disableForm : resetForm).safeParse(
-					body,
+		const active = table.size > 0;
+		if (!users) return fail(503, "Account service unavailable.");
+		if (action !== "activate" && !active)
+			return fail(403, "The owner must enable accounts first.");
+		if (action === "activate" && active)
+			return fail(409, "Accounts are already enabled.");
+		const invalid = "Enter a valid email and a password of 12–128 characters.";
+		const stale = "Your sign-in has changed. Open account management again.";
+		let signIn: Account | undefined;
+		if (action === "login" || action === "activate") {
+			const form = loginForm.safeParse(body);
+			if (!form.success) return fail(400, invalid);
+			const { email, password } = form.data;
+			if (action === "activate") {
+				if (peer?.principal.kind !== "owner")
+					return fail(403, "An owner is required.");
+				signIn = {
+					id: crypto.randomUUID(),
+					email,
+					admin: true,
+					disabled: false,
+					...(await passwordRecord(password)),
+				};
+				if (peer.signal.aborted) return fail(401, stale);
+			} else {
+				const user = all().find((u) => u.email === email);
+				signIn = isAccount(user) ? user : undefined;
+				const error = await verify(password, signIn);
+				if (error || !signIn)
+					return fail(
+						error ?? 401,
+						error === 429
+							? "Try again in one minute."
+							: "Email or password not recognized.",
+					);
+			}
+		} else if (action === "register") {
+			const form = registerForm.safeParse(body);
+			if (!form.success)
+				return fail(
+					400,
+					"Enter the invitation code and a password of 12–128 characters.",
 				);
-				if (!form.success) return fail(400, "Check the user and password.");
-				const user = table.get(form.data.id);
-				if (!user) return fail(404, "Unknown account.");
-				if ("disabled" in form.data) {
-					if (user.admin)
-						return fail(403, "The administrator cannot be disabled.");
-					await save({ ...user, disabled: form.data.disabled, sessions: [] });
+			const digest = sessionKey(form.data.code);
+			const pending = all().find(
+				(row) => "invitation" in row && row.invitation === digest,
+			);
+			const invalidCode = "Invalid or expired invitation.";
+			if (
+				!pending ||
+				!("invitation" in pending) ||
+				pending.expiresAt <= Date.now()
+			)
+				return fail(400, invalidCode);
+			const { id, email } = pending;
+			if (all().some((u) => u.id !== id && u.email === email))
+				return fail(409, "That email is already in use.");
+			signIn = {
+				id,
+				email,
+				admin: false,
+				registered: true,
+				disabled: false,
+				...(await passwordRecord(form.data.password)),
+			};
+			if (pending.expiresAt <= Date.now()) return fail(400, invalidCode);
+		} else {
+			const current = session(req);
+			if (
+				!current ||
+				!peer ||
+				peer.signal.aborted ||
+				current.loginId !== req.headers["x-mtm-login"] ||
+				peers.get(current.loginId) !== peer
+			)
+				return fail(401, stale);
+			const { user, loginId } = current;
+			if (action === "logout" || action === "password") {
+				if (action === "password") {
+					const form = passwordForm.safeParse(body);
+					if (!form.success)
+						return fail(
+							400,
+							"Enter your current password and a new password of 12–128 characters.",
+						);
+					const error = await verify(form.data.currentPassword, user);
+					if (error)
+						return fail(
+							error,
+							error === 429
+								? "Try again in one minute."
+								: "Incorrect current password.",
+						);
+					const record = await passwordRecord(form.data.password);
+					if (peer.signal.aborted || current.expiresAt <= Date.now())
+						return fail(401, stale);
+					await save({ ...user, ...record });
 				} else {
 					await save({
 						...user,
-						...(await passwordRecord(form.data.password)),
+						sessions: user.sessions.filter((s) => s.loginId !== loginId),
 					});
-					if (current?.user.id === user.id) setCookie("", 0);
 				}
+				setCookie("", 0);
 			} else {
-				const form = loginForm.safeParse(body);
-				if (!form.success)
-					return fail(
-						400,
-						"Enter a valid email and a password of 12–128 characters.",
-					);
-				const { email, password } = form.data;
-				let user = all().find((item) => item.email === email);
-				if (action === "login") {
-					const id = user?.id ?? "unknown";
-					const attempt = attempts.get(id);
-					const now = Date.now();
-					if (attempt && attempt.until > now && attempt.count >= 8)
-						return fail(429, "Try again in one minute.");
-					if (!(await matches(password, user)) || !user) {
-						attempts.set(
-							id,
-							attempt && attempt.until > now
-								? { ...attempt, count: attempt.count + 1 }
-								: { count: 1, until: now + 60000 },
-						);
-						return fail(401, "Email or password not recognized.");
+				if (!user.admin || peer.principal.kind !== "owner")
+					return fail(403, "An administrator is required.");
+				if (action === "invite") {
+					const form = inviteForm.safeParse(body);
+					if (!form.success) return fail(400, "Enter a valid email.");
+					const { email } = form.data;
+					const existing = all().find((item) => item.email === email);
+					if (existing) {
+						if (!("invitation" in existing) || existing.expiresAt > Date.now())
+							return fail(409, "That email is already in use.");
+						await table.delete(existing.id);
 					}
-					attempts.delete(id);
-				} else {
-					if (user) return fail(409, "That email is already in use.");
-					user = {
-						id: crypto.randomUUID(),
+					const id = crypto.randomUUID();
+					const code = randomBytes(32).toString("hex");
+					const expiresAt = Date.now() + 86400000;
+					await table.put(id, {
+						id,
 						email,
-						admin: action === "activate",
-						disabled: false,
-						...(await passwordRecord(password)),
-					};
-					if (peer?.signal.aborted) return fail(401, "Sign in again.");
+						invitation: sessionKey(code),
+						expiresAt,
+					});
+					return send(res, 200, { id, code, expiresAt });
 				}
-				if (action === "users") await save(user);
-				else {
-					const next = issue(user);
-					await save(next.user);
-					if (action === "activate") {
-						for (const close of initialSockets) close();
-						initialSockets.clear();
-					}
-					setCookie(next.token, lifetime);
+				if (action === "revoke") {
+					const form = revokeForm.safeParse(body);
+					if (!form.success) return fail(400, "Check the invitation.");
+					const pending = table.get(form.data.id);
+					if (!pending || !("invitation" in pending))
+						return fail(404, "Unknown invitation.");
+					await table.delete(pending.id);
+				} else {
+					const form = disableForm.safeParse(body);
+					if (!form.success) return fail(400, "Check the account.");
+					const target = table.get(form.data.id);
+					if (!isAccount(target)) return fail(404, "Unknown account.");
+					if (target.admin)
+						return fail(403, "The administrator cannot be disabled.");
+					if (form.data.disabled || target.disabled)
+						await save({
+							...target,
+							disabled: form.data.disabled,
+							sessions: [],
+						});
 				}
 			}
+		}
+		if (signIn) {
+			const next = issue(signIn);
+			await save(next.user);
+			if (action === "activate") {
+				for (const close of initialSockets) close();
+				initialSockets.clear();
+			}
+			setCookie(next.token, lifetime);
 		}
 		send(res, 200, { ok: true });
 	}
@@ -335,8 +521,10 @@ export async function apply(ctx: Context) {
 		"manage",
 		"status",
 		"activate",
-		"users",
-		"reset",
+		"register",
+		"invite",
+		"revoke",
+		"password",
 		"disable",
 		"logout",
 	]) {
@@ -351,23 +539,57 @@ export async function apply(ctx: Context) {
 			try {
 				if (
 					req.method === "GET" &&
-					(action === "login" || action === "manage")
+					(action === "login" || action === "manage" || action === "status")
 				) {
+					const current = session(req);
+					if (action !== "login") {
+						if (!table.size && peer?.principal.kind !== "owner")
+							return send(res, 403, "An owner is required.");
+						const loginId =
+							action === "manage"
+								? new URL(req.url ?? "", "http://localhost").searchParams.get(
+										"loginId",
+									)
+								: req.headers["x-mtm-login"];
+						if (
+							(table.size && !current) ||
+							(loginId != null && loginId !== current?.loginId)
+						)
+							return send(res, 401, "Sign in again.");
+					}
+					if (action === "status") {
+						const entries = current?.user.admin ? all() : undefined;
+						return send(res, 200, {
+							active: table.size > 0,
+							user: current && {
+								...profile(current.user),
+								loginId: current.loginId,
+								expiresAt: current.expiresAt,
+							},
+							users: entries?.flatMap((u) =>
+								"invitation" in u
+									? []
+									: [
+											isAccount(u)
+												? profile(u)
+												: { ...profile(u), disabled: true, locked: true },
+										],
+							),
+							invites: entries?.flatMap((u) =>
+								"invitation" in u
+									? [{ id: u.id, email: u.email, expiresAt: u.expiresAt }]
+									: [],
+							),
+						});
+					}
 					res.setHeader("content-type", "text/html; charset=utf-8");
 					res.writeHead(200);
-					res.end(page());
+					res.end(
+						page(
+							action === "login" ? "login" : (current?.loginId ?? "activate"),
+						),
+					);
 					return;
-				}
-				if (action === "status" && req.method === "GET") {
-					const current = resolve(req);
-					if (!table.size && peer?.principal.kind !== "owner")
-						return send(res, 403, "An owner is required.");
-					if (table.size && !current) return send(res, 401, "Sign in again.");
-					return send(res, 200, {
-						active: table.size > 0,
-						user: current && profile(current.user),
-						users: current?.user.admin ? all().map(profile) : undefined,
-					});
 				}
 				if (req.method !== "POST" || action === "manage" || action === "status")
 					return send(res, 405, "Method not allowed.");
@@ -405,7 +627,10 @@ export async function apply(ctx: Context) {
 			ctx.webServer.register({
 				kind: "exact",
 				path: `/auth/${action}`,
-				auth: action === "login" ? "anonymous" : "required",
+				auth:
+					action === "login" || action === "register"
+						? "anonymous"
+						: "required",
 				handler,
 			}),
 		);
