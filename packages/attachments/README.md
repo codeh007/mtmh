@@ -6,7 +6,7 @@ Open a conversation and choose **Download** under the message where you sent a f
 
 ## Install
 
-Use DSH Web `0.4.0-rc.1` on Node.js 26. From the root of this checkout:
+Use DSH Web `0.4.1-alpha.1` on Node.js 26. From the root of this checkout:
 
 ```sh
 pnpm install --frozen-lockfile

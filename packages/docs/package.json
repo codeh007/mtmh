@@ -1,6 +1,6 @@
 {
 	"name": "@mtmh/docs",
-	"version": "0.4.0-rc.1",
+	"version": "0.4.0-rc.2",
 	"description": "Search Chinese developer guides and optional OpenAPI operations with /docs in DeepSeek Harness Web.",
 	"keywords": [
 		"dsh-plugin",
@@ -46,7 +46,7 @@
 	},
 	"engines": {
 		"node": "26.x",
-		"dsh": "0.4.0-rc.1"
+		"dsh": "0.4.1-alpha.1"
 	},
 	"publishConfig": {
 		"access": "public"
@@ -64,7 +64,7 @@
 		}
 	},
 	"peerDependencies": {
-		"@deepseek-ai/cordis": "4.3.0"
+		"@deepseek-ai/cordis": "4.3.1-alpha.1"
 	},
 	"peerDependenciesMeta": {
 		"@deepseek-ai/cordis": {
@@ -72,9 +72,9 @@
 		}
 	},
 	"devDependencies": {
-		"@deepseek-ai/cordis": "4.3.0",
-		"@deepseek-ai/dsh-client-commands": "0.4.0-rc.1",
-		"@deepseek-ai/dsh-host-webserver": "0.4.0-rc.1",
+		"@deepseek-ai/cordis": "4.3.1-alpha.1",
+		"@deepseek-ai/dsh-client-commands": "0.4.1-alpha.1",
+		"@deepseek-ai/dsh-host-webserver": "0.4.1-alpha.1",
 		"@testing-library/dom": "10.4.2",
 		"jsdom": "31.3.0"
 	}

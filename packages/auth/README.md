@@ -6,7 +6,7 @@
 
 ## Install
 
-Use DSH Web `0.4.0-rc.1` on Node.js 26. After publication, run `dsh plugin --profile web add @mtmh/auth@0.1.0-rc.2`. Alternatively, from an mtmh checkout, build and install the packed plugin:
+Use DSH Web `0.4.1-alpha.1` on Node.js 26. After publication, run `dsh plugin --profile web add @mtmh/auth@0.1.0-rc.2`. Alternatively, from an mtmh checkout, build and install the packed plugin:
 
 ```sh
 pnpm install --frozen-lockfile

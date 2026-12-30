@@ -8,17 +8,17 @@ Use **Runners** in the Web sidebar to run one pool of single-job, self-hosted ru
 
 ## Install
 
-Use official DSH Web `0.4.0-rc.1` on Node.js 26. The Host user needs `flock` (util-linux), a local Docker daemon, and GitHub CLI (`gh`) signed in to GitHub.com with repository admin access and permission to manage runners. Use `gh auth login --hostname github.com` on the Host, not in the Web form.
+Use official DSH Web `0.4.1-alpha.1` on Node.js 26. The Host user needs `flock` (util-linux), a local Docker daemon, and GitHub CLI (`gh`) signed in to GitHub.com with repository admin access and permission to manage runners. Use `gh auth login --hostname github.com` on the Host, not in the Web form.
 
 Install a packed copy from the root of an mtmh checkout:
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm --filter @mtmh/gh-runner pack --pack-destination "$PWD/.tmp"
-dsh plugin --profile web add "$PWD/.tmp/mtmh-gh-runner-0.1.0-rc.1.tgz"
+dsh plugin --profile web add "$PWD/.tmp/mtmh-gh-runner-0.1.0-rc.2.tgz"
 ```
 
-Once the release candidate is on npm, you can instead run `dsh plugin --profile web add @mtmh/gh-runner@0.1.0-rc.1`.
+Once the release candidate is on npm, you can instead run `dsh plugin --profile web add @mtmh/gh-runner@0.1.0-rc.2`.
 
 Start or restart `dsh web` and open **Runners**. The pool stays paused until you start it.
 

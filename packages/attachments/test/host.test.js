@@ -90,8 +90,12 @@ function plugin({
 test("the tool reads only the last 128 visible nodes of a local conversation", async () => {
 	const { run } = plugin({ nodes: Array.from({ length: 129 }, (_, i) => i) });
 	await assert.rejects(run(), /No matching/);
+	assert.equal(
+		await plugin().run({}, { parent: { token: Symbol(), host: undefined } }),
+		"abc",
+	);
 	for (const exec of [
-		{ parent: {} },
+		{ parent: { token: Symbol(), host: { id: "remote" } } },
 		{ host: {} },
 		{ agent: undefined },
 		{ agent: { session: { header: { origin: "subagent" } } } },

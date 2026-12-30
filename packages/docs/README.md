@@ -8,15 +8,15 @@ If the same origin serves a public OpenAPI 3.1 document at `/openapi.json`, you 
 
 ## Install
 
-Use DSH Web `0.4.0-rc.1` on Node.js 26. From the root of an mtmh checkout:
+Use DSH Web `0.4.1-alpha.1` on Node.js 26. From the root of an mtmh checkout:
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm --filter @mtmh/docs pack --pack-destination "$PWD/.tmp"
-dsh plugin --profile web add "$PWD/.tmp/mtmh-docs-0.4.0-rc.1.tgz"
+dsh plugin --profile web add "$PWD/.tmp/mtmh-docs-0.4.0-rc.2.tgz"
 ```
 
-Once published, the npm alternative is `dsh plugin --profile web add @mtmh/docs@0.4.0-rc.1`.
+Once published, the npm alternative is `dsh plugin --profile web add @mtmh/docs@0.4.0-rc.2`.
 
 Start or restart `dsh web`, then open `/docs/` on the same server.
 

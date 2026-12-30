@@ -18,8 +18,20 @@ const calls = {
 		name: "todo_write",
 		input: { todos: [{ content: "Correct typos", status: "completed" }] },
 	},
-	runner: { name: "gh_runner_status", input: {} },
-	attachment: { name: "read_attachment", input: { name: "notes.txt" } },
+	runner: {
+		name: "run_code",
+		input: {
+			code: "inspect(JSON.stringify(await tools.gh_runner_status({})))",
+			description: "Check the runner pool status",
+		},
+	},
+	attachment: {
+		name: "run_code",
+		input: {
+			code: 'inspect(JSON.stringify(await tools.read_attachment({ name: "notes.txt" })))',
+			description: "Read the attached notes",
+		},
+	},
 };
 
 export async function toolModel(scenario) {
@@ -32,8 +44,9 @@ export async function toolModel(scenario) {
 	const offered = Promise.withResolvers();
 	const server = createServer(async (request, response) => {
 		try {
-			const { messages, tools } = await json(request);
-			if (tools?.length) offered.resolve(tools.map((tool) => tool.name));
+			const { messages, tools, system } = await json(request);
+			if (tools?.length)
+				offered.resolve({ names: tools.map((tool) => tool.name), system });
 			const output = messages
 				.flatMap((message) => message.content)
 				.find(
@@ -118,21 +131,31 @@ export async function toolOutput(result, text) {
 	return output;
 }
 
+export function programResult(output) {
+	return JSON.parse(output.content[0].text.trimEnd().split("\n").at(-1));
+}
+
 export async function smokeRunnerStatus(page, model) {
 	const rpc = rpcFor(page);
-	const { sessionId } = await rpc("session/create", { request: {} });
+	const { sessionId, agentPreset } = await rpc("session/create", {
+		request: {},
+	});
+	assert.equal(agentPreset, "ptc");
 	const output = await ask(
 		rpc,
 		sessionId,
 		"Check runner status.",
 		model.result,
 	);
-	const status = JSON.parse(output.content[0].text);
+	const status = programResult(output);
 	assert.equal(status.repository, "octo/demo");
 	assert.equal(status.concurrency, 2);
 	assert.equal(status.enabled, false);
 	assert.equal(status.online, 0);
-	assert(!(await model.offered).includes("gh_runner_manage"));
+	const { names, system } = await model.offered;
+	assert.deepEqual(names, ["run_code"]);
+	assert.match(JSON.stringify(system), /\bgh_runner_status\b/);
+	assert.doesNotMatch(JSON.stringify(system), /\bgh_runner_manage\b/);
 }
 
 export async function smokePreset(page, { scenario: preset, result }) {

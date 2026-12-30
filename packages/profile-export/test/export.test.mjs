@@ -7,7 +7,7 @@ import * as profileExport from "../dist/host.js";
 async function serve(t, descriptions = []) {
 	const ctx = new Context();
 	t.after(() => ctx.fiber.dispose());
-	await ctx.plugin(Connection);
+	await ctx.use(Connection);
 	ctx.provide("configEditor", {
 		entries: () =>
 			descriptions.map(({ ns, module }) => ({
@@ -78,7 +78,7 @@ async function serve(t, descriptions = []) {
 			},
 		],
 	});
-	const plugin = await ctx.plugin(profileExport);
+	const plugin = await ctx.use(profileExport);
 	const handler = ctx.connection.createSharedFetchHandler("/api");
 	return {
 		ctx,

@@ -1,6 +1,6 @@
 # mtmh
 
-Optional plugins for DeepSeek Harness Web `0.4.0-rc.1` on Node.js 26. Install just the ones you need.
+Optional plugins for DeepSeek Harness Web `0.4.1-alpha.1` on Node.js 26. Install just the ones you need.
 
 | Plugin                                                  | Where to start                                           | Requirements                                                                    |
 | ------------------------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------- |
