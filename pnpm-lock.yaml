@@ -14,18 +14,12 @@ importers:
       '@biomejs/biome':
         specifier: 2.6.12
         version: 2.6.12
-      '@types/markdown-it':
-        specifier: 14.2.0
-        version: 14.2.0
       '@types/node':
         specifier: 26.6.12
         version: 26.6.12
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
-      markdown-it:
-        specifier: 14.4.0
-        version: 14.4.0
       playwright:
         specifier: 1.66.1
         version: 1.66.1
@@ -205,9 +199,18 @@ importers:
       '@testing-library/dom':
         specifier: 10.4.2
         version: 10.4.2
+      '@types/markdown-it':
+        specifier: 14.2.0
+        version: 14.2.0
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
       jsdom:
         specifier: 31.3.0
         version: 31.3.0(@noble/hashes@2.5.1)
+      markdown-it:
+        specifier: 14.4.0
+        version: 14.4.0
 
   packages/gh-runner:
     dependencies:
