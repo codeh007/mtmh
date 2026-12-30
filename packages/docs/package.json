@@ -41,7 +41,7 @@
 		"README.md"
 	],
 	"scripts": {
-		"prepack": "node ../../scripts/build.ts --docs && tsc",
+		"prepack": "node build.ts && tsc",
 		"test": "node --test"
 	},
 	"engines": {
@@ -76,6 +76,9 @@
 		"@deepseek-ai/dsh-client-commands": "0.4.1-alpha.1",
 		"@deepseek-ai/dsh-host-webserver": "0.4.1-alpha.1",
 		"@testing-library/dom": "10.4.2",
-		"jsdom": "31.3.0"
+		"@types/markdown-it": "14.2.0",
+		"esbuild": "0.28.2",
+		"jsdom": "31.3.0",
+		"markdown-it": "14.4.0"
 	}
 }

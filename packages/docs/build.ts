@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { build } from "esbuild";
 import MarkdownIt from "markdown-it";
+import { buildPlugin } from "../../scripts/build.ts";
 
 const guideNames = ["index", "api"];
 const markdown = new MarkdownIt({ html: false });
@@ -28,7 +29,7 @@ async function readGuide(name: string) {
 
 type Guide = Awaited<ReturnType<typeof readGuide>>;
 
-export async function docsSite() {
+async function docsSite() {
 	const [guides, style, api, reader] = await Promise.all([
 		Promise.all(guideNames.map(readGuide)),
 		readFile("src/site.css", "utf8"),
@@ -93,3 +94,5 @@ export async function docsSite() {
 	);
 	return { pages, operation: renderPage(apiShell), style, api, search, index };
 }
+
+await buildPlugin({ SITE: JSON.stringify(await docsSite()) });
