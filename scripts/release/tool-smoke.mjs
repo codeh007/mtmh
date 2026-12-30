@@ -25,13 +25,6 @@ const calls = {
 			description: "Check the runner pool status",
 		},
 	},
-	attachment: {
-		name: "run_code",
-		input: {
-			code: 'inspect(JSON.stringify(await tools.read_attachment({ name: "notes.txt" })))',
-			description: "Read the attached notes",
-		},
-	},
 };
 
 export async function toolModel(scenario) {
@@ -118,10 +111,6 @@ async function ask(rpc, sessionId, text, result) {
 			content: [{ type: "text", text }],
 		},
 	});
-	return toolOutput(result, text);
-}
-
-export async function toolOutput(result, text) {
 	const output = await Promise.race([
 		result,
 		setTimeout(30_000, undefined, { ref: false }),
@@ -129,10 +118,6 @@ export async function toolOutput(result, text) {
 	assert(output, `No tool result for: ${text}`);
 	assert.equal(output.is_error, false, JSON.stringify(output.content));
 	return output;
-}
-
-export function programResult(output) {
-	return JSON.parse(output.content[0].text.trimEnd().split("\n").at(-1));
 }
 
 export async function smokeRunnerStatus(page, model) {
@@ -147,7 +132,9 @@ export async function smokeRunnerStatus(page, model) {
 		"Check runner status.",
 		model.result,
 	);
-	const status = programResult(output);
+	const status = JSON.parse(
+		output.content[0].text.trimEnd().split("\n").at(-1),
+	);
 	assert.equal(status.repository, "octo/demo");
 	assert.equal(status.concurrency, 2);
 	assert.equal(status.enabled, false);
