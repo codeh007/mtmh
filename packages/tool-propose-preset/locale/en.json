@@ -1,7 +1,0 @@
-{
-	"meta": {
-		"title": "Preset author",
-		"description": "Choose Preset author in a new session to draft a reusable preset. The propose_preset tool returns it for review without saving or activating it.",
-		"detail": "docs/DETAIL.md"
-	}
-}

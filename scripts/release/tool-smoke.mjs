@@ -4,34 +4,15 @@ import { createServer } from "node:http";
 import { json } from "node:stream/consumers";
 import { setTimeout } from "node:timers/promises";
 
-const calls = {
-	proposal: {
-		name: "propose_preset",
-		input: {
-			id: "proofreader",
-			name: "Proofreader",
-			instructions: "Correct typos.",
-			tools: ["todo"],
-		},
-	},
-	proofreader: {
-		name: "todo_write",
-		input: { todos: [{ content: "Correct typos", status: "completed" }] },
-	},
-	runner: {
+export async function toolModel() {
+	const call = {
+		type: "tool_use",
+		id: "runner-smoke",
 		name: "run_code",
 		input: {
 			code: "inspect(JSON.stringify(await tools.gh_runner_status({})))",
 			description: "Check the runner pool status",
 		},
-	},
-};
-
-export async function toolModel(scenario) {
-	const call = {
-		type: "tool_use",
-		id: `${scenario}-smoke`,
-		...calls[scenario],
 	};
 	const { promise: result, resolve, reject } = Promise.withResolvers();
 	const offered = Promise.withResolvers();
@@ -75,7 +56,6 @@ export async function toolModel(scenario) {
 	await once(server, "listening");
 	return {
 		url: `http://127.0.0.1:${server.address().port}`,
-		scenario,
 		offered: offered.promise,
 		result,
 		[Symbol.asyncDispose]: () => server[Symbol.asyncDispose](),
@@ -102,7 +82,13 @@ export function rpcFor(page) {
 	};
 }
 
-async function ask(rpc, sessionId, text, result) {
+export async function smokeRunnerStatus(page, model) {
+	const rpc = rpcFor(page);
+	const { sessionId, agentPreset } = await rpc("session/create", {
+		request: {},
+	});
+	assert.equal(agentPreset, "ptc");
+	const text = "Check runner status.";
 	await rpc("session/prompt", {
 		request: {
 			sessionId,
@@ -112,26 +98,11 @@ async function ask(rpc, sessionId, text, result) {
 		},
 	});
 	const output = await Promise.race([
-		result,
+		model.result,
 		setTimeout(30_000, undefined, { ref: false }),
 	]);
 	assert(output, `No tool result for: ${text}`);
 	assert.equal(output.is_error, false, JSON.stringify(output.content));
-	return output;
-}
-
-export async function smokeRunnerStatus(page, model) {
-	const rpc = rpcFor(page);
-	const { sessionId, agentPreset } = await rpc("session/create", {
-		request: {},
-	});
-	assert.equal(agentPreset, "ptc");
-	const output = await ask(
-		rpc,
-		sessionId,
-		"Check runner status.",
-		model.result,
-	);
 	const status = JSON.parse(
 		output.content[0].text.trimEnd().split("\n").at(-1),
 	);
@@ -143,54 +114,4 @@ export async function smokeRunnerStatus(page, model) {
 	assert.deepEqual(names, ["run_code"]);
 	assert.match(JSON.stringify(system), /\bgh_runner_status\b/);
 	assert.doesNotMatch(JSON.stringify(system), /\bgh_runner_manage\b/);
-}
-
-export async function smokePreset(page, { scenario: preset, result }) {
-	const rpc = rpcFor(page);
-	const roster = await rpc("agentPresets/list", {});
-	assert(roster.presets.some(({ id, broken }) => id === preset && !broken));
-	if (preset === "proofreader")
-		assert(!roster.presets.some(({ id }) => id === "proposal"));
-	const { sessionId, agentPreset } = await rpc("session/create", {
-		request: { agentPreset: preset },
-	});
-	assert.equal(agentPreset, preset);
-	const output = await ask(
-		rpc,
-		sessionId,
-		preset === "proposal"
-			? "Draft a proofreader with a todo list."
-			: "Mark the typo correction as complete.",
-		result,
-	);
-	if (preset === "proofreader") {
-		const { values } = await rpc("session/projections", {
-			request: { sessionId },
-		});
-		assert.deepEqual(values.todos, calls.proofreader.input.todos);
-		return;
-	}
-	const draft = JSON.parse(output.content[0].text);
-	assert.deepEqual(draft, {
-		id: "preset-proofreader",
-		name: "@deepseek-ai/dsh-agent-preset",
-		config: {
-			id: "proofreader",
-			name: "Proofreader",
-			plugins: [
-				{
-					id: "persona",
-					name: "@deepseek-ai/dsh-persona",
-					config: { prefix: "Correct typos." },
-				},
-				{
-					id: "todo",
-					name: "@deepseek-ai/dsh-tool-todo",
-					config: { allowParallelInProgress: true },
-				},
-			],
-		},
-	});
-	assert.deepEqual(await rpc("agentPresets/list", {}), roster);
-	return draft;
 }

@@ -1,7 +1,0 @@
-{
-	"meta": {
-		"title": "Criação de predefinições",
-		"description": "Escolha Preset author em uma nova sessão para criar uma predefinição reutilizável. A ferramenta propose_preset retorna um rascunho para revisão sem salvá-lo nem ativá-lo.",
-		"detail": "docs/DETAIL.md"
-	}
-}

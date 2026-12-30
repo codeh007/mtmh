@@ -1,7 +1,0 @@
-{
-	"meta": {
-		"title": "预设起草助手",
-		"description": "新建会话时选择 Preset author，描述需要的指令和工具。propose_preset 只返回供你审阅的预设草稿，不会保存或启用。",
-		"detail": "docs/DETAIL.zh.md"
-	}
-}
