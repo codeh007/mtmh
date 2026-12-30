@@ -1,5 +1,5 @@
 {
-	"name": "mtmh-tool-propose-preset",
+	"name": "@mtmh/tool-propose-preset",
 	"version": "0.1.0-rc.1",
 	"description": "Draft reusable DeepSeek Harness presets for review without saving or activating them.",
 	"keywords": [

@@ -14,11 +14,11 @@ Install a packed copy from the root of an mtmh checkout:
 
 ```sh
 pnpm install --frozen-lockfile
-pnpm --filter mtmh-gh-runner pack --pack-destination "$PWD/.tmp"
+pnpm --filter @mtmh/gh-runner pack --pack-destination "$PWD/.tmp"
 dsh plugin --profile web add "$PWD/.tmp/mtmh-gh-runner-0.1.0-rc.1.tgz"
 ```
 
-Once the release candidate is on npm, you can instead run `dsh plugin --profile web add mtmh-gh-runner@0.1.0-rc.1`.
+Once the release candidate is on npm, you can instead run `dsh plugin --profile web add @mtmh/gh-runner@0.1.0-rc.1`.
 
 Start or restart `dsh web` and open **Runners**. The pool stays paused until you start it.
 
@@ -33,7 +33,7 @@ If migrating from `mtm-gh-runner`, let existing jobs finish and retire the old l
 
 **Stop replenishing** and scaling down do not cancel jobs or disconnect listeners. A draining runner can take one more job or wait indefinitely. To change repositories or remove the plugin, stop replenishing and wait for the pool to empty. If a listener never exits, verify it is idle before retiring it manually in GitHub Actions. The plugin leaves uncertain registrations for GitHub to expire rather than deleting an unverified runner.
 
-Closing the browser has no effect. Stopping the Host or disabling the plugin stops supervision, not the containers. Restarting the same Host profile reconciles surviving containers and resumes replenishment if enabled. To remove the plugin after draining, run `dsh plugin --profile web remove mtmh-gh-runner`.
+Closing the browser has no effect. Stopping the Host or disabling the plugin stops supervision, not the containers. Restarting the same Host profile reconciles surviving containers and resumes replenishment if enabled. To remove the plugin after draining, run `dsh plugin --profile web remove @mtmh/gh-runner`.
 
 ## Optional Agent access
 

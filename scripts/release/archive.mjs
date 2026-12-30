@@ -13,7 +13,7 @@ export function readArchive(directory, file) {
 }
 
 export function publicationTarget(pkg, { name, version }) {
-	assert.match(name, /^(?:@[a-z0-9][a-z0-9_.-]*\/)?[a-z0-9][a-z0-9_.-]*$/);
+	assert.match(name, /^@mtmh\/[a-z0-9][a-z0-9_.-]*$/);
 	assert.match(version, /^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/);
 	assert(
 		pkg.name === name && pkg.version === version && !pkg.private,

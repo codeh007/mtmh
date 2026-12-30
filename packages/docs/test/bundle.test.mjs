@@ -247,7 +247,7 @@ test("the Web command lists only routable operations, opens a direct link and un
 				open: (...args) => opened.push(args),
 				__ModuleLoader__: {
 					load({ id, factory }) {
-						assert.equal(id, "mtmh-docs");
+						assert.equal(id, "@mtmh/docs");
 						plugin = factory();
 					},
 				},
