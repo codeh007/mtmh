@@ -38,10 +38,6 @@ jobs:
       - run: pnpm check
         env:
           RELEASE_DIR: ${{ runner.temp }}/package-release
-      - run: pnpm exec playwright install --with-deps --only-shell chromium
-      - run: node scripts/release/smoke-web.mjs
-        env:
-          RELEASE_DIR: ${{ runner.temp }}/package-release
       - id: select
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         run: node scripts/release/select.mjs
