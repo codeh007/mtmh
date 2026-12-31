@@ -1,0 +1,7 @@
+{
+	"meta": {
+		"title": "Agent browser",
+		"description": "Watch this session’s Chrome tabs beside the chat. Take control for a manual step, then hand the browser back to the agent.",
+		"detail": "docs/DETAIL.md"
+	}
+}
