@@ -27,7 +27,7 @@ To install from an mtmh checkout instead, run these commands from its root:
 ```sh
 pnpm install --frozen-lockfile
 pnpm --filter @mtmh/local-desktop pack --pack-destination "$PWD/.tmp"
-dsh plugin --profile web add "$PWD/.tmp/mtmh-local-desktop-0.2.1.tgz"
+dsh plugin --profile web add "$PWD/.tmp/mtmh-local-desktop-0.2.2.tgz"
 ```
 
 Start or restart `dsh web`. Installation does not launch a desktop.

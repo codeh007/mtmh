@@ -22,79 +22,81 @@ export const inject = ["remote", "remoteAccess", "slots", "locale"];
 
 function register(ctx: Context) {
 	ctx.effect(() => ctx.locale.register(locale, { en, zh }));
-	ctx.effect(() =>
-		ctx.remoteAccess.whenAccess("ghRunners/watch", function* () {
-			const store = createSnapshotStore<Snapshot>({
-				config: defaults,
-				revision: -1,
-				slots: [],
-				lastSync: null,
-			});
-			const api = ctx.remote.ghRunners;
-			const disconnected = () =>
-				store.set({ ...store.getSnapshot(), revision: -1 });
-			const stream = ctx.remote.$stream({
-				name: "GitHub runners",
-				open: (signal) => api.watch(signal),
-				ended: () => new Error("Runner stream ended"),
-				carrierFailed: disconnected,
-			});
-			void (async () => {
-				for await (const item of stream) {
-					store.set(item.value);
-					item.accept();
-				}
-			})().catch(disconnected);
-			yield () => stream.dispose();
-			const face: RunnerFace = {
-				hooks: { pool: store },
-				check: (repository) => api.check(repository),
-				save: (patch, revision) => api.save(patch, revision),
-			};
-			const inject = () => face;
-			yield ctx.slots.inject("main", () =>
-				ctx.slots.register(
-					{ name: "main", key: panel, locale, inject },
-					RunnerPanel,
-				),
-			);
-			yield ctx.slots.inject("sidebar.panellist", () =>
-				ctx.slots.register(
-					{
-						name: "sidebar.panellist",
-						id: panel,
-						order: 25,
-						label: () => "Runners",
-					},
-					RunnerIcon,
-				),
-			);
-			yield ctx.slots.inject("sidebar.panellist.trailing", () =>
-				ctx.slots.register(
-					{ name: "sidebar.panellist.trailing", id: panel, locale, inject },
-					RunnerBadge,
-				),
-			);
-			yield ctx.slots.inject("plugins.bundle.config", () =>
-				ctx.slots.register(
-					{
-						name: "plugins.bundle.config",
-						key: "@mtmh/gh-runner",
-						locale,
-						inject,
-					},
-					RunnerPanel,
-				),
-			);
-		}),
-	);
+	ctx.remoteAccess.whenAccess("ghRunners/watch", function* () {
+		const store = createSnapshotStore<Snapshot>({
+			config: defaults,
+			revision: -1,
+			slots: [],
+			lastSync: null,
+		});
+		const api = ctx.remote.ghRunners;
+		const disconnected = () =>
+			store.set({ ...store.getSnapshot(), revision: -1 });
+		const stream = ctx.remote.$stream({
+			name: "GitHub runners",
+			open: (signal) => api.watch(signal),
+			ended: () => new Error("Runner stream ended"),
+			carrierFailed: disconnected,
+		});
+		void (async () => {
+			for await (const item of stream) {
+				store.set(item.value);
+				item.accept();
+			}
+		})().catch(disconnected);
+		yield () => stream.dispose();
+		const face: RunnerFace = {
+			hooks: { pool: store },
+			check: (repository) => api.check(repository),
+			save: (patch, revision) => api.save(patch, revision),
+		};
+		const inject = () => face;
+		yield ctx.slots.inject("main", () =>
+			ctx.slots.register(
+				{ name: "main", key: panel, locale, inject },
+				RunnerPanel,
+			),
+		);
+		yield ctx.slots.inject("sidebar.panellist", () =>
+			ctx.slots.register(
+				{
+					name: "sidebar.panellist",
+					id: panel,
+					order: 25,
+					label: () => "Runners",
+				},
+				RunnerIcon,
+			),
+		);
+		yield ctx.slots.inject("sidebar.panellist.trailing", () =>
+			ctx.slots.register(
+				{ name: "sidebar.panellist.trailing", id: panel, locale, inject },
+				RunnerBadge,
+			),
+		);
+		yield ctx.slots.inject("plugins.bundle.config", () =>
+			ctx.slots.register(
+				{
+					name: "plugins.bundle.config",
+					key: "@mtmh/gh-runner",
+					locale,
+					inject,
+				},
+				RunnerPanel,
+			),
+		);
+	});
 }
 
 export async function apply(ctx: Context) {
 	const unmount = await mountRemote(ctx);
 	const ui = ctx.inject(["remote:ghRunners"], register);
-	return async () => {
-		await ui.dispose();
-		await unmount();
-	};
+	const dispose = () => ui.dispose().finally(unmount);
+	try {
+		await ui;
+	} catch (error) {
+		await dispose();
+		throw error;
+	}
+	return dispose;
 }

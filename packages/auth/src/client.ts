@@ -42,12 +42,13 @@ function AuthSection({
 
 export function apply(ctx: Context) {
 	ctx.effect(() => ctx.locale.register(locale, { en, zh }));
-	ctx.effect(() =>
+	const t = ctx.locale.bind(locale);
+	ctx.slots.inject("settings.section", () =>
 		ctx.slots.register(
 			{
 				name: "settings.section",
-				id: "mtmh-auth",
-				label: () => "Access control",
+				id: locale,
+				label: () => t("access"),
 				order: 70,
 				locale,
 			},

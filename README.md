@@ -15,7 +15,9 @@ Open **Plugins → Add plugin**, select the public npm registry and enter the pa
 | [Remote tunnel](packages/tunnel/README.md)             | Open **Settings → Remote tunnel** on the local computer.  | Host owner, loopback listener and a yuepa8.com account.                         |
 | [Team plugin index](packages/plugin-index/README.md)   | Open **Settings → Plugin index** to publish a shortlist.  | Only the publisher needs this plugin. The published index is public.            |
 
-To install from source, run the packing commands in the plugin’s guide from the root of this checkout with pnpm 11. The source subdirectories are not prebuilt plugins.
+To update an npm installation, check for updates in **Plugins**. If the installed name starts with `mtmh-` instead of `@mtmh/`, follow the plugin’s migration instructions first. An update cannot rename a package. If a recent release is missing after installation, check the installed version and retry after pnpm’s minimum release age has elapsed.
+
+To install or update from source, run the packing commands in the plugin’s guide from the root of this checkout with pnpm 11. Install the new archive each time; local archives do not receive registry updates.
 
 Hosts that embed DSH must supply the same services and support the plugin's platform requirements.
 

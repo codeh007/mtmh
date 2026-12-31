@@ -1,6 +1,6 @@
 {
 	"name": "@mtmh/gh-runner",
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"description": "Manage single-job GitHub Actions runners on a trusted Linux x64 host from DeepSeek Harness Web.",
 	"keywords": [
 		"dsh-plugin",
