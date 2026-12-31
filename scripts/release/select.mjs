@@ -7,7 +7,7 @@ import {
 } from "node:fs";
 import { join, relative } from "node:path";
 import semver from "semver";
-import { lookup, report } from "./archive.mjs";
+import { isFirstPublish, lookup, report } from "./archive.mjs";
 
 const {
 	GITHUB_OUTPUT,
@@ -90,7 +90,7 @@ for (const { directory, ...record } of selected) {
 		);
 		publish.push({ ...record, previous });
 		report(
-			`${Object.keys(pkg.versions).join() === "0.0.0-stage" ? "First OIDC publish" : "Publish"}: ${spec} (${tag})`,
+			`${isFirstPublish(pkg) ? "First OIDC publish" : "Publish"}: ${spec} (${tag})`,
 		);
 	} catch (error) {
 		blocked = true;
