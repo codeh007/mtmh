@@ -1,0 +1,7 @@
+{
+	"meta": {
+		"title": "Agent 浏览器",
+		"description": "在对话旁查看当前会话的 Chrome 标签页。需要手动操作时可接管浏览器，完成后再交还给 Agent。",
+		"detail": "docs/DETAIL.zh.md"
+	}
+}
