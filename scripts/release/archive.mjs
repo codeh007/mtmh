@@ -3,7 +3,8 @@ import { hash } from "node:crypto";
 import { appendFileSync, lstatSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const registry = "https://registry.npmjs.org/";
+export const registry = "https://registry.npmjs.org/";
+export const tag = "latest";
 
 export const reservation = {
 	version: "0.0.0-stage.0",
@@ -53,23 +54,27 @@ export function readArchive(directory, file) {
 	return { path, tarball, integrity };
 }
 
-export function publicationTarget(pkg, { name, version }) {
+export function checkPlugin(pkg, { name, version }) {
 	assert.match(name, /^@mtmh\/[a-z0-9][a-z0-9_.-]*$/);
-	assert.match(version, /^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/);
+	assert.match(
+		version,
+		/^\d+\.\d+\.\d+$/,
+		`Expected a stable version for ${name}`,
+	);
 	assert(
-		pkg.name === name &&
+		pkg?.name === name &&
 			pkg.version === version &&
 			!pkg.private &&
 			pkg.publishConfig?.access === "public",
 		`Expected a public archive for ${name}@${version}`,
 	);
-	const prerelease = version.split("-", 2)[1]?.split(".", 1)[0];
-	const tag =
-		prerelease === "alpha" || prerelease === "canary"
-			? prerelease
-			: prerelease
-				? "next"
-				: "latest";
+	const patch = pkg.dsh?.bundle?.patch;
+	const files = Array.isArray(patch) ? patch : [patch];
+	assert(
+		files.length &&
+			files.every((file) => typeof file === "string" && file.trim()),
+		`${name}@${version} must declare dsh.bundle.patch`,
+	);
 	for (const [key, value] of Object.entries(pkg.publishConfig)) {
 		const conflict = `Conflicting publishConfig.${key} for ${name}`;
 		assert(["access", "registry", "tag"].includes(key), conflict);
@@ -77,5 +82,5 @@ export function publicationTarget(pkg, { name, version }) {
 			assert.equal(new URL(value).href, registry, conflict);
 		if (key === "tag") assert.equal(value, tag, conflict);
 	}
-	return { registry, tag };
+	return files;
 }

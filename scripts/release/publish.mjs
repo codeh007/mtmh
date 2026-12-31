@@ -4,12 +4,14 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import {
+	checkPlugin,
 	isFirstPublish,
 	lookup,
-	publicationTarget,
 	readArchive,
+	registry,
 	report,
 	reservation,
+	tag,
 } from "./archive.mjs";
 
 const { GITHUB_EVENT_NAME, GITHUB_REF, GITHUB_SHA, PACKAGE, RELEASE_DIR } =
@@ -37,8 +39,7 @@ const packed = JSON.parse(
 		input: archive.tarball,
 	}),
 );
-const { registry, tag } = publicationTarget(packed, record);
-assert.equal(record.tag, tag);
+checkPlugin(packed, record);
 const current = await lookup(name);
 const published = current?.versions[version];
 const flags = ["--ignore-scripts", "--access=public", `--registry=${registry}`];
@@ -49,6 +50,7 @@ const head = execFileSync(
 	{ encoding: "utf8" },
 ).split("\t")[0];
 if (published) {
+	checkPlugin(published, record);
 	assert.equal(published.dist?.integrity, integrity, `${spec} differs on npm`);
 	assert.equal(current["dist-tags"][tag], version, `Verify ${tag} for ${spec}`);
 	report(`Already published: ${spec}`);
@@ -109,7 +111,10 @@ if (published) {
 					integrity,
 					`${spec} differs on npm`,
 				);
-			if (remote && pkg["dist-tags"][tag] === version) break;
+			if (remote && pkg["dist-tags"][tag] === version) {
+				checkPlugin(remote, record);
+				break;
+			}
 			assert(i < 8, `npm accepted ${spec}; cannot verify ${tag} yet`);
 			await delay(Math.min(10_000 * 2 ** i, 60_000));
 		}

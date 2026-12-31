@@ -7,7 +7,13 @@ import {
 } from "node:fs";
 import { join, relative } from "node:path";
 import semver from "semver";
-import { isFirstPublish, lookup, report } from "./archive.mjs";
+import {
+	checkPlugin,
+	isFirstPublish,
+	lookup,
+	report,
+	tag,
+} from "./archive.mjs";
 
 const {
 	GITHUB_OUTPUT,
@@ -30,12 +36,12 @@ const stage = [];
 const publish = [];
 let blocked = false;
 for (const { directory, ...record } of selected) {
-	const { name, version, integrity, tag, file } = record;
+	const { name, version, integrity, file } = record;
 	const spec = `${name}@${version}`;
 	const manifest = join(directory, "package.json");
 	try {
 		assert(
-			semver.valid(version) === version && !version.startsWith("0.0.0-stage"),
+			semver.valid(version) === version && !semver.prerelease(version),
 			`Invalid release version: ${spec}`,
 		);
 		const pkg = await lookup(name);
@@ -51,17 +57,17 @@ for (const { directory, ...record } of selected) {
 				previous && semver.gte(previous, version),
 				`Verify ${tag} for ${spec}: found ${previous}`,
 			);
-			report(`Already published: ${spec}`);
+			checkPlugin(pkg.versions[previous], { name, version: previous });
+			report(`Already published: ${spec} (${tag}: ${previous})`);
 			continue;
 		}
 		if (existing) {
 			assert(existing.dist?.integrity, `Missing integrity for ${spec}`);
 			assert(
-				/-rc\.\d+$/.test(version) &&
-					(!previous || semver.gte(version, previous)),
-				`${spec} differs on npm; choose a new version`,
+				!previous || semver.gte(version, previous),
+				`${spec} differs on npm; choose a version above ${previous}`,
 			);
-			const next = semver.inc(version, "prerelease");
+			const next = semver.inc(version, "patch");
 			assert(!pkg.versions[next], `${name}@${next} already exists`);
 			assert(
 				fix,
@@ -76,9 +82,10 @@ for (const { directory, ...record } of selected) {
 				const text = readFileSync(guide, "utf8");
 				writeFileSync(
 					guide,
-					text
-						.replaceAll(spec, `${name}@${next}`)
-						.replaceAll(file, file.replace(`-${version}.tgz`, `-${next}.tgz`)),
+					text.replaceAll(
+						file,
+						file.replace(`-${version}.tgz`, `-${next}.tgz`),
+					),
 				);
 			}
 			report(`Updated ${spec} → ${next}`);

@@ -20,16 +20,17 @@ Optional live viewing and keyboard input require `sudo apt-get install tigervnc-
 
 ## Install
 
-From the root of an mtmh checkout with pnpm 11:
+In **Plugins → Add plugin**, select the public npm registry, enter `@mtmh/local-desktop`, then install and enable it. Alternatively, run `dsh plugin --profile web add @mtmh/local-desktop`.
+
+To install from an mtmh checkout instead, run these commands from its root:
 
 ```sh
 pnpm install --frozen-lockfile
-mkdir -p .tmp
 pnpm --filter @mtmh/local-desktop pack --pack-destination "$PWD/.tmp"
-dsh plugin --profile web add "$PWD/.tmp/mtmh-local-desktop-0.2.0-rc.1.tgz"
+dsh plugin --profile web add "$PWD/.tmp/mtmh-local-desktop-0.2.0.tgz"
 ```
 
-Start or restart `dsh web`. Installation does not launch a desktop. Once published, the npm alternative is `dsh plugin --profile web add @mtmh/local-desktop@0.2.0-rc.1`.
+Start or restart `dsh web`. Installation does not launch a desktop.
 
 ## Watch or take over
 

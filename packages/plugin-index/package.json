@@ -1,6 +1,6 @@
 {
 	"name": "@mtmh/plugin-index",
-	"version": "0.1.0-rc.2",
+	"version": "0.1.0",
 	"description": "Curate a private draft and publish a team plugin index for DeepSeek Harness Web.",
 	"keywords": [
 		"dsh-plugin",
