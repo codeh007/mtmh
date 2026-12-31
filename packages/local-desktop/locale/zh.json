@@ -1,7 +1,7 @@
 {
 	"meta": {
 		"title": "Linux 桌面",
-		"description": "在对话旁启动独立的 XFCE 桌面，同一 Host 配置档的会话可接续使用。需要非 root 的 Linux Host 和 KasmVNC 1.5.2。",
+		"description": "智能体可独立操作 Linux 桌面应用，无需打开侧栏。你可以随时在侧栏查看实时画面、接管桌面或交还控制权。",
 		"detail": "docs/DETAIL.zh.md"
 	}
 }

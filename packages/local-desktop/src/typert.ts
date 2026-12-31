@@ -9,6 +9,8 @@ import { createTypertRemoteInfo } from "@deepseek-ai/dsh-typert-protocol/remote-
 import { z } from "zod";
 import { type Snapshot, sizes } from "./types.js";
 
+const control = z.enum(["agent", "user"]);
+
 declare module "@deepseek-ai/dsh-typert-protocol" {
 	interface TypertRemoteMap {
 		"localDesktop/watch": TypertRemoteMethod<
@@ -18,12 +20,21 @@ declare module "@deepseek-ai/dsh-typert-protocol" {
 		>;
 		"localDesktop/start": TypertRemoteMethod<{ size: string }, Snapshot>;
 		"localDesktop/stop": TypertRemoteMethod<{ generation: string }, Snapshot>;
+		"localDesktop/control": TypertRemoteMethod<
+			Pick<Snapshot, "generation" | "revision" | "control">,
+			Snapshot
+		>;
 	}
 	interface TypertRemoteNamespaceMap {
 		localDesktop: {
 			watch(signal: AbortSignal): RemoteStreamHandle<Snapshot, never>;
 			start(size: string): Promise<RemoteResult<Snapshot>>;
 			stop(generation: string): Promise<RemoteResult<Snapshot>>;
+			control(
+				generation: string,
+				revision: string,
+				control: Snapshot["control"],
+			): Promise<RemoteResult<Snapshot>>;
 		};
 	}
 }
@@ -56,6 +67,11 @@ const direct = {
 				"failed",
 			]),
 			generation: z.string(),
+			revision: z.string(),
+			control,
+			assigned: z.boolean(),
+			switching: z.boolean(),
+			sessionId: z.string().optional(),
 			size: z.string(),
 			connected: z.boolean(),
 			error: z.string().optional(),
@@ -80,6 +96,14 @@ const contribution = createTypertRemoteInfo(
 			"localDesktop/stop": {
 				...direct,
 				parameters: [input("generation", z.uuid())],
+			},
+			"localDesktop/control": {
+				...direct,
+				parameters: [
+					input("generation", z.uuid()),
+					input("revision", z.string()),
+					input("control", control),
+				],
 			},
 		},
 	},

@@ -52,6 +52,8 @@ function register(ctx: Context) {
 				hooks: { desktop: store },
 				start: (size) => api.start(size),
 				stop: (generation) => api.stop(generation),
+				control: (generation, revision, control) =>
+					api.control(generation, revision, control),
 				retry() {
 					store.set("loading");
 					if (stream.signal.aborted) stream = watch();
@@ -78,7 +80,7 @@ function register(ctx: Context) {
 						name: "sidebar.right.pane.tab",
 						key: id,
 						locale,
-						inject: () => face,
+						inject: (activeSession) => ({ ...face, activeSession }),
 					},
 					DesktopPanel,
 				),
