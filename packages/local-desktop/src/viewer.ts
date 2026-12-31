@@ -1,27 +1,129 @@
+import { execFile, spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { once } from "node:events";
 import { openAsBlob } from "node:fs";
-import { request } from "node:http";
-import { extname } from "node:path";
+import { mkdtempDisposable, stat } from "node:fs/promises";
+import { createConnection } from "node:net";
+import { basename } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { promisify } from "node:util";
 import type {
 	WebResourceRoute,
 	WebUpgradeRoute,
 } from "@deepseek-ai/dsh-host-webserver";
+import { createWebSocketStream, type WebSocket, WebSocketServer } from "ws";
+import type { Target } from "./runtime.js";
 import type { session } from "./session.js";
 import { socketPath, viewPath } from "./types.ts";
 
-const contentTypes: Record<string, string> = {
-	".html": "text/html; charset=utf-8",
-	".css": "text/css",
-	".js": "text/javascript",
-	".wasm": "application/wasm",
-	".json": "application/json",
-	".png": "image/png",
-	".svg": "image/svg+xml",
-	".jpg": "image/jpeg",
-	".woff": "font/woff",
-	".ttf": "font/ttf",
-	".mp3": "audio/mpeg",
-	".oga": "audio/ogg",
+const binary = "/usr/bin/X0tigervnc";
+
+async function share(
+	{ env, home }: Target,
+	writable: boolean,
+	client: WebSocket,
+	signal: AbortSignal,
+) {
+	if (!env.DISPLAY) throw new Error("Missing virtual desktop display.");
+	await using directory = await mkdtempDisposable(`${home}/viewer-`);
+	const options = { cwd: directory.path, env };
+	const { stdout } = await promisify(execFile)(binary, ["--version"], {
+		...options,
+		signal,
+		timeout: 3000,
+	});
+	const path = `${directory.path}/rfb`;
+	signal.throwIfAborted();
+	const child = spawn(
+		binary,
+		[
+			"-display",
+			env.DISPLAY,
+			"-rfbport",
+			"-1",
+			"-rfbunixpath",
+			path,
+			"-SecurityTypes=None",
+			"-AcceptSetDesktopSize=0",
+			`-AcceptKeyEvents=${Number(writable)}`,
+			`-AcceptPointerEvents=${Number(writable)}`,
+			...(/version 1\.1[2-4]\./i.test(stdout)
+				? []
+				: ["-AcceptCutText=0", "-SendCutText=0"]),
+		],
+		{ ...options, stdio: "ignore" },
+	);
+	const exited = new AbortController();
+	child.once("error", () => exited.abort());
+	const closed = new Promise<void>((resolve) => {
+		child.once("close", () => {
+			exited.abort();
+			resolve();
+		});
+	});
+	try {
+		const lifetime = AbortSignal.any([signal, exited.signal]);
+		const startup = AbortSignal.any([lifetime, AbortSignal.timeout(5000)]);
+		while (!(await stat(path).catch(() => undefined))?.isSocket())
+			await delay(30, undefined, { signal: startup });
+		startup.throwIfAborted();
+		const remote = createConnection({ path });
+		const stream = createWebSocketStream(client);
+		remote.on("error", () => stream.destroy());
+		stream.on("error", () => remote.destroy());
+		try {
+			remote.pipe(stream).pipe(remote);
+			await once(remote, "close", { signal: lifetime });
+		} finally {
+			remote.destroy();
+			stream.destroy();
+		}
+	} finally {
+		child.kill();
+		const kill = setTimeout(() => child.kill("SIGKILL"), 1000);
+		await closed;
+		clearTimeout(kill);
+	}
+}
+
+const headers = {
+	"cache-control": "no-store",
+	"referrer-policy": "no-referrer",
+	"x-content-type-options": "nosniff",
+	"cross-origin-resource-policy": "same-origin",
+	"permissions-policy": "clipboard-read=(), clipboard-write=()",
 };
+
+function frame(writable: boolean) {
+	const nonce = randomBytes(16).toString("base64");
+	return new Response(
+		`<!doctype html>
+<meta charset="utf-8"><title>Linux desktop</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#151515}</style>
+<body><script type="module" nonce="${nonce}">
+const notify = value => parent.postMessage({action:"connection_state", value}, location.origin);
+try {
+	const {default: RFB} = await import("./${basename(viewPath)}/core/rfb.js");
+	const url = new URL("./${basename(socketPath)}", location.href);
+	url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
+	url.search = location.search;
+	const rfb = new RFB(document.body, url.href, {wsProtocols:["binary"]});
+	rfb.viewOnly = ${!writable};
+	rfb.scaleViewport = true;
+	rfb.addEventListener("connect", () => notify("connected"));
+	rfb.addEventListener("disconnect", event => notify(event.detail.clean ? "disconnected" : "failed"));
+	window.addEventListener("pagehide", () => rfb.disconnect(), {once:true});
+} catch { notify("failed"); }
+</script>`,
+		{
+			headers: {
+				...headers,
+				"content-type": "text/html; charset=utf-8",
+				"content-security-policy": `sandbox allow-scripts allow-same-origin; frame-ancestors 'self'; default-src 'none'; connect-src 'self'; script-src 'self' 'nonce-${nonce}'; style-src 'unsafe-inline'; img-src 'self' data: blob:; base-uri 'none'`,
+			},
+		},
+	);
+}
 
 export function viewer(desktop: ReturnType<typeof session>) {
 	const page: WebResourceRoute = {
@@ -30,118 +132,80 @@ export function viewer(desktop: ReturnType<typeof session>) {
 		async resource(request, peer) {
 			if (peer?.principal.kind !== "owner" || peer.signal.aborted)
 				return new Response(null, { status: 403 });
-			const { state, generation } = desktop.read();
-			const prefix = `${viewPath}/${generation}/`;
-			const { pathname } = new URL(request.url);
-			if (state !== "ready" || !pathname.startsWith(prefix))
-				return new Response(null, { status: 410 });
-			const file = pathname.slice(prefix.length);
-			const type = contentTypes[extname(file)];
-			if (
-				!type ||
-				!/^(?:index\.html|package\.json|assets\/[\w.-]+|app\/locale\/[\w-]+\.json|core\/decoders\/qoi\/qoi_viewer_bg\.wasm)$/.test(
-					file,
+			const current = desktop.read();
+			const { pathname, searchParams } = new URL(request.url);
+			if (current.state !== "ready") return new Response(null, { status: 410 });
+			if (pathname === viewPath) {
+				if (
+					searchParams.get("generation") !== current.generation ||
+					searchParams.get("revision") !== current.revision
 				)
-			)
+					return new Response(null, { status: 410 });
+				return frame(current.control === "user");
+			}
+			const file = pathname.slice(viewPath.length + 1);
+			if (!/^(?:core|vendor)\/(?:[\w-]+\/)*[\w.-]+\.js$/.test(file))
 				return new Response(null, { status: 404 });
 			try {
-				const body = await openAsBlob(`/usr/share/kasmvnc/www/${file}`);
-				return new Response(body, {
-					headers: {
-						"content-type": type,
-						"cache-control": "no-store",
-						"referrer-policy": "no-referrer",
-						"x-content-type-options": "nosniff",
-						"permissions-policy": "clipboard-read=(), clipboard-write=()",
-						"content-security-policy":
-							"sandbox allow-scripts allow-same-origin; frame-ancestors 'self'; default-src 'self'; connect-src 'self' data:; script-src 'self' 'wasm-unsafe-eval' 'sha256-+w4uuxDuaRJ0kH5I4sifAwedyfxg1il+lsKFqslG+L0='; script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'",
-					},
+				return new Response(await openAsBlob(`/usr/share/novnc/${file}`), {
+					headers: { ...headers, "content-type": "text/javascript" },
 				});
 			} catch {
 				return new Response(null, { status: 404 });
 			}
 		},
 	};
-
+	const server = new WebSocketServer({
+		noServer: true,
+		clientTracking: false,
+		maxPayload: 1048576,
+	});
 	const upgrade: WebUpgradeRoute = {
 		path: socketPath,
 		handler(req, socket, head, peer) {
-			const key = req.headers["sec-websocket-key"];
+			const { searchParams } = new URL(req.url ?? "/", "http://localhost");
+			const current = desktop.read();
 			if (
 				peer?.principal.kind !== "owner" ||
 				peer.signal.aborted ||
 				!req.headers.origin ||
-				req.method !== "GET" ||
-				req.headers.upgrade?.toLowerCase() !== "websocket" ||
-				req.headers["sec-websocket-version"] !== "13" ||
 				req.headers["sec-websocket-protocol"] !== "binary" ||
-				!key ||
-				!/^[a-zA-Z0-9+/]{22}==$/.test(key)
+				current.state !== "ready" ||
+				current.switching ||
+				searchParams.get("generation") !== current.generation ||
+				searchParams.get("revision") !== current.revision
 			) {
 				socket.destroy();
 				return;
 			}
-			const generation = new URL(
-				req.url ?? "/",
-				"http://localhost",
-			).searchParams.get("generation");
-			const close = () => socket.destroy();
-			const lease = desktop.acquire(generation ?? "", close);
-			if (!lease) {
-				socket.destroy();
-				return;
-			}
-			const { port, authorization } = lease.target;
-			const upstream = request({
-				host: "127.0.0.1",
-				port,
-				path: "/websockify",
-				agent: false,
-				headers: {
-					Connection: "Upgrade",
-					Upgrade: "websocket",
-					Authorization: authorization,
-					Origin: `http://127.0.0.1:${port}`,
-					"Sec-WebSocket-Key": key,
-					"Sec-WebSocket-Protocol": "binary",
-					"Sec-WebSocket-Version": "13",
-				},
-			});
-			const timeout = setTimeout(close, 5000);
-			peer.signal.addEventListener("abort", close, { once: true });
-			socket.once("end", close);
-			socket.once("close", () => {
-				clearTimeout(timeout);
-				peer.signal.removeEventListener("abort", close);
-				upstream.destroy();
-				lease.release();
-			});
-			upstream.once("error", close);
-			upstream.once("response", close);
-			upstream.once("upgrade", (res, remote, bytes) => {
-				clearTimeout(timeout);
-				const accept = res.headers["sec-websocket-accept"];
-				if (
-					socket.destroyed ||
-					res.statusCode !== 101 ||
-					!accept ||
-					res.headers["sec-websocket-protocol"] !== "binary"
-				) {
-					remote.destroy();
-					close();
+			server.handleUpgrade(req, socket, head, (client) => {
+				const controller = new AbortController();
+				function close() {
+					controller.abort();
+					socket.destroy();
+					return done;
+				}
+				const lease = desktop.acquire(current.generation, close);
+				if (!lease) {
+					client.terminate();
 					return;
 				}
-				remote.once("error", close);
-				remote.once("close", close);
-				socket.once("close", () => remote.destroy());
-				socket.write(
-					`HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Accept: ${accept}\r\nSec-WebSocket-Protocol: binary\r\n\r\n`,
-				);
-				if (head.length) remote.write(head);
-				if (bytes.length) socket.write(bytes);
-				remote.pipe(socket).pipe(remote);
+				const done = share(
+					lease.target,
+					lease.writable,
+					client,
+					controller.signal,
+				)
+					.catch(() => {})
+					.finally(() => {
+						peer.signal.removeEventListener("abort", close);
+						socket.destroy();
+						lease.release();
+					});
+				client.once("error", close);
+				socket.once("close", close);
+				peer.signal.addEventListener("abort", close, { once: true });
 			});
-			upstream.end();
 		},
 	};
 	return { page, upgrade };

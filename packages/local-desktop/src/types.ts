@@ -11,6 +11,11 @@ export interface Snapshot {
 		| "stopping"
 		| "failed";
 	generation: string;
+	revision: string;
+	control: "user" | "agent";
+	assigned: boolean;
+	switching: boolean;
+	sessionId?: string;
 	size: string;
 	connected: boolean;
 	error?: string;

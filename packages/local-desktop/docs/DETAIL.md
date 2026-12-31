@@ -1,7 +1,5 @@
-Open the right sidebar in a workspace, choose **Linux desktop** in a new tab, then **Start and connect**. The Host owner can run a new XFCE display alongside the conversation without sharing an existing screen.
+Ask the agent to use a Linux app in a trusted **Full access** session. Its private desktop starts on demand, even without a viewer. The non-root Linux Host needs Xvfb, Openbox, D-Bus, AT-SPI and Cua Driver 0.28.0. Apps have the Host user's permissions; use a dedicated account or container.
 
-![An XFCE terminal in the right sidebar](preview.png)
+![Watching the agent edit a document](preview.png)
 
-The Linux Host needs KasmVNC 1.5.2, XFCE and D-Bus. Apps run as the non-root Host user, not in a sandbox. Only one window can control the desktop at a time.
-
-**Disconnect** leaves apps running. Choose **Connect** in any session on the same Host profile to resume. **Stop**, disabling the plugin or exiting the Host closes all apps and deletes the temporary home folder. Save files in your workspace first.
+With TigerVNC and noVNC installed, open **Linux desktop** in the right sidebar to watch. **Take over** pauses agent access. Disconnecting leaves the desktop running; only **Return to agent** restores its access. Save files in the workspace before stopping or releasing the session. Stopping deletes the temporary home.

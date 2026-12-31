@@ -13,18 +13,18 @@ import type {
 } from "@deepseek-ai/dsh-client-ui-slots/client";
 import type { TypertRemoteNamespaceMap } from "@deepseek-ai/dsh-typert-protocol";
 import { type ReactNode, useCallback, useState } from "react";
-import { type Snapshot, sizes, socketPath, viewPath } from "./types.ts";
+import { type Snapshot, sizes, viewPath } from "./types.ts";
 
 export type DesktopState = Snapshot | "loading" | "offline";
 export type DesktopFace = Pick<
 	TypertRemoteNamespaceMap["localDesktop"],
-	"start" | "stop"
+	"start" | "stop" | "control"
 > & {
 	hooks: { desktop: HostObservable<DesktopState> };
 	retry(): void;
 };
 type Copy = PropsLocale<"localDesktop">;
-type PanelProps = Copy & InjectFace<DesktopFace>;
+type PanelProps = Copy & InjectFace<DesktopFace & { activeSession: string }>;
 
 export function DesktopIcon({ size = 16, className }: IconProps) {
 	return (
@@ -50,7 +50,7 @@ const styles = `
 .mtmh-desktop{display:flex;flex-direction:column;height:100%;min-height:0;flex:1;overflow:auto;color:var(--dsw-alias-label-primary);font-size:var(--dsh-content-font-size-secondary,13px);line-height:1.55;overflow-wrap:anywhere}
 .mtmh-desktop .desktop-notice{display:grid;justify-items:center;gap:12px;width:min(100%,340px);margin:auto;box-sizing:border-box;padding:24px 18px;text-align:center}
 .mtmh-desktop .desktop-notice>svg{color:var(--dsw-alias-state-business-primary)}
-.mtmh-desktop .desktop-notice strong{font-size:16px;font-weight:500}
+.mtmh-desktop .desktop-notice strong{font-size:16px;font-weight:500;text-wrap:balance}
 .mtmh-desktop :is(p,small){margin:0;color:var(--dsw-alias-label-secondary)}
 .mtmh-desktop [role=alert]{color:var(--dsw-alias-state-error-primary);user-select:text}
 .mtmh-desktop :is(label,header,[role=status],.desktop-actions){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -62,7 +62,10 @@ const styles = `
 .mtmh-desktop :is([role=status],.desktop-actions){justify-content:center}
 .mtmh-desktop .desktop-notice .desktop-actions{margin-top:6px}
 .mtmh-desktop label+button{width:100%}
-.mtmh-desktop header{padding:6px 12px;flex:none;font-size:12px}
+.mtmh-desktop header{padding:8px 12px;flex:none;font-size:12px;border-bottom:1px solid var(--dsw-alias-border-l3)}
+.mtmh-desktop header :is(p,.desktop-actions){width:100%;justify-content:flex-start}
+.mtmh-desktop header .desktop-actions>button:last-child{margin-inline-start:auto}
+.mtmh-desktop .desktop-foreign{color:var(--dsw-alias-state-warn-primary)}
 .mtmh-desktop small{font-size:12px}
 .mtmh-desktop iframe{flex:1;min-height:0;width:100%;border:0}
 `;
@@ -73,7 +76,9 @@ const tones = {
 	unavailable: "warning",
 	stopped: "idle",
 	starting: "ongoing",
-	ready: "done",
+	agent: "done",
+	user: "done",
+	switching: "ongoing",
 	stopping: "ongoing",
 	failed: "error",
 	busy: "warning",
@@ -108,11 +113,13 @@ function Notice({
 
 export function DesktopPanel({
 	t,
+	activeSession,
 	useTabInfo,
 	useDesktop,
 	retry,
 	start,
 	stop,
+	control,
 }: PanelProps & PropsRuntime<"sidebar.right.pane.tab">) {
 	const { tab } = useTabInfo();
 	const desktop = useDesktop((value) => value);
@@ -129,7 +136,16 @@ export function DesktopPanel({
 					)}
 				</Notice>
 			) : (
-				<Desktop t={t} desktop={desktop} start={start} stop={stop} />
+				<Desktop
+					t={t}
+					desktop={desktop}
+					otherSession={Boolean(
+						desktop.sessionId && desktop.sessionId !== activeSession,
+					)}
+					start={start}
+					stop={stop}
+					control={control}
+				/>
 			)}
 		</section>
 	);
@@ -138,25 +154,22 @@ export function DesktopPanel({
 type Operation = "starting" | "stopping";
 type Command = { pending?: Operation; target?: string; error?: string };
 
-function Desktop({
-	t,
-	desktop,
-	start,
-	stop,
-}: Copy & Pick<DesktopFace, "start" | "stop"> & { desktop: Snapshot }) {
-	const [size, setSize] = useState(desktop.size);
+type DesktopProps = Copy &
+	Pick<DesktopFace, "start" | "stop" | "control"> & {
+		desktop: Snapshot;
+		otherSession: boolean;
+	};
+
+function useDesktopCommand({ desktop, start, stop, t }: DesktopProps) {
 	const [command, setCommand] = useState<Command>({});
-	const [confirm, setConfirm] = useState<string>();
-	const { generation } = desktop;
-	async function run(action: Operation) {
+	async function run(action: Operation, size = desktop.size) {
 		const pending = { pending: action };
 		setCommand(pending);
-		setConfirm(undefined);
 		let next: Command = {};
 		try {
 			const result = await (action === "starting"
 				? start(size)
-				: stop(generation));
+				: stop(desktop.generation));
 			if (!result.ok) next = { error: result.error.message };
 			else if (action === "starting" && !result.value.connected) {
 				next = { target: result.value.generation };
@@ -166,18 +179,29 @@ function Desktop({
 		}
 		setCommand((current) => (current === pending ? next : current));
 	}
-	const state = command.pending ?? desktop.state;
+	return {
+		run,
+		state: command.pending ?? desktop.state,
+		initialConnect:
+			command.target === desktop.generation || desktop.control === "agent",
+		error: command.pending ? undefined : command.error || desktop.error,
+	};
+}
+
+function Desktop(props: DesktopProps) {
+	const { desktop, otherSession, control, t } = props;
+	const [size, setSize] = useState(desktop.size);
+	const [confirm, setConfirm] = useState<string>();
+	const { generation } = desktop;
+	const { run, state, initialConnect, error } = useDesktopCommand(props);
 	const canStop =
-		Boolean(generation) &&
-		command.pending !== "stopping" &&
-		(desktop.state === "starting" || desktop.state === "ready");
+		Boolean(generation) && (state === "starting" || state === "ready");
 	const stopButton = canStop && (
 		<Button size="sm" onClick={() => setConfirm(generation)}>
 			{t("stop")}
 		</Button>
 	);
 	const canStart = state === "stopped" || state === "failed";
-	const error = command.pending ? undefined : command.error || desktop.error;
 	return (
 		<>
 			{state === "ready" ? (
@@ -185,7 +209,9 @@ function Desktop({
 					key={generation}
 					t={t}
 					desktop={desktop}
-					initialConnect={command.target === generation}
+					otherSession={otherSession}
+					control={control}
+					initialConnect={!otherSession && initialConnect}
 					stopButton={stopButton}
 					error={error}
 				/>
@@ -207,6 +233,7 @@ function Desktop({
 							<label>
 								{t("resolution")}
 								<select
+									name="resolution"
 									value={size}
 									onChange={(event) => setSize(event.currentTarget.value)}
 								>
@@ -220,7 +247,7 @@ function Desktop({
 							<Button
 								variant="primary"
 								icon={<IconPlayOutlineRegular />}
-								onClick={() => void run("starting")}
+								onClick={() => void run("starting", size)}
 							>
 								{t("start")}
 							</Button>
@@ -248,6 +275,7 @@ function Desktop({
 						<Button
 							variant="primary"
 							onClick={() => {
+								setConfirm(undefined);
 								if (canStop && confirm === generation) void run("stopping");
 							}}
 						>
@@ -260,27 +288,13 @@ function Desktop({
 	);
 }
 
-function viewerUrl(generation: string) {
-	const url = new URL(
-		`${viewPath.slice(1)}/${encodeURIComponent(generation)}/index.html`,
-		document.baseURI,
-	);
-	const socket = new URL(socketPath.slice(1), document.baseURI);
-	socket.searchParams.set("generation", generation);
-	url.hash = new URLSearchParams({
-		path: socket.pathname.slice(1) + socket.search,
-		resize: "scale",
-		reconnect: "false",
-		enable_webrtc: "false",
-		clipboard_up: "false",
-		clipboard_down: "false",
-		clipboard_seamless: "false",
-	}).toString();
+function viewerUrl({ generation, revision }: Snapshot) {
+	const url = new URL(viewPath.slice(1), document.baseURI);
+	url.search = new URLSearchParams({ generation, revision }).toString();
 	return url.href;
 }
 
-type Viewer = "ready" | "connecting" | "connected" | "lost";
-const guidance = { ready: "resume", busy: "inUse", lost: "recover" } as const;
+type Viewer = "connected" | "lost";
 
 function watchViewer(
 	frame: HTMLIFrameElement | null,
@@ -297,15 +311,12 @@ function watchViewer(
 		)
 			return;
 		const { action, value } = event.data ?? {};
-		if (action === "idle_session_timeout" || action === "disconnectrx") {
+		if (action !== "connection_state") return;
+		if (value === "connected") {
+			page.clearTimeout(timeout);
+			notify("connected");
+		} else if (value === "disconnected" || value === "failed") {
 			notify("lost");
-		} else if (action === "connection_state") {
-			if (value === "connected") {
-				page.clearTimeout(timeout);
-				notify("connected");
-			} else if (["disconnected", "reconnecting", "failed"].includes(value)) {
-				notify("lost");
-			}
 		}
 	};
 	page.addEventListener("message", receive);
@@ -315,47 +326,136 @@ function watchViewer(
 	};
 }
 
-function Running({
-	t,
-	desktop,
-	initialConnect,
-	stopButton,
-	error,
-}: Copy & {
-	desktop: Snapshot;
+type RunningProps = Omit<DesktopProps, "start" | "stop"> & {
 	initialConnect: boolean;
 	stopButton: ReactNode;
 	error?: string;
-}) {
-	const [viewer, setViewer] = useState<Viewer>(
-		initialConnect && !desktop.connected ? "connecting" : "ready",
-	);
+};
+
+function useViewer({
+	t,
+	desktop,
+	initialConnect,
+	control,
+	error,
+}: RunningProps) {
+	const { revision, generation, connected } = desktop;
+	const [view, setView] = useState<
+		"ready" | "connecting" | { revision: string; state: Viewer }
+	>(initialConnect && !connected ? "connecting" : "ready");
+	const [transfer, setTransfer] = useState<{
+		revision: string;
+		error?: string;
+	}>();
+	const viewer =
+		typeof view === "string"
+			? view
+			: view.revision === revision
+				? view.state
+				: "connecting";
 	const observe = useCallback(
-		(frame: HTMLIFrameElement | null) => watchViewer(frame, setViewer),
-		[],
+		(frame: HTMLIFrameElement | null) =>
+			watchViewer(frame, (state) => setView({ revision, state })),
+		[revision],
+	);
+	async function changeControl() {
+		setTransfer({ revision });
+		const agent = desktop.control === "agent";
+		try {
+			const result = await control(
+				generation,
+				revision,
+				agent ? "user" : "agent",
+			);
+			if (!result.ok) setTransfer({ revision, error: result.error.message });
+			else if (agent && viewer === "ready") setView("connecting");
+		} catch {
+			setTransfer({ revision, error: t("requestError") });
+		}
+	}
+	const current = transfer?.revision === revision ? transfer : undefined;
+	return {
+		viewer,
+		setView,
+		observe,
+		changeControl,
+		failure: current?.error || error,
+		switching: desktop.switching || (current && !current.error),
+	};
+}
+
+function Disconnected({
+	t,
+	desktop: { connected, control, assigned },
+	lost,
+	error,
+	connect,
+	switchButton,
+	stopButton,
+	children,
+}: Pick<RunningProps, "desktop" | "t" | "stopButton" | "error"> & {
+	lost: boolean;
+	connect(): void;
+	switchButton: ReactNode;
+	children: ReactNode;
+}) {
+	const agent = control === "agent";
+	const guidance = agent ? "observe" : assigned ? "paused" : "resume";
+	return (
+		<Notice
+			t={t}
+			state={connected ? "busy" : lost ? "lost" : control}
+			description={t(connected ? "inUse" : lost ? "recover" : guidance)}
+			error={error}
+		>
+			{children}
+			<div className="desktop-actions">
+				{!connected && (
+					<>
+						<Button variant="primary" onClick={connect}>
+							{t(lost ? "reconnect" : agent ? "watch" : "connect")}
+						</Button>
+						{switchButton}
+					</>
+				)}
+				{stopButton}
+			</div>
+		</Notice>
+	);
+}
+
+function Running(props: RunningProps) {
+	const { desktop, t, otherSession, stopButton } = props;
+	const { revision, assigned } = desktop;
+	const agent = desktop.control === "agent";
+	const { viewer, setView, observe, changeControl, failure, switching } =
+		useViewer(props);
+	if (switching) {
+		return <Notice t={t} state="switching" />;
+	}
+	const switchButton = (agent || assigned) && (
+		<Button size="sm" variant="outline" onClick={() => void changeControl()}>
+			{t(agent ? "takeOver" : "handBack")}
+		</Button>
+	);
+	const warning = otherSession && (
+		<p className="desktop-foreign">{t("otherSession")}</p>
 	);
 	const size = <small>{desktop.size.replace("x", " × ")}</small>;
 	if (viewer === "ready" || viewer === "lost") {
-		const state = desktop.connected ? "busy" : viewer;
 		return (
-			<Notice
+			<Disconnected
 				t={t}
-				state={state}
-				description={t(guidance[state])}
-				error={error}
+				desktop={desktop}
+				lost={viewer === "lost"}
+				connect={() => setView("connecting")}
+				switchButton={switchButton}
+				stopButton={stopButton}
+				error={failure}
 			>
+				{warning}
 				{size}
-				<div className="desktop-actions">
-					<Button
-						variant="primary"
-						disabled={desktop.connected}
-						onClick={() => setViewer("connecting")}
-					>
-						{t(viewer === "lost" ? "reconnect" : "connect")}
-					</Button>
-					{stopButton}
-				</div>
-			</Notice>
+			</Disconnected>
 		);
 	}
 	return (
@@ -363,27 +463,27 @@ function Running({
 			<header>
 				<div role="status">
 					<StateDot state={viewer === "connected" ? "done" : "ongoing"} />
-					{t(viewer)}
-					{size}
+					{t(viewer === "connecting" ? "connecting" : desktop.control)}
 				</div>
+				{size}
+				{warning}
+				{failure && <p role="alert">{failure}</p>}
 				<div className="desktop-actions">
-					<Button
-						variant="outline"
-						size="sm"
-						onClick={() => setViewer("ready")}
-					>
+					{switchButton}
+					<Button variant="outline" size="sm" onClick={() => setView("ready")}>
 						{t("disconnect")}
 					</Button>
 					{stopButton}
 				</div>
 			</header>
 			<iframe
+				key={revision}
 				ref={observe}
 				title={t("title")}
 				sandbox="allow-scripts allow-same-origin"
-				src={viewerUrl(desktop.generation)}
+				src={viewerUrl(desktop)}
 				referrerPolicy="no-referrer"
-				onError={() => setViewer("lost")}
+				onError={() => setView({ revision, state: "lost" })}
 			/>
 		</>
 	);
