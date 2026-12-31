@@ -6,12 +6,14 @@
 
 ## Install
 
-Use DSH Web `0.4.1-alpha.1` on Node.js 26. After publication, run `dsh plugin --profile web add @mtmh/auth@0.1.0-rc.2`. Alternatively, from an mtmh checkout, build and install the packed plugin:
+Use DSH Web `0.4.1-alpha.1` on Node.js 26. In **Plugins → Add plugin**, select the public npm registry, enter `@mtmh/auth`, then install and enable it. Alternatively, run `dsh plugin --profile web add @mtmh/auth`.
+
+To install from an mtmh checkout instead, run these commands from its root:
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm --filter @mtmh/auth pack --pack-destination "$PWD/.tmp"
-dsh plugin --profile web add "$PWD/.tmp/mtmh-auth-0.1.0-rc.2.tgz"
+dsh plugin --profile web add "$PWD/.tmp/mtmh-auth-0.1.0.tgz"
 ```
 
 Restart `dsh web` and open the normal DSH launch URL as the Host owner. While accounts are inactive, open **Settings → Access control** (or `/auth/manage`) to create the first administrator. Once activated, `/auth/login` is the sign-in page.

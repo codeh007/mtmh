@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { basename, join, matchesGlob, normalize, resolve } from "node:path";
 import { publint } from "publint";
 import { formatMessage } from "publint/utils";
-import { publicationTarget, readArchive } from "./archive.mjs";
+import { checkPlugin, readArchive } from "./archive.mjs";
 
 const directory = resolve(process.env.RELEASE_DIR ?? ".tmp/npm");
 const projects = execFileSync("pnpm", ["-r", "list", "--depth=-1", "--json"]);
@@ -31,7 +31,7 @@ function exportTargets(value) {
 		: Object.values(value ?? {}).filter((target) => typeof target === "string");
 }
 
-function checkFiles(pkg, files) {
+function checkFiles(pkg, files, patches) {
 	const published = files.map(({ path }) => normalize(path));
 	for (const [name, value] of Object.entries(pkg.exports ?? {})) {
 		for (const target of exportTargets(value)) {
@@ -42,7 +42,6 @@ function checkFiles(pkg, files) {
 			);
 		}
 	}
-	if (!pkg.dsh?.bundle) return;
 	assert(pkg.exports?.["."]?.types, `${pkg.name} is missing root types`);
 	if (pkg.dsh.client?.platform === "web") {
 		assert(
@@ -50,7 +49,7 @@ function checkFiles(pkg, files) {
 			`${pkg.name} is missing ./client types`,
 		);
 	}
-	for (const patch of [pkg.dsh.bundle.patch].flat()) {
+	for (const patch of patches) {
 		assert(
 			published.includes(normalize(patch)),
 			`${pkg.name} is missing ${patch}`,
@@ -146,8 +145,7 @@ if (packages.size) {
 			pack: { tarball },
 			strict: true,
 		});
-		const { tag } = publicationTarget(pkg, record);
-		checkFiles(pkg, files);
+		checkFiles(pkg, files, checkPlugin(pkg, record));
 		for (const message of messages) console.error(formatMessage(message, pkg));
 		assert(
 			!messages.some((message) => message.type === "error"),
@@ -160,7 +158,6 @@ if (packages.size) {
 			version,
 			file,
 			integrity,
-			tag,
 			directory: workspace.path,
 		});
 	}

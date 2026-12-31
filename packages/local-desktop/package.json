@@ -1,6 +1,6 @@
 {
 	"name": "@mtmh/local-desktop",
-	"version": "0.2.0-rc.1",
+	"version": "0.2.0",
 	"description": "Let a DeepSeek Harness agent operate Linux apps on a private desktop, with optional live viewing and handoff.",
 	"keywords": [
 		"dsh-plugin",

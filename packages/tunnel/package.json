@@ -1,6 +1,6 @@
 {
 	"name": "@mtmh/tunnel",
-	"version": "0.1.0-rc.1",
+	"version": "0.1.0",
 	"description": "Pair this DeepSeek Harness Web host with your yuepa8.com account for remote access.",
 	"keywords": [
 		"dsh-plugin",

@@ -10,10 +10,14 @@ Use DeepSeek Harness Web `0.4.1-alpha.1` on Node.js 26, under a non-root Linux a
 
 ## Install
 
+In **Plugins → Add plugin**, select the public npm registry, enter `@mtmh/local-browser-use`, then install and enable it. Alternatively, run `dsh plugin --profile web add @mtmh/local-browser-use`.
+
+To install from an mtmh checkout instead, run these commands from its root:
+
 ```sh
 pnpm install --frozen-lockfile
 pnpm --filter @mtmh/local-browser-use pack --pack-destination "$PWD/.tmp"
-dsh plugin --profile web add "$PWD/.tmp/mtmh-local-browser-use-0.1.0-rc.1.tgz"
+dsh plugin --profile web add "$PWD/.tmp/mtmh-local-browser-use-0.1.0.tgz"
 ```
 
 Restart `dsh web` after installing. Installing the plugin does not launch Chrome. The first `browser_open` call in a live Agent Session launches one headless Chrome instance. A Session keeps its tabs between turns; unloading the Session, stopping the browser, disabling the plugin, or shutting down the Host clears the temporary profile, cookies and unsaved pages.
