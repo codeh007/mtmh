@@ -3,7 +3,14 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { lookup, publicationTarget, readArchive, report } from "./archive.mjs";
+import {
+	isFirstPublish,
+	lookup,
+	publicationTarget,
+	readArchive,
+	report,
+	reservation,
+} from "./archive.mjs";
 
 const { GITHUB_EVENT_NAME, GITHUB_REF, GITHUB_SHA, PACKAGE, RELEASE_DIR } =
 	process.env;
@@ -57,9 +64,7 @@ if (published) {
 			join(cwd, "package.json"),
 			JSON.stringify({
 				name,
-				version: "0.0.0-stage.0",
-				description:
-					"Name reservation for npm trusted publishing. Do not approve or install.",
+				...reservation,
 				license: "MIT",
 				repository: packed.repository,
 			}),
@@ -87,8 +92,9 @@ if (published) {
 	if (
 		result.status !== 0 &&
 		/\bENEEDAUTH\b/.test(result.stderr) &&
-		Object.keys(current.versions).join() === "0.0.0-stage"
+		isFirstPublish(current)
 	) {
+		console.warn(`::warning::${spec} not published: waiting for npm trust.`);
 		report(`Waiting for npm trust: ${spec}. ${trust}`);
 	} else {
 		process.stdout.write(result.stdout);

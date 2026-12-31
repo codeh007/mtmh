@@ -5,6 +5,21 @@ import { join } from "node:path";
 
 const registry = "https://registry.npmjs.org/";
 
+export const reservation = {
+	version: "0.0.0-stage.0",
+	description:
+		"Name reservation for npm trusted publishing. Do not approve or install.",
+};
+
+export function isFirstPublish({ versions }) {
+	return Object.entries(versions).every(
+		([version, pkg]) =>
+			(version === "0.0.0-stage" && pkg.stub === true) ||
+			(version === reservation.version &&
+				pkg.description === reservation.description),
+	);
+}
+
 export async function lookup(name) {
 	const response = await fetch(registry + name.replace("/", "%2f"), {
 		redirect: "error",
