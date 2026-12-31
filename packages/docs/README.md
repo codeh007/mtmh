@@ -8,9 +8,11 @@ If the same origin serves a public OpenAPI 3.1 document at `/openapi.json`, you 
 
 ## Install
 
-In DSH Web `0.4.1-alpha.1`, open **Plugins → Add plugin**, select the public npm registry, enter `@mtmh/docs`, then install and enable the plugin.
+Use DSH Web 0.4.x starting at `0.4.0-rc.2` on Node.js 26.
 
-Alternatively, use the CLI on Node.js 26:
+If **Plugins** lists `mtmh-docs`, remove it before installing `@mtmh/docs`. The two packages share a profile entry, and updating the old package won't change its name.
+
+In **Plugins → Add plugin**, select the public npm registry, enter `@mtmh/docs`, then install and enable it. Alternatively, use the CLI:
 
 ```sh
 dsh plugin --profile web add @mtmh/docs
@@ -21,7 +23,7 @@ To install from an mtmh checkout instead, run these commands from its root:
 ```sh
 pnpm install --frozen-lockfile
 pnpm --filter @mtmh/docs pack --pack-destination "$PWD/.tmp"
-dsh plugin --profile web add "$PWD/.tmp/mtmh-docs-0.4.0.tgz"
+dsh plugin --profile web add "$PWD/.tmp/mtmh-docs-0.4.1.tgz"
 ```
 
 After a CLI install, start or restart `dsh web`, then open `/docs/` on the same server.

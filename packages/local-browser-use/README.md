@@ -6,7 +6,7 @@
 
 ## Requirements
 
-Use DeepSeek Harness Web `0.4.1-alpha.1` on Node.js 26, under a non-root Linux account. Google Chrome stable must be installed on the Host and support its normal sandbox. The browser runs where the DSH Host runs, not on the operator’s desktop. The browser profile is isolated and temporary; it is not a general security sandbox.
+Use DSH Web 0.4.x starting at `0.4.0-rc.2` on Node.js 26 under a non-root Linux account. Google Chrome stable must be installed on the Host and support its normal sandbox. The browser runs where the DSH Host runs, not on the operator’s desktop. The browser profile is isolated and temporary; it is not a general security sandbox.
 
 ## Install
 
@@ -17,7 +17,7 @@ To install from an mtmh checkout instead, run these commands from its root:
 ```sh
 pnpm install --frozen-lockfile
 pnpm --filter @mtmh/local-browser-use pack --pack-destination "$PWD/.tmp"
-dsh plugin --profile web add "$PWD/.tmp/mtmh-local-browser-use-0.1.0.tgz"
+dsh plugin --profile web add "$PWD/.tmp/mtmh-local-browser-use-0.1.1.tgz"
 ```
 
 Restart `dsh web` after installing. Installing the plugin does not launch Chrome. The first `browser_open` call in a live Agent Session launches one headless Chrome instance. A Session keeps its tabs between turns; unloading the Session, stopping the browser, disabling the plugin, or shutting down the Host clears the temporary profile, cookies and unsaved pages.
@@ -35,3 +35,7 @@ The plugin exposes these tab-scoped tools: `browser_open`, `browser_tabs`, `brow
 The first release supports HTTP(S) pages in Chromium/Google Chrome only. It displays the page viewport, not Chrome’s address bar, extensions, system dialogs or an operating-system desktop. A second viewer can observe a session, but only one viewer can control input. The browser does not restore cookies or an unfinished form after Session destruction or a Host restart.
 
 To remove it, stop any running browser, then run `dsh plugin --profile web remove @mtmh/local-browser-use` and restart the Host.
+
+## License
+
+Bundled browser helpers from [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) are copyright (c) 2026 DeepSeek, under the MIT license included with this package.

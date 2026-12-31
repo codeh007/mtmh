@@ -6,7 +6,7 @@ Ask the agent to run a graphical Linux application, for example: “Use Mousepad
 
 ## Prepare the Host
 
-Use DSH Web `0.4.1-alpha.1`, Node.js 26 and a dedicated **non-root** Linux account or container with writable `/tmp` and standard `/proc`. Only use trusted full-access sessions. Desktop applications run with the Host user's permissions, **not** in a file sandbox. A private display and temporary home do not isolate applications from other files accessible to that account.
+Use DSH Web 0.4.x starting at `0.4.0-rc.2` on Node.js 26 with a dedicated **non-root** Linux account or container with writable `/tmp` and standard `/proc`. Only use trusted full-access sessions. Desktop applications run with the Host user's permissions, **not** in a file sandbox. A private display and temporary home do not isolate applications from other files accessible to that account.
 
 On Debian 13 install the runtime and any GUI apps you need (Mousepad is an example):
 
@@ -27,7 +27,7 @@ To install from an mtmh checkout instead, run these commands from its root:
 ```sh
 pnpm install --frozen-lockfile
 pnpm --filter @mtmh/local-desktop pack --pack-destination "$PWD/.tmp"
-dsh plugin --profile web add "$PWD/.tmp/mtmh-local-desktop-0.2.0.tgz"
+dsh plugin --profile web add "$PWD/.tmp/mtmh-local-desktop-0.2.1.tgz"
 ```
 
 Start or restart `dsh web`. Installation does not launch a desktop.

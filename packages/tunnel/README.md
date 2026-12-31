@@ -6,14 +6,14 @@ Connect this computer to your [yuepa8.com account](https://yuepa8.com/__mtm/tunn
 
 ## Install
 
-Use DSH Web `0.4.1-alpha.1` on Node.js 26. In **Plugins → Add plugin**, select the public npm registry, enter `@mtmh/tunnel`, then install and enable it. Alternatively, run `dsh plugin --profile web add @mtmh/tunnel`.
+Use DSH Web 0.4.x starting at `0.4.0-rc.2` on Node.js 26. In **Plugins → Add plugin**, select the public npm registry, enter `@mtmh/tunnel`, then install and enable it. Alternatively, run `dsh plugin --profile web add @mtmh/tunnel`.
 
 To install from an mtmh checkout instead, run these commands from its root:
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm --filter @mtmh/tunnel pack --pack-destination "$PWD/.tmp"
-dsh plugin --profile web add "$PWD/.tmp/mtmh-tunnel-0.1.0.tgz"
+dsh plugin --profile web add "$PWD/.tmp/mtmh-tunnel-0.1.1.tgz"
 ```
 
 ## Pair and connect

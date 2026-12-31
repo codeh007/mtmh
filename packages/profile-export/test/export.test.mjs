@@ -78,7 +78,8 @@ async function serve(t, descriptions = []) {
 			},
 		],
 	});
-	const plugin = await ctx.use(profileExport);
+	const plugin = ctx.use(profileExport);
+	await plugin;
 	const handler = ctx.connection.createSharedFetchHandler("/api");
 	return {
 		ctx,
