@@ -20,63 +20,65 @@ export const inject = [
 function register(ctx: Context) {
 	const t = ctx.locale.bind(locale);
 	ctx.effect(() => ctx.locale.register(locale, { en, zh }));
-	ctx.effect(() =>
-		ctx.remoteAccess.whenAccess("localBrowserUse/watch", function* () {
-			yield ctx.sidebarRightTabs.register({
-				id,
-				kind: "local-browser-use",
-				title: () => t("title"),
-				guide: [
-					{
-						id: "open",
-						order: 31,
-						title: () => t("title"),
-						description: () => t("guide"),
-						icon: BrowserIcon,
-					},
-				],
-			});
-			yield ctx.slots.inject("sidebar.right.pane.tab", () =>
-				ctx.slots.register(
-					{
-						name: "sidebar.right.pane.tab",
-						key: id,
-						locale,
-						inject: (sessionId): BrowserFace => ({
-							sessionId,
-							watch(update) {
-								const stream = ctx.remote.$stream({
-									name: "Agent browser",
-									open: (signal) =>
-										ctx.remote.localBrowserUse.watch(sessionId, signal),
-									ended: () => new Error("Browser stream ended"),
-									carrierFailed: () => update(null),
-								});
-								void (async () => {
-									for await (const item of stream) {
-										if (stream.signal.aborted) break;
-										update(item.value);
-										item.accept();
-									}
-								})().catch(() => {
-									if (!stream.signal.aborted) update(null);
-								});
-								return () => stream.dispose();
-							},
-						}),
-					},
-					BrowserPanel,
-				),
-			);
-		}),
-	);
+	ctx.remoteAccess.whenAccess("localBrowserUse/watch", function* () {
+		yield ctx.sidebarRightTabs.register({
+			id,
+			kind: "local-browser-use",
+			title: () => t("title"),
+			guide: [
+				{
+					id: "open",
+					order: 31,
+					title: () => t("title"),
+					description: () => t("guide"),
+					icon: BrowserIcon,
+				},
+			],
+		});
+		yield ctx.slots.inject("sidebar.right.pane.tab", () =>
+			ctx.slots.register(
+				{
+					name: "sidebar.right.pane.tab",
+					key: id,
+					locale,
+					inject: (sessionId): BrowserFace => ({
+						sessionId,
+						watch(update) {
+							const stream = ctx.remote.$stream({
+								name: "Agent browser",
+								open: (signal) =>
+									ctx.remote.localBrowserUse.watch(sessionId, signal),
+								ended: () => new Error("Browser stream ended"),
+								carrierFailed: () => update(null),
+							});
+							void (async () => {
+								for await (const item of stream) {
+									if (stream.signal.aborted) break;
+									update(item.value);
+									item.accept();
+								}
+							})().catch(() => {
+								if (!stream.signal.aborted) update(null);
+							});
+							return () => stream.dispose();
+						},
+					}),
+				},
+				BrowserPanel,
+			),
+		);
+	});
 }
 
 export async function apply(ctx: Context) {
 	const unmount = await mountRemote(ctx);
 	const ui = ctx.inject(["remote:localBrowserUse"], register);
-	return async () => {
-		await ui.dispose();
-		await unmount();
-	};
+	const dispose = () => ui.dispose().finally(unmount);
+	try {
+		await ui;
+	} catch (error) {
+		await dispose();
+		throw error;
+	}
+	return dispose;
 }
