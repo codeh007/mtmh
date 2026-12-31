@@ -1,7 +1,7 @@
 {
 	"meta": {
 		"title": "Linux desktop",
-		"description": "Start a separate XFCE display beside your chat. Reconnect from any session on this Host profile. Requires KasmVNC 1.5.2 and a non-root Linux Host.",
+		"description": "Let the agent run Linux desktop apps without a viewer. Watch live, take over, or return control to the agent from the sidebar.",
 		"detail": "docs/DETAIL.md"
 	}
 }
