@@ -1,6 +1,6 @@
 # mtmh
 
-Optional plugins for DeepSeek Harness Web `0.4.1-alpha.1` on Node.js 26. Install just the ones you need.
+Optional plugins for DeepSeek Harness Web 0.4.x starting at `0.4.0-rc.2` on Node.js 26. Install just the ones you need.
 
 Open **Plugins → Add plugin**, select the public npm registry and enter the package name from the guide, for example `@mtmh/docs`. Install and enable it. From the CLI, run `dsh plugin --profile web add @mtmh/docs` and restart `dsh web`.
 

@@ -1,6 +1,6 @@
 {
 	"name": "@mtmh/tunnel",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Pair this DeepSeek Harness Web host with your yuepa8.com account for remote access.",
 	"keywords": [
 		"dsh-plugin",
@@ -48,7 +48,7 @@
 	},
 	"engines": {
 		"node": "26.x",
-		"dsh": "0.4.1-alpha.1"
+		"dsh": "^0.4.0-rc.2"
 	},
 	"publishConfig": {
 		"access": "public"
@@ -65,7 +65,7 @@
 		}
 	},
 	"peerDependencies": {
-		"@deepseek-ai/cordis": "4.3.1-alpha.1"
+		"@deepseek-ai/cordis": "~4.3.0 || ~4.3.1-alpha.1"
 	},
 	"peerDependenciesMeta": {
 		"@deepseek-ai/cordis": {

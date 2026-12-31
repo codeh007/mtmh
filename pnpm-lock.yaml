@@ -178,15 +178,6 @@ importers:
 
   packages/local-browser-use:
     dependencies:
-      '@deepseek-ai/dsh-brand':
-        specifier: 0.4.1-alpha.1
-        version: 0.4.1-alpha.1(@deepseek-ai/cordis@4.3.1-alpha.1)
-      '@deepseek-ai/dsh-browser-use':
-        specifier: 0.4.1-alpha.1
-        version: 0.4.1-alpha.1(@deepseek-ai/cordis@4.3.1-alpha.1)
-      '@deepseek-ai/dsh-experimental-browser-use-runtime':
-        specifier: 0.4.1-alpha.1
-        version: 0.4.1-alpha.1(03db286a7d568b4562cc88a7795fc02b)
       playwright-core:
         specifier: 1.66.1
         version: 1.66.1
@@ -209,6 +200,12 @@ importers:
       '@deepseek-ai/dsh-api-remote-access':
         specifier: 0.4.1-alpha.1
         version: 0.4.1-alpha.1(@deepseek-ai/cordis@4.3.1-alpha.1)(@deepseek-ai/dsh-error@0.4.1-alpha.1(@deepseek-ai/cordis@4.3.1-alpha.1))
+      '@deepseek-ai/dsh-brand':
+        specifier: 0.4.1-alpha.1
+        version: 0.4.1-alpha.1(@deepseek-ai/cordis@4.3.1-alpha.1)
+      '@deepseek-ai/dsh-browser-use':
+        specifier: 0.4.1-alpha.1
+        version: 0.4.1-alpha.1(@deepseek-ai/cordis@4.3.1-alpha.1)
       '@deepseek-ai/dsh-client-connection':
         specifier: 0.4.1-alpha.1
         version: 0.4.1-alpha.1(@deepseek-ai/cordis@4.3.1-alpha.1)(@deepseek-ai/dsh-scope@0.4.1-alpha.1(@deepseek-ai/cordis@4.3.1-alpha.1))
@@ -230,6 +227,12 @@ importers:
       '@deepseek-ai/dsh-client-ui-slots':
         specifier: 0.4.1-alpha.1
         version: 0.4.1-alpha.1(@deepseek-ai/cordis@4.3.1-alpha.1)
+      '@deepseek-ai/dsh-error':
+        specifier: 0.4.1-alpha.1
+        version: 0.4.1-alpha.1(@deepseek-ai/cordis@4.3.1-alpha.1)
+      '@deepseek-ai/dsh-experimental-browser-use-runtime':
+        specifier: 0.4.1-alpha.1
+        version: 0.4.1-alpha.1(03db286a7d568b4562cc88a7795fc02b)
       '@deepseek-ai/dsh-host-webserver':
         specifier: 0.4.1-alpha.1
         version: 0.4.1-alpha.1(@deepseek-ai/cordis@4.3.1-alpha.1)(supports-color@10.2.2)
@@ -257,9 +260,6 @@ importers:
 
   packages/local-desktop:
     dependencies:
-      '@deepseek-ai/dsh-mcp-client':
-        specifier: 0.4.1-alpha.1
-        version: 0.4.1-alpha.1(c6329c706c747660c13fef0b6ddd516a)
       '@modelcontextprotocol/client':
         specifier: 2.2.0
         version: 2.2.0
@@ -306,6 +306,9 @@ importers:
       '@deepseek-ai/dsh-host-webserver':
         specifier: 0.4.1-alpha.1
         version: 0.4.1-alpha.1(@deepseek-ai/cordis@4.3.1-alpha.1)(supports-color@10.2.2)
+      '@deepseek-ai/dsh-mcp-client':
+        specifier: 0.4.1-alpha.1
+        version: 0.4.1-alpha.1(c6329c706c747660c13fef0b6ddd516a)
       '@deepseek-ai/dsh-sandbox-policy':
         specifier: 0.4.1-alpha.1
         version: 0.4.1-alpha.1(8b36dd40a7f916ebf9585cc4bae45c67)

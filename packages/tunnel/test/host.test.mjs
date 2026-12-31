@@ -80,7 +80,8 @@ test("native connection restricts management to owners and removes the route on 
 		getOrigin: () => `http://${local}`,
 		register: () => () => {},
 	});
-	const loaded = await ctx.use(plugin);
+	const loaded = ctx.use(plugin);
+	await loaded;
 	const handler = ctx.connection.createSharedFetchHandler("/api");
 	const get = (peer) => handler.fetch(request(), peer);
 	assert.equal((await get({ principal: { kind: "guest" } })).status, 403);

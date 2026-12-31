@@ -54,7 +54,8 @@ async function serve(t) {
 			? { kind: "allow", peer: { principal: { kind }, signal } }
 			: { kind: "deny", status: 401 };
 	});
-	const plugin = await ctx.use(publisher);
+	const plugin = ctx.use(publisher);
+	await plugin;
 	const origin = ctx.webServer.getOrigin();
 	const url = `${origin}/indexes/team/index.json`;
 	function request(body, role = "owner") {
