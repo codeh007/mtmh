@@ -86,6 +86,22 @@ function connect(ws: WebSocket, session: BrowserSession, signal: AbortSignal) {
 	let busy = false,
 		latest: Buffer | undefined;
 	const terminate = () => ws.terminate();
+	const keys = new Map<string, Page>();
+	const buttons = new Map<"left" | "middle" | "right", Page>();
+	async function resetInput() {
+		const pending = [
+			...Array.from(keys, ([key, page]) => page.keyboard.up(key)),
+			...Array.from(buttons, ([button, page]) => page.mouse.up({ button })),
+		];
+		keys.clear();
+		buttons.clear();
+		await Promise.allSettled(pending);
+	}
+	function flush() {
+		if (control.owner === owner && control.mode === "human")
+			void control.input(owner, control.epoch, resetInput).catch(() => {});
+	}
+
 	const sink = {
 		send(data: Buffer) {
 			if (ws.readyState !== WebSocket.OPEN) return;
@@ -115,6 +131,7 @@ function connect(ws: WebSocket, session: BrowserSession, signal: AbortSignal) {
 		};
 		ws.send(JSON.stringify(state));
 		if (next === view) return;
+		flush();
 		unsubscribe?.();
 		latest = undefined;
 		view = next;
@@ -139,7 +156,10 @@ function connect(ws: WebSocket, session: BrowserSession, signal: AbortSignal) {
 		if (data.epoch !== control.epoch || session.generation !== generation)
 			return;
 		if (data.type === "take") return control.take(owner);
-		if (data.type === "release") return control.release(owner);
+		if (data.type === "release") {
+			flush();
+			return control.release(owner);
+		}
 		if (data.type === "stop") {
 			if (!control.owner || control.owner === owner) await session.close();
 			return;
@@ -150,14 +170,26 @@ function connect(ws: WebSocket, session: BrowserSession, signal: AbortSignal) {
 			const page = session.pages.get(data.tabId);
 			if (!page || data.tabId !== view) return;
 			if (data.type === "text") return page.keyboard.insertText(data.text);
-			if (data.type === "keydown") return page.keyboard.down(data.key);
-			if (data.type === "keyup") return page.keyboard.up(data.key);
+			if (data.type === "keydown") {
+				keys.set(data.key, page);
+				return page.keyboard.down(data.key);
+			}
+			if (data.type === "keyup") {
+				keys.delete(data.key);
+				return page.keyboard.up(data.key);
+			}
 			if (!("x" in data)) return;
 			await page.mouse.move(data.x, data.y);
 			if (data.type === "wheel")
 				return page.mouse.wheel(data.deltaX, data.deltaY);
-			if (data.type === "down") return page.mouse.down({ button: data.button });
-			if (data.type === "up") return page.mouse.up({ button: data.button });
+			if (data.type === "down") {
+				buttons.set(data.button ?? "left", page);
+				return page.mouse.down({ button: data.button });
+			}
+			if (data.type === "up") {
+				buttons.delete(data.button ?? "left");
+				return page.mouse.up({ button: data.button });
+			}
 		});
 	}
 	ws.on("message", (bytes, binary) => {
@@ -175,7 +207,7 @@ function connect(ws: WebSocket, session: BrowserSession, signal: AbortSignal) {
 		session.off("change", refresh);
 		session.off("end", terminate);
 		unsubscribe?.();
-		control.drop(owner);
+		control.drop(owner, resetInput);
 	});
 	signal.addEventListener("abort", terminate, { once: true });
 	session.once("end", terminate);

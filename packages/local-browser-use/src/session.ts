@@ -8,7 +8,7 @@ import {
 } from "playwright-core";
 import { Control } from "./control.ts";
 
-export function publicUrl(url: string) {
+function publicUrl(url: string) {
 	const parsed = URL.parse(url);
 	if (!parsed) return "";
 	return ["https:", "http:"].includes(parsed.protocol)
@@ -122,7 +122,9 @@ export class BrowserSession extends EventEmitter {
 				});
 				this.signal.throwIfAborted();
 				context.setDefaultTimeout(10000);
-				context.on("page", (page) => this.track(page));
+				context.on("page", (page) => {
+					if (context === this.context && !page.isClosed()) this.track(page);
+				});
 				this.context = context;
 				this.browser = browser;
 				this.generation = randomUUID();

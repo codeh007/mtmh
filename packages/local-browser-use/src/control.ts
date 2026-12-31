@@ -38,8 +38,10 @@ export class Control {
 		if (this.owner === owner) this.set("human", owner);
 	}
 	async input(owner: symbol, epoch: number, action: () => Promise<void>) {
+		if (this.mode !== "human" || owner !== this.owner || epoch !== this.epoch)
+			throw new Error("Control expired.");
 		const task = this.tail.then(() => {
-			if (this.mode !== "human" || owner !== this.owner || epoch !== this.epoch)
+			if (owner !== this.owner || epoch !== this.epoch)
 				throw new Error("Control expired.");
 			return action();
 		});
@@ -49,12 +51,15 @@ export class Control {
 	async release(owner: symbol) {
 		if (this.mode !== "human" || owner !== this.owner)
 			throw new Error("Not the operator.");
-		this.set("pending", owner);
+		this.mode = "pending";
+		this.changed();
 		await this.tail;
 		if (this.owner === owner) this.set("agent");
 	}
-	drop(owner: symbol) {
-		if (this.owner === owner) this.set("paused");
+	drop(owner: symbol, cleanup?: () => Promise<void>) {
+		if (this.owner !== owner) return;
+		if (cleanup) this.tail = this.tail.then(cleanup).catch(() => {});
+		this.set("paused");
 	}
 	reset() {
 		this.set("agent");

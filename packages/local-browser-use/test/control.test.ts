@@ -45,3 +45,19 @@ test("losing the viewer pauses automation and fences stale input during reconnec
 	await control.release(second);
 	assert.equal(control.mode, "agent");
 });
+
+test("explicit handback drains accepted keystrokes before admitting the agent", async () => {
+	const control = new Control(() => {});
+	const owner = Symbol();
+	await control.take(owner);
+	const epoch = control.epoch;
+	const typed: string[] = [];
+	const input = control.input(owner, epoch, async () => {
+		typed.push("last");
+	});
+	const release = control.release(owner);
+	assert.throws(() => control.admit());
+	await Promise.all([input, release]);
+	assert.deepEqual(typed, ["last"]);
+	assert.equal(control.mode, "agent");
+});
