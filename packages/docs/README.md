@@ -8,16 +8,22 @@ If the same origin serves a public OpenAPI 3.1 document at `/openapi.json`, you 
 
 ## Install
 
-Use DSH Web `0.4.1-alpha.1` on Node.js 26. From the root of an mtmh checkout:
+In DSH Web `0.4.1-alpha.1`, open **Plugins → Add plugin**, select the public npm registry, enter `@mtmh/docs`, then install and enable the plugin.
+
+Alternatively, use the CLI on Node.js 26:
+
+```sh
+dsh plugin --profile web add @mtmh/docs
+```
+
+To install from an mtmh checkout instead, run these commands from its root:
 
 ```sh
 pnpm install --frozen-lockfile
 pnpm --filter @mtmh/docs pack --pack-destination "$PWD/.tmp"
-dsh plugin --profile web add "$PWD/.tmp/mtmh-docs-0.4.0-rc.3.tgz"
+dsh plugin --profile web add "$PWD/.tmp/mtmh-docs-0.4.0.tgz"
 ```
 
-Once published, the npm alternative is `dsh plugin --profile web add @mtmh/docs@0.4.0-rc.3`.
-
-Start or restart `dsh web`, then open `/docs/` on the same server.
+After a CLI install, start or restart `dsh web`, then open `/docs/` on the same server.
 
 To remove the command and public pages, run `dsh plugin --profile web remove @mtmh/docs` and restart the profile.
