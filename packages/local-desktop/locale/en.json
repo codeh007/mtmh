@@ -1,0 +1,7 @@
+{
+	"meta": {
+		"title": "Linux desktop",
+		"description": "Start a separate XFCE display beside your chat. Reconnect from any session on this Host profile. Requires KasmVNC 1.5.2 and a non-root Linux Host.",
+		"detail": "docs/DETAIL.md"
+	}
+}
