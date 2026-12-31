@@ -1,0 +1,7 @@
+{
+	"meta": {
+		"title": "Linux 桌面",
+		"description": "在对话旁启动独立的 XFCE 桌面，同一 Host 配置档的会话可接续使用。需要非 root 的 Linux Host 和 KasmVNC 1.5.2。",
+		"detail": "docs/DETAIL.zh.md"
+	}
+}

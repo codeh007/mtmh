@@ -1,0 +1,3 @@
+- insert:
+    - id: mtmh-local-desktop
+      name: "@mtmh/local-desktop"
