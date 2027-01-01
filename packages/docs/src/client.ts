@@ -21,7 +21,7 @@ export function apply(ctx: Context) {
 					}),
 					async options(_session, signal) {
 						const [guides, operations] = await Promise.all([
-							fetch("/docs/search.json", {
+							fetch("docs/search.json", {
 								signal,
 								redirect: "error",
 								cache: "no-store",
@@ -47,7 +47,8 @@ export function apply(ctx: Context) {
 						);
 					},
 					onSelect({ id }) {
-						if (id.startsWith("/docs/")) window.open(id, "_blank", "noopener");
+						if (id.startsWith("/docs/"))
+							window.open(id.slice(1), "_blank", "noopener");
 					},
 				},
 			}),

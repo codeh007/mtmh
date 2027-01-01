@@ -72,6 +72,7 @@ function operationRows(spec) {
 				: [];
 			rows.set(operationId, {
 				operationId,
+				href: `/docs/api/${encodeURIComponent(operationId)}`,
 				method: verb.toUpperCase(),
 				requestPath,
 				entry,
@@ -285,7 +286,7 @@ function renderIndex(contract) {
 			fragment,
 			group.map((row) => (item) => {
 				const anchor = element("a", row.title);
-				anchor.href = `/docs/api/${encodeURIComponent(row.operationId)}`;
+				anchor.href = row.href.slice(1);
 				item.append(anchor, document.createTextNode(" "));
 				appendCode(item, `${row.method} ${row.requestPath}`);
 			}),
@@ -296,7 +297,7 @@ function renderIndex(contract) {
 
 export function searchEntries(contract) {
 	return [...contract.rows.values()].map((row) => ({
-		href: `/docs/api/${encodeURIComponent(row.operationId)}`,
+		href: row.href,
 		title: row.title,
 		description: `${row.method} ${row.requestPath}`,
 		terms: `${row.operationId} ${row.method} ${row.requestPath} ${row.summary} ${row.description} ${row.tags.join(" ")}`,
@@ -322,9 +323,7 @@ export function renderApi(loadContract) {
 	if (indexMount) return renderMount(indexMount, loadContract, renderIndex);
 	const operationMount = document.querySelector("[data-api-operation]");
 	if (!operationMount) return;
-	const operationId = decodeURIComponent(
-		location.pathname.slice("/docs/api/".length),
-	);
+	const operationId = decodeURIComponent(location.pathname.split("/").at(-1));
 	return renderMount(operationMount, loadContract, (contract) => {
 		const row = contract.rows.get(operationId);
 		const mainElement = operationMount.closest("main");
