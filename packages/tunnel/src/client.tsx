@@ -51,7 +51,7 @@ async function manage(
 	action?: Confirmation | "disable",
 	code?: string,
 ): Promise<Status> {
-	const response = await fetch("/api/mtmh/tunnel", {
+	const response = await fetch("api/mtmh/tunnel", {
 		method: action ? "POST" : "GET",
 		mode: "same-origin",
 		cache: "no-store",

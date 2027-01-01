@@ -56,6 +56,7 @@ declare module "@deepseek-ai/cordis" {
 	}
 }
 
+export const name = "mtmh-auth";
 export const inject = [
 	"webServer",
 	"connection",

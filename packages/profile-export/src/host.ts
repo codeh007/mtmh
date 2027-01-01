@@ -122,6 +122,7 @@ function settings(ctx: Context, removed: Choices["removed"]) {
 		.sort((a, b) => a.entryId.localeCompare(b.entryId));
 }
 
+export const name = "mtmh-profile-export";
 export const inject = [
 	"connection",
 	"pluginManager",
