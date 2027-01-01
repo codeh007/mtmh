@@ -1,6 +1,6 @@
 {
 	"name": "@mtmh/docs",
-	"version": "0.4.1",
+	"version": "0.4.2",
 	"description": "Search Chinese developer guides and optional OpenAPI operations with /docs in DeepSeek Harness Web.",
 	"keywords": [
 		"dsh-plugin",

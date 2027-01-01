@@ -23,7 +23,7 @@ To install from an mtmh checkout instead, run these commands from its root:
 ```sh
 pnpm install --frozen-lockfile
 pnpm --filter @mtmh/docs pack --pack-destination "$PWD/.tmp"
-dsh plugin --profile web add "$PWD/.tmp/mtmh-docs-0.4.1.tgz"
+dsh plugin --profile web add "$PWD/.tmp/mtmh-docs-0.4.2.tgz"
 ```
 
 After a CLI install, start or restart `dsh web`, then open `/docs/` on the same server.

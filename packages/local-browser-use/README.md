@@ -17,7 +17,7 @@ To install from an mtmh checkout instead, run these commands from its root:
 ```sh
 pnpm install --frozen-lockfile
 pnpm --filter @mtmh/local-browser-use pack --pack-destination "$PWD/.tmp"
-dsh plugin --profile web add "$PWD/.tmp/mtmh-local-browser-use-0.1.2.tgz"
+dsh plugin --profile web add "$PWD/.tmp/mtmh-local-browser-use-0.1.3.tgz"
 ```
 
 Restart `dsh web` after installing. Installing the plugin does not launch Chrome. The first `browser_open` call in a live Agent Session launches one headless Chrome instance. A Session keeps its tabs between turns; unloading the Session, stopping the browser, disabling the plugin, or shutting down the Host clears the temporary profile, cookies and unsaved pages.

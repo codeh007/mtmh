@@ -17,7 +17,7 @@ To install from an mtmh checkout instead, run these commands from its root:
 ```sh
 pnpm install --frozen-lockfile
 pnpm --filter @mtmh/plugin-index pack --pack-destination "$PWD/.tmp"
-dsh plugin --profile web add "$PWD/.tmp/mtmh-plugin-index-0.1.1.tgz"
+dsh plugin --profile web add "$PWD/.tmp/mtmh-plugin-index-0.1.2.tgz"
 ```
 
 Start or restart `dsh web`. To remove the plugin, run `dsh plugin --profile web remove @mtmh/plugin-index` and restart the profile. Withdraw first if you don’t want the last publication to return when you reinstall with the same storage.

@@ -1,6 +1,6 @@
 {
 	"name": "@mtmh/auth",
-	"version": "0.1.2",
+	"version": "0.1.3",
 	"description": "Password-protected access and account management for DeepSeek Harness Web.",
 	"keywords": [
 		"dsh-plugin",

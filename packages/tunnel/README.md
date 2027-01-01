@@ -13,7 +13,7 @@ To install from an mtmh checkout instead, run these commands from its root:
 ```sh
 pnpm install --frozen-lockfile
 pnpm --filter @mtmh/tunnel pack --pack-destination "$PWD/.tmp"
-dsh plugin --profile web add "$PWD/.tmp/mtmh-tunnel-0.1.1.tgz"
+dsh plugin --profile web add "$PWD/.tmp/mtmh-tunnel-0.1.2.tgz"
 ```
 
 ## Pair and connect

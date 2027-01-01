@@ -1,6 +1,6 @@
 {
 	"name": "@mtmh/local-browser-use",
-	"version": "0.1.2",
+	"version": "0.1.3",
 	"description": "Watch your agent browse in an isolated Chrome session and take control in DeepSeek Harness Web.",
 	"keywords": [
 		"dsh-plugin",
