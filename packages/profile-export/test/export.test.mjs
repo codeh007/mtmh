@@ -92,10 +92,16 @@ async function serve(t, descriptions = []) {
 	};
 }
 
-test("only owners can download and the route disappears with the plugin", async (t) => {
-	const { download, plugin } = await serve(t);
+test("only owners can download while the serving activation is live", async (t) => {
+	const { ctx, download, plugin } = await serve(t);
 	assert.equal((await download({ principal: { kind: "guest" } })).status, 403);
 	assert.equal((await download(undefined, "POST")).status, 404);
+	const bundles = Promise.withResolvers();
+	ctx.pluginManager.listBundles = () => bundles.promise;
+	const pending = download();
+	await plugin.restart();
+	bundles.resolve([]);
+	assert.equal((await pending).status, 503);
 	assert.equal((await download()).status, 200);
 	await plugin.dispose();
 	assert.equal((await download()).status, 404);

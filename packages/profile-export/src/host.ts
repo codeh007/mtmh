@@ -132,6 +132,7 @@ export const inject = [
 ];
 
 export function apply(ctx: Context) {
+	const lifetime = ctx.fiber.signal;
 	ctx.connection.fetch.register({
 		path: "/api/customization/export",
 		methods: ["GET"],
@@ -139,6 +140,7 @@ export function apply(ctx: Context) {
 		async fetch() {
 			const { bundles, plugins, removed } =
 				ctx.bail("profile/overrides") ?? (await inventory(ctx));
+			if (lifetime.aborted) return new Response(null, { status: 503 });
 			const choices = bundles
 				.filter(({ name }) => logicalName.test(name))
 				.map(({ name, enabled }) => ({ name, enabled }));
