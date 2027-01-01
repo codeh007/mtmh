@@ -136,6 +136,26 @@ async function activate(request) {
 	return (action, body) => request(action, body, cookie, data.user.loginId);
 }
 
+test("the sign-in redirect stays under the browser's mount", async (t) => {
+	const { ctx, request } = await host(t);
+	await activate(request);
+	let location;
+	await ctx.waterfall(
+		"webserver/request",
+		{ method: "GET", url: "/", headers: {} },
+		{
+			writeHead(status, headers) {
+				assert.equal(status, 303);
+				location = headers.location;
+			},
+			end() {},
+		},
+		() => assert.fail("Expected the sign-in redirect"),
+	);
+	for (const root of [`${origin}/`, `${origin}/ui/`])
+		assert.equal(new URL(location, root).href, `${root}auth/login`);
+});
+
 test("one concurrent claimant takes the reserved identity; no secret can be read back or reused", async (t) => {
 	const unit = store(t);
 	const { request, state, ctx } = await host(t, unit);

@@ -53,7 +53,7 @@ export function page(view: string): string {
 		const headers = {};
 		if (data) headers['content-type'] = 'application/json';
 		if (loginId) headers['x-mtm-login'] = loginId;
-		const response = await fetch('/auth/' + action, {
+		const response = await fetch('./' + action, {
 			method: data ? 'POST' : 'GET', headers,
 			body: data ? JSON.stringify(data) : undefined,
 			credentials: 'same-origin', cache: 'no-store', redirect: 'error',
@@ -126,7 +126,7 @@ export function page(view: string): string {
 			}
 			channel?.postMessage(null);
 			channel?.close();
-			location.replace(action === 'logout' || action === 'password' ? '/auth/login' : '/');
+			location.replace(action === 'logout' || action === 'password' ? './login' : '../');
 		} catch (error) {
 			status.textContent = error.message;
 			status.scrollIntoView({ block: 'nearest' });
