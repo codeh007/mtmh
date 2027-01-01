@@ -51,9 +51,11 @@ async function serve(t, mount) {
 	const browserOrigin = mount ? `https://${new URL(origin).host}` : origin;
 	if (mount)
 		ctx.provide("webApp", { getAdvertisedUrl: () => browserOrigin + mount });
+	const admitted = Promise.withResolvers();
 	ctx.on("webserver/authorize", ({ headers, signal }, policy) => {
 		if (policy === "anonymous") return;
 		const kind = headers["x-test-role"];
+		if (kind === "owner") admitted.resolve();
 		return kind
 			? { kind: "allow", peer: { principal: { kind }, signal } }
 			: { kind: "deny", status: 401 };
@@ -69,11 +71,13 @@ async function serve(t, mount) {
 				"content-type": "application/json",
 				...(body && { origin: from }),
 			},
-			body: JSON.stringify(body),
+			body: body?.[Symbol.asyncIterator] ? body : JSON.stringify(body),
+			duplex: "half",
 		});
 	}
 	return {
 		request,
+		firstAdmission: admitted.promise,
 		command: (action, revision, draft) => request({ action, revision, draft }),
 		url,
 		async restart() {
@@ -96,6 +100,19 @@ test("only the owner can read or change the private draft", async (t) => {
 	);
 	assert.equal((await (await request()).json()).draft, "private");
 	assert.equal((await fetch(url)).status, 404);
+});
+
+test("a save cannot start after the index restarts during upload", async (t) => {
+	const { request, restart, command, firstAdmission } = await serve(t);
+	async function* upload() {
+		yield '{"action":"save","revision":0,';
+		await firstAdmission;
+		await restart();
+		yield '"draft":"retired"}';
+	}
+	assert.equal((await request(upload())).status, 503);
+	assert.equal((await command("save", 0, "current")).status, 200);
+	assert.equal((await (await request()).json()).draft, "current");
 });
 
 test("an HTTPS proxy mount is preserved in the public index URL and relative icons", async (t) => {

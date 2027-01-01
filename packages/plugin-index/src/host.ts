@@ -133,6 +133,7 @@ function change(
 }
 
 export async function apply(ctx: Context) {
+	const lifetime = ctx.fiber.signal;
 	const domain = await ctx.storageDomain.open(spec);
 	ctx.effect(() => () => domain.close());
 	const indexes = domain.table("indexes");
@@ -195,13 +196,14 @@ export async function apply(ctx: Context) {
 					return fail(400, "Invalid request URL.");
 				const url = new URL(indexPath.slice(1), base).href;
 				try {
-					let state = indexes.get("team");
+					let state: Publication | undefined;
 					if (req.method === "POST") {
 						const input = await readCommand(req);
+						if (lifetime.aborted) return fail(503, "Index unavailable.");
 						state = await indexes.update("team", (current) =>
 							change(current, input, url),
 						);
-					}
+					} else state = indexes.get("team");
 					if (!state) return fail(500, "Missing index.");
 					const { revision, draft, published, locked } = state;
 					const view: State = { revision, draft, published, locked, url };
