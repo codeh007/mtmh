@@ -19,7 +19,7 @@ To install from an mtmh checkout instead, run these commands from its root:
 ```sh
 pnpm install --frozen-lockfile
 pnpm --filter @mtmh/gh-runner pack --pack-destination "$PWD/.tmp"
-dsh plugin --profile web add "$PWD/.tmp/mtmh-gh-runner-0.1.2.tgz"
+dsh plugin --profile web add "$PWD/.tmp/mtmh-gh-runner-0.1.3.tgz"
 ```
 
 Start or restart `dsh web` and open **Runners**. The pool stays paused until you start it.

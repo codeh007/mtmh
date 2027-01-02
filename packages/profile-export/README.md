@@ -13,7 +13,7 @@ To install from an mtmh checkout instead, run these commands from its root:
 ```sh
 pnpm install --frozen-lockfile
 pnpm --filter @mtmh/profile-export pack --pack-destination "$PWD/.tmp"
-dsh plugin --profile web add "$PWD/.tmp/mtmh-profile-export-0.1.1.tgz"
+dsh plugin --profile web add "$PWD/.tmp/mtmh-profile-export-0.1.2.tgz"
 ```
 
 Restart `dsh web`, then open **Settings → Customization export** and choose **Download customization**. The download is named `mtmharness-customization-v1.json`.
