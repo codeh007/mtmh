@@ -36,7 +36,7 @@ const index = {
 	internal: "not public",
 };
 
-async function serve(t) {
+async function serve(t, mount) {
 	const root = mkdtempDisposableSync(join(tmpdir(), "team-index-"));
 	const ctx = new Context();
 	t.after(async () => {
@@ -47,6 +47,10 @@ async function serve(t) {
 	await ctx.use(Json, { root: root.path });
 	await ctx.use(Domain, { backend: "json" });
 	await ctx.use(WebServer, { host: "127.0.0.1", port: 0 });
+	const origin = ctx.webServer.getOrigin();
+	const browserOrigin = mount ? `https://${new URL(origin).host}` : origin;
+	if (mount)
+		ctx.provide("webApp", { getAdvertisedUrl: () => browserOrigin + mount });
 	ctx.on("webserver/authorize", ({ headers, signal }, policy) => {
 		if (policy === "anonymous") return;
 		const kind = headers["x-test-role"];
@@ -56,15 +60,14 @@ async function serve(t) {
 	});
 	const plugin = ctx.use(publisher);
 	await plugin;
-	const origin = ctx.webServer.getOrigin();
 	const url = `${origin}/indexes/team/index.json`;
-	function request(body, role = "owner") {
+	function request(body, role = "owner", from = browserOrigin) {
 		return fetch(`${origin}/indexes/team/manage`, {
 			method: body ? "POST" : "GET",
 			headers: {
 				"x-test-role": role,
 				"content-type": "application/json",
-				origin,
+				...(body && { origin: from }),
 			},
 			body: JSON.stringify(body),
 		});
@@ -93,6 +96,21 @@ test("only the owner can read or change the private draft", async (t) => {
 	);
 	assert.equal((await (await request()).json()).draft, "private");
 	assert.equal((await fetch(url)).status, 404);
+});
+
+test("an HTTPS proxy mount is preserved in the public index URL and relative icons", async (t) => {
+	const { request, command, url } = await serve(t, "/ui/");
+	const published = `https://${new URL(url).host}/ui/indexes/team/index.json`;
+	assert.equal((await (await request()).json()).url, published);
+	await command("save", 0, JSON.stringify(index));
+	const publish = { action: "publish", revision: 1 };
+	assert.equal(
+		(await request(publish, "owner", "https://other.test")).status,
+		400,
+	);
+	assert.equal((await (await request(publish)).json()).url, published);
+	const live = await (await fetch(url)).json();
+	assert.equal(live.plugins[0].icon, new URL(entry.icon, published).href);
 });
 
 test("locking keeps only the published snapshot visible; withdrawal keeps the newer draft", async (t) => {

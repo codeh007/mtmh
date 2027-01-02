@@ -30,8 +30,8 @@ function AuthSection({
 					const id = (globalThis as { __MTM_LOGIN__?: string }).__MTM_LOGIN__;
 					window.location.assign(
 						id
-							? `/auth/manage?loginId=${encodeURIComponent(id)}`
-							: "/auth/manage",
+							? `auth/manage?loginId=${encodeURIComponent(id)}`
+							: "auth/manage",
 					);
 				},
 			},

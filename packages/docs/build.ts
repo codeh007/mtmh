@@ -46,7 +46,7 @@ async function docsSite() {
 		const nav = guides
 			.map(
 				(guide) =>
-					`<a href="${guide.href}"${guide.href === page.href ? ' aria-current="page"' : ""}>${escapeHtml(guide.title)}</a>`,
+					`<a href="${guide.href.slice(1)}"${guide.href === page.href ? ' aria-current="page"' : ""}>${escapeHtml(guide.title)}</a>`,
 			)
 			.join("");
 		return `<!doctype html>
@@ -60,7 +60,7 @@ async function docsSite() {
 <body>
 <div class="layout">
 <aside class="sidebar">
-<a class="brand" href="/docs/">开发者文档</a>
+<a class="brand" href="docs/">开发者文档</a>
 <nav aria-label="文档导航">${nav}</nav>
 <search class="search">
 <label for="docs-search">搜索文档</label>

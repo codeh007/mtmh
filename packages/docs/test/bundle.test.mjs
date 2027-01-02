@@ -76,11 +76,16 @@ async function start(t) {
 }
 
 test("guides and runtime API assets serve their generated content", async (t) => {
-	const { get, activate } = await start(t);
+	const { get, origin, activate } = await start(t);
 	await activate();
-	const guide = await get("/docs/");
+	const guide = await get("/docs");
 	assert.equal(guide.status, 200);
-	assert.match(guide.body, /href="\/docs\/api\/"/);
+	const { window } = new JSDOM(guide.body, { url: `${origin}/ui/docs` });
+	t.after(() => window.close());
+	assert.equal(
+		window.document.querySelector("main a").pathname,
+		"/ui/docs/api/",
+	);
 	const api = await get("/docs/api/");
 	assert.equal(api.status, 200);
 	assert.match(api.body, /data-api-index/);
@@ -133,7 +138,7 @@ test("new operation IDs resolve to the same shell after the archive is built", a
 });
 
 test("bookmarks retain queries when canonicalized", async (t) => {
-	const { get, activate } = await start(t);
+	const { get, origin, activate } = await start(t);
 	await activate();
 	const query = "?from=bookmark&q=a%2Bb";
 	for (const [path, target] of [
@@ -144,7 +149,12 @@ test("bookmarks retain queries when canonicalized", async (t) => {
 	]) {
 		const response = await get(path + query);
 		assert.equal(response.status, 308, path);
-		assert.equal(response.headers.location, target + query);
+		for (const prefix of ["", "/ui"]) {
+			assert.equal(
+				new URL(response.headers.location, origin + prefix + path + query).href,
+				origin + prefix + target + query,
+			);
+		}
 	}
 });
 
@@ -153,14 +163,16 @@ test("public search opens a live operation without loading external page assets"
 	await activate();
 	const requests = [];
 	const open = async (path) => {
-		const { body } = await get(path);
+		assert.ok(path.startsWith("/ui/docs"), path);
+		const { body } = await get(path.slice("/ui".length));
 		const { window } = new JSDOM(body, {
 			url: origin + path,
 			runScripts: "dangerously",
 			beforeParse(window) {
 				window.fetch = (path, options) => {
-					requests.push(path);
-					return fetch(new URL(path, origin), options);
+					const url = new URL(path, window.document.baseURI);
+					requests.push(url.pathname);
+					return fetch(url, options);
 				};
 			},
 		});
@@ -169,9 +181,14 @@ test("public search opens a live operation without loading external page assets"
 			window.document.querySelector("script[src],link[rel=stylesheet]"),
 			null,
 		);
+		const links = window.document.querySelectorAll(".brand, nav a");
+		assert.deepEqual(
+			Array.from(links, (link) => link.pathname),
+			["/ui/docs/", "/ui/docs", "/ui/docs/api"],
+		);
 		return window.document;
 	};
-	const page = await open("/docs/?q=fixtureExisting");
+	const page = await open("/ui/docs/?q=fixtureExisting");
 	assert.equal(page.querySelector("input").value, "fixtureExisting");
 	const result = await waitFor(
 		() => {
@@ -180,6 +197,19 @@ test("public search opens a live operation without loading external page assets"
 			return link.pathname;
 		},
 		{ container: page },
+	);
+	assert.equal(result, "/ui/docs/api/fixtureExisting");
+	const api = await open(`${page.querySelector("main a").pathname}?q=DeepSeek`);
+	assert.equal(api.querySelector("main a").pathname, "/openapi.json");
+	await waitFor(
+		() => {
+			assert.equal(api.querySelector("[data-api-index] a")?.pathname, result);
+			assert.equal(
+				api.querySelector("[data-search-results] a")?.pathname,
+				"/ui/docs",
+			);
+		},
+		{ container: api },
 	);
 	const operation = await open(result);
 	await waitFor(
@@ -200,7 +230,7 @@ test("public search opens a live operation without loading external page assets"
 			),
 		{ container: missing },
 	);
-	const empty = await open("/docs/api/");
+	const empty = await open("/ui/docs/api");
 	await waitFor(
 		() =>
 			assert.equal(
@@ -209,7 +239,7 @@ test("public search opens a live operation without loading external page assets"
 			),
 		{ container: empty },
 	);
-	assert.deepEqual(requests, Array(4).fill("/openapi.json"));
+	assert.deepEqual(requests, Array(5).fill("/openapi.json"));
 });
 
 test("the Web command lists only routable operations, opens a direct link and unregisters", async (t) => {
@@ -237,6 +267,7 @@ test("the Web command lists only routable operations, opens a direct link and un
 	});
 	let plugin;
 	const opened = [];
+	const requests = [];
 	const location = new URL(origin);
 	runInNewContext(
 		await readFile(new URL("../dist/client.js", import.meta.url), "utf8"),
@@ -244,7 +275,8 @@ test("the Web command lists only routable operations, opens a direct link and un
 			URL,
 			window: {
 				location,
-				open: (...args) => opened.push(args),
+				open: (path, ...args) =>
+					opened.push([new URL(path, location).href, ...args]),
 				__ModuleLoader__: {
 					load({ id, factory }) {
 						assert.equal(id, "@mtmh/docs");
@@ -252,27 +284,40 @@ test("the Web command lists only routable operations, opens a direct link and un
 					},
 				},
 			},
-			fetch: (path, options) => fetch(new URL(path, origin), options),
+			fetch: (path, options) => {
+				const url = new URL(path, location);
+				requests.push(url.pathname);
+				url.pathname = url.pathname.replace(/^\/ui\//, "/");
+				return fetch(url, options);
+			},
 		},
 	);
 	const fiber = ctx.use(plugin);
 	await fiber;
 	assert.equal(command.name, "docs");
-	const options = await command.ui.options({}, new AbortController().signal);
-	assert.ok(options.some(({ id }) => id === "/docs/"));
-	assert.deepEqual(
-		Array.from(options, ({ id }) => id).filter((id) =>
-			id.startsWith("/docs/api/"),
-		),
-		["/docs/api/fixtureExisting"],
-	);
-	const selected = options.find(({ label }) =>
-		label.includes("fixtureExisting"),
-	);
-	await command.ui.onSelect(selected);
-	assert.deepEqual(opened, [
-		["/docs/api/fixtureExisting", "_blank", "noopener"],
-	]);
+	for (const entry of ["/", "/ui/", "/ui/index.html"]) {
+		location.pathname = entry;
+		const prefix = entry === "/" ? "" : "/ui";
+		const options = await command.ui.options({}, new AbortController().signal);
+		assert.deepEqual(requests.splice(0), [
+			`${prefix}/docs/search.json`,
+			"/openapi.json",
+		]);
+		assert.ok(options.some(({ id }) => id === "/docs/"));
+		assert.deepEqual(
+			Array.from(options, ({ id }) => id).filter((id) =>
+				id.startsWith("/docs/api/"),
+			),
+			["/docs/api/fixtureExisting"],
+		);
+		const selected = options.find(({ label }) =>
+			label.includes("fixtureExisting"),
+		);
+		await command.ui.onSelect(selected);
+		assert.deepEqual(opened.splice(0), [
+			[`${origin}${prefix}/docs/api/fixtureExisting`, "_blank", "noopener"],
+		]);
+	}
 	await fiber.dispose();
 	assert.equal(command, undefined);
 });

@@ -175,11 +175,16 @@ export async function apply(ctx: Context) {
 					return fail(405, "Expected GET or POST.");
 				}
 				const { host, origin } = req.headers;
+				const advertised = ctx.get("webApp")?.getAdvertisedUrl();
+				const root = advertised ? new URL(advertised) : undefined;
 				const protocol =
 					req.headers["x-forwarded-proto"] === "https"
 						? "https:"
 						: (ctx.webServer.protocol ?? "http:");
-				const base = host && URL.parse(`${protocol}//${host}`);
+				const base =
+					root?.host === host
+						? root
+						: host && URL.parse(`${protocol}//${host}`);
 				if (
 					!base ||
 					base.host !== host ||
@@ -187,7 +192,7 @@ export async function apply(ctx: Context) {
 					req.url?.includes("?")
 				)
 					return fail(400, "Invalid request URL.");
-				const url = new URL(indexPath, base).href;
+				const url = new URL(indexPath.slice(1), base).href;
 				try {
 					let state = indexes.get("team");
 					if (req.method === "POST") {

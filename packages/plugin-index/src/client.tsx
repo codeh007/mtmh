@@ -58,7 +58,7 @@ async function request(
 	signal: AbortSignal,
 ): Promise<State | Problem> {
 	try {
-		const response = await fetch(managePath, {
+		const response = await fetch(managePath.slice(1), {
 			mode: "same-origin",
 			cache: "no-store",
 			redirect: "error",
@@ -211,7 +211,7 @@ type EditorProps = Copy & {
 };
 
 function ShareIndex({ t }: Copy) {
-	const url = new URL(indexPath, location.origin).href;
+	const url = new URL(indexPath.slice(1), document.baseURI).href;
 	const { copied, onCopy } = useClipboardCopy(url);
 	return (
 		<>

@@ -54,20 +54,22 @@ export const route = {
 		const id = operationId(page);
 		if (!id && !Object.hasOwn(SITE.pages, page)) return missing();
 		if (index || (id && page !== pathname)) {
-			const target = id
-				? `/docs/api/${id}`
-				: page === "/docs" || page === "/docs/api"
-					? `${page}/`
-					: page;
+			const target = id ? `../${id}` : "./";
 			return new Response(null, {
 				status: 308,
 				headers: { ...headers, location: target + search },
 			});
 		}
+		const base = "../".repeat(pathname.split("/").length - 2) || "./";
 		const html = id ? SITE.operation : SITE.pages[page];
-		return new Response(request.method === "HEAD" ? null : html + scripts, {
-			headers: { ...headers, "content-type": "text/html; charset=utf-8" },
-		});
+		return new Response(
+			request.method === "HEAD"
+				? null
+				: html.replace("<head>", `<head><base href="${base}">`) + scripts,
+			{
+				headers: { ...headers, "content-type": "text/html; charset=utf-8" },
+			},
+		);
 	},
 } satisfies WebResourceRoute;
 

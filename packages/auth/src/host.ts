@@ -252,7 +252,7 @@ export async function apply(ctx: Context) {
 				!session(req)
 			) {
 				res.writeHead(303, {
-					location: "/auth/login",
+					location: "auth/login",
 					"cache-control": "no-store",
 				});
 				res.end();

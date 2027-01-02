@@ -60,7 +60,7 @@ async function search() {
 		const item = document.createElement("li");
 		const link = document.createElement("a");
 		const description = document.createElement("small");
-		link.href = entry.href;
+		link.href = entry.href.slice(1);
 		link.textContent = entry.title;
 		description.textContent = entry.description;
 		item.append(link, description);
