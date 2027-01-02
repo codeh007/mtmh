@@ -8,13 +8,13 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import type { Context } from "@deepseek-ai/cordis";
 import WebSocket from "ws";
 import { connect, loopback } from "./connector.ts";
 
 const platform = "https://yuepa8.com/__mtm/tunnel";
 const pairing = /^[a-f0-9]{32}\.[a-f0-9]{64}$/;
 type Device = { id: string; token: string; url: string; enabled: boolean };
-type Startup = { publicUrl?: string; trustedHosts?: string[] };
 function valid(value: Device) {
 	return (
 		typeof value?.id === "string" &&
@@ -43,7 +43,7 @@ function reply(status: number, body: object = {}) {
 export function createTunnel(
 	profile: string,
 	origin: string,
-	startup: Startup,
+	startup: Context["webStartup"],
 	dial: (url: string, options: WebSocket.ClientOptions) => WebSocket = (
 		url,
 		options,
@@ -70,7 +70,7 @@ export function createTunnel(
 		const { host, origin } = new URL(device.url);
 		return (
 			(startup.publicUrl === device.url || startup.publicUrl === origin) &&
-			startup.trustedHosts?.includes(host) === true
+			startup.trustedHosts.includes(host)
 		);
 	}
 	function save(next?: Device) {

@@ -1,5 +1,5 @@
 import { EventEmitter, on } from "node:events";
-import type { Context } from "@deepseek-ai/cordis";
+import { type Context, Service } from "@deepseek-ai/cordis";
 import { brandString } from "@deepseek-ai/dsh-brand";
 import BrowserUseRegistry from "@deepseek-ai/dsh-browser-use";
 import type { BrowserUseProviderName } from "@deepseek-ai/dsh-browser-use/types";
@@ -23,13 +23,21 @@ export default class LocalBrowserUse extends TypertRemoteService {
 	static inject = ["agents", "webServer", "tools"];
 	private readonly changes = new EventEmitter();
 	private readonly sessions = new Map<string, BrowserSession>();
-	private readonly lifetime = new AbortController();
+	private readonly lifetime = this.ctx.fiber.signal;
 	constructor(ctx: Context) {
 		super(ctx, "localBrowserUse");
-		const registry = ctx.get("browserUse") ?? new BrowserUseRegistry(ctx);
-		const sessions = this.sessions,
-			changes = this.changes,
-			lifetime = this.lifetime;
+	}
+	async [Service.init]() {
+		const { ctx } = this;
+		if (ctx.get("browserUse")) {
+			await ctx.inject(["browserUse"], (scope) => this.mount(scope));
+		} else {
+			new BrowserUseRegistry(ctx);
+			this.mount(ctx);
+		}
+	}
+	private mount(ctx: Context) {
+		const { sessions, changes } = this;
 		const running = new Map<string, BrowserSession>();
 		const resources = new SessionResources<BrowserSession>(ctx, {
 			label: "local-browser-use",
@@ -54,13 +62,10 @@ export default class LocalBrowserUse extends TypertRemoteService {
 			},
 		});
 		ctx.effect(function* () {
-			yield registry.register(
+			yield ctx.browserUse.register(
 				brandString<BrowserUseProviderName>("local-browser-use"),
 			);
-			yield async () => {
-				lifetime.abort();
-				await resources.dispose();
-			};
+			yield () => resources.dispose();
 		}, "localBrowserUse.sessions");
 		ctx.effect(() => ctx.webServer.registerUpgrade(viewer(running)));
 		tools(ctx, async (agent, signal, action) => {
@@ -80,7 +85,7 @@ export default class LocalBrowserUse extends TypertRemoteService {
 				"Only the Host owner may watch a browser.",
 				{},
 			);
-		const cancel = AbortSignal.any([signal, peer.signal, this.lifetime.signal]);
+		const cancel = AbortSignal.any([signal, peer.signal, this.lifetime]);
 		if (cancel.aborted) return;
 		const events = on(this.changes, `session:${sessionId}`, { signal: cancel });
 		try {

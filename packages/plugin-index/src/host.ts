@@ -16,6 +16,7 @@ import {
 	type State,
 } from "./protocol.js";
 
+export const name = "mtmh-plugin-index";
 export const inject = ["webServer", "storageDomain"];
 const revision = z.int().nonnegative();
 const record = z.strictObject({
