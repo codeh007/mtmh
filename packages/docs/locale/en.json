@@ -1,7 +1,0 @@
-{
-	"meta": {
-		"title": "Developer docs",
-		"description": "Type /docs to search public guides in Chinese. Search API operations too if the site publishes an OpenAPI 3.1 document.",
-		"detail": "docs/DETAIL.md"
-	}
-}
